@@ -15,6 +15,50 @@
     }));
   }
 
+  // ---------- เมนูล่างบนมือถือ ----------
+  var MAIN = [['progress', 'ภาพรวม', 'layout-dashboard'], ['content', 'โครงสร้าง', 'list-tree'], ['works', 'ใบงาน', 'file-pen-line'], ['grades', 'คะแนน', 'chart-column']];
+  var MORE = [['news', 'ประกาศ', 'megaphone'], ['room', 'จัดการห้องเรียน', 'users'], ['info', 'ข้อมูลรายวิชา', 'book-open-text']];
+  function item(label, icon, href, on) {
+    var a = khit.link('', '', href);
+    a.append(khit.icon(icon), el('span', '', label));
+    if (on) a.setAttribute('aria-current', 'page');
+    return a;
+  }
+  var pending = 0; // คำขอประกาศที่รอผู้ดูแลอนุมัติ
+  function badge(a) {
+    var old = a.querySelector('.badge');
+    if (old) old.remove();
+    if (pending) a.append(el('i', 'badge', String(pending)));
+  }
+  function closeSheet() { $('msheet').hidden = true; $('msheet').replaceChildren(); }
+  function openSheet(courseId, tab) {
+    var box = $('msheet'), panel = el('div', 'panel');
+    if (!box.hidden) return closeSheet();
+    MORE.forEach(function (t) { panel.append(item(t[1], t[2], '#' + t[0] + '/' + courseId, t[0] === tab)); });
+    panel.onclick = closeSheet;
+    box.replaceChildren(panel); box.hidden = false;
+  }
+  $('msheet').addEventListener('click', function (ev) { if (ev.target === $('msheet')) closeSheet(); });
+  function drawMobile(tab, courseId, hash) {
+    var box = $('mnav'), list;
+    closeSheet();
+    if (courseId) {
+      list = MAIN.map(function (t) { return item(t[1], t[2], '#' + t[0] + '/' + courseId, t[0] === tab); });
+      var more = el('button', ''); more.type = 'button';
+      more.append(khit.icon('menu'), el('span', '', 'เพิ่มเติม'));
+      if (MORE.some(function (t) { return t[0] === tab; })) more.setAttribute('aria-current', 'page');
+      more.onclick = function () { openSheet(courseId, tab); };
+      list.push(more);
+    } else {
+      list = [item('วิชาของฉัน', 'book-open', '#', !hash), item('ประกาศ', 'megaphone', '#news', hash === 'news')];
+      badge(list[1]);
+      if (me.isAdmin) list.push(item('ผู้ใช้งาน', 'user-cog', '#teachers', hash === 'teachers'));
+      list.push(item('สร้างวิชา', 'circle-plus', '#new', hash === 'new'));
+    }
+    box.replaceChildren.apply(box, list);
+    box.hidden = false;
+  }
+
   // ชื่อวิชาบนหัวเรื่อง ; หน้าย่อยเรียกเมื่อได้ข้อมูลวิชา
   khit.setCourse = function (c) {
     courses[c.courseId] = c;
@@ -23,6 +67,9 @@
   function header() {
     var c = courses[current];
     $('backLink').hidden = !location.hash;
+    var head = document.querySelector('.thead');
+    head.classList.toggle('incourse', !!current);
+    head.style.setProperty('--c', (c && c.color) || '#4338CA');
     $('hello').textContent = current ? (c ? c.title : '') : 'สวัสดี ' + me.name;
     $('subtitle').textContent = current ? (c ? [c.term ? 'ภาคเรียนที่ ' + c.term : '', c.rooms].filter(Boolean).join(' · ') : '') : 'ห้องทำงานของครู';
   }
@@ -34,7 +81,9 @@
     var sub = ['room', 'info', 'content', 'works', 'work', 'grades', 'progress', 'news'].indexOf(part[0]) >= 0 && !!part[1];
     current = sub ? part[1] : '';
     header();
-    drawTabs(sub ? (part[0] === 'work' ? 'works' : part[0]) : '', current);
+    var tab = sub ? (part[0] === 'work' ? 'works' : part[0]) : '';
+    drawTabs(tab, current);
+    drawMobile(tab, current, hash);
     $('room').hidden = !(sub && part[0] === 'room');
     $('content').hidden = !(sub && part[0] !== 'room' && part[0] !== 'news' && part[0] !== 'info');
     $('info').hidden = !(sub && part[0] === 'info');
@@ -63,6 +112,9 @@
     khit.api('teacherCourses').then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
       $('newsCount').hidden = !r.pendingNews;
+      pending = r.pendingNews || 0;
+      var news = document.querySelector('#mnav a[href="#news"]');
+      if (news) badge(news);
       $('newsCount').textContent = 'รออนุมัติ ' + r.pendingNews;
       if (!r.courses.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา กด "สร้างวิชาใหม่" เพื่อเริ่ม')); return; }
       box.replaceChildren.apply(box, r.courses.map(function (c) {

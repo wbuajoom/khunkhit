@@ -97,15 +97,16 @@
     var box = el('section', 'card');
     box.append(el('h2', '', 'รายหน่วยของนักเรียน ' + r.students.length + ' คน'));
     if (!r.students.length) { box.append(el('p', 'mut', 'ยังไม่มีนักเรียนในห้อง')); return box; }
-    var wrap = el('div', 'tablewrap'), t = el('table'), head = row(['นักเรียน', 'ส่งงาน', 'เข้าล่าสุด']);
+    var wrap = el('div', 'tablewrap'), t = el('table', 'stack-sm'), head = row(['นักเรียน', 'ส่งงาน', 'เข้าล่าสุด']);
     r.units.forEach(function (u, i) { var th = el('th', '', 'หน่วย ' + (i + 1)); th.title = u.title; head.append(th); });
     t.append(head);
     r.students.forEach(function (s) {
       var tr = el('tr'), who = el('td');
       who.append(el('b', '', s.name), el('p', 'mut', s.classRoom + ' เลขที่ ' + s.number));
-      tr.append(who, el('td', '', s.sent + '/' + r.works), el('td', '', seen(s.daysAway)));
-      s.cells.forEach(function (c) {
+      tr.append(who, cell('ส่งงาน', s.sent + '/' + r.works), cell('เข้าล่าสุด', seen(s.daysAway)));
+      s.cells.forEach(function (c, i) {
         var td = el('td');
+        td.dataset.l = 'หน่วย ' + (i + 1);
         td.append(c.state === 'empty' ? document.createTextNode('–') : el('span', 'chip ' + STATE[c.state], cellText(c)));
         tr.append(td);
       });
