@@ -8,16 +8,32 @@
   };
   var $ = function (id) { return document.getElementById(id); };
 
-  function api(action, body) {
+  // คำสั่งที่ส่งซ้ำได้โดยไม่สร้างข้อมูลซ้ำ ใช้ลองใหม่เมื่อไม่ได้คำตอบ
+  var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
+    'teacherCourses', 'courseRoom', 'setRoom', 'content', 'setSequential', 'works', 'workDetail', 'grade',
+    'gradeBook', 'saveGradeConfig', 'setOverride', 'listTeachers'];
+  var TRIES = 3;
+
+  function api(action, body, attempt) {
+    attempt = attempt || 1;
+    function again() {
+      // รอแบบสุ่ม เพื่อไม่ให้ทั้งห้องยิงซ้ำพร้อมกันอีก
+      var ms = attempt * 1500 + Math.random() * 2000;
+      return new Promise(function (ok) { setTimeout(ok, ms); }).then(function () { return api(action, body, attempt + 1); });
+    }
     return fetch(cfg.API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify(Object.assign({ action: action, token: store.get() }, body || {}))
     }).then(function (r) { return r.json(); })
       .then(function (r) {
+        if (r.busy && attempt < TRIES) return again(); // busy = ยังไม่มีอะไรถูกบันทึก
         if (r.error === 'Unknown action') r.error = 'หลังบ้านยังไม่ได้อัปเดต (ต้อง Deploy เวอร์ชันใหม่ใน Apps Script)';
         return r;
       })
-      .catch(function () { return { ok: false, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' }; });
+      .catch(function () {
+        if (REPEATABLE.indexOf(action) >= 0 && attempt < TRIES) return again();
+        return { ok: false, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
+      });
   }
 
   function toast(msg, isError) {

@@ -1,9 +1,17 @@
 // ชั้นอ่าน/เขียนชีต — อ้างคอลัมน์ด้วยชื่อหัวตาราง อ่านและเขียนเป็นชุด
 
+// จำไว้เฉพาะภายในคำขอเดียว เพื่อไม่อ่านชีตเดิมซ้ำ ; db_lock_ จะล้างก่อนอ่านใหม่เสมอ
+let DB_SS_ = null;
+let DB_ROWS_ = {};
+
+function db_reset_() { DB_SS_ = null; DB_ROWS_ = {}; }
+
 function db_() {
+  if (DB_SS_) return DB_SS_;
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (!id) throw new Error('ยังไม่ได้ตั้งค่าระบบ: รันฟังก์ชัน setupKhunKhit ก่อน');
-  return SpreadsheetApp.openById(id);
+  DB_SS_ = SpreadsheetApp.openById(id);
+  return DB_SS_;
 }
 
 function db_sheet_(name) {
@@ -19,6 +27,12 @@ function db_sheet_(name) {
 
 // คืนแถวข้อมูลเป็น object พร้อมเลขแถว (_row ใช้ภายในเท่านั้น ไม่ใช่ ID)
 function db_rows_(name) {
+  if (!DB_ROWS_[name]) DB_ROWS_[name] = db_read_(name);
+  // คืนสำเนา เพราะผู้เรียกแก้ค่าในแถวก่อนบันทึก
+  return DB_ROWS_[name].map(r => Object.assign({}, r));
+}
+
+function db_read_(name) {
   const sh = db_sheet_(name);
   const last = sh.getLastRow();
   if (last < 2) return [];
@@ -31,11 +45,13 @@ function db_rows_(name) {
 }
 
 function db_insert_(name, obj) {
+  delete DB_ROWS_[name];
   const sh = db_sheet_(name);
   sh.appendRow(SCHEMA[name].map(h => db_cell_(obj[h])));
 }
 
 function db_update_(name, row, obj) {
+  delete DB_ROWS_[name];
   const sh = db_sheet_(name);
   sh.getRange(row, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name].map(h => db_cell_(obj[h]))]);
 }
@@ -43,6 +59,7 @@ function db_update_(name, row, obj) {
 function db_remove_(name, match) {
   const sh = db_sheet_(name);
   db_rows_(name).filter(match).map(r => r._row).sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+  delete DB_ROWS_[name];
 }
 
 // กันข้อความถูกตีความเป็นสูตร และกันชีตแปลงเป็นตัวเลข/วันที่ (เช่น 01234 หรือ 2/2569)
@@ -52,8 +69,18 @@ function db_cell_(v) {
   return /^[=+\-@\d]/.test(v) ? "'" + v : v;
 }
 
+// เข้าคิวบันทึก: รอได้นานขึ้น ถ้ายังไม่ได้คิวจะแจ้ง busy (ยังไม่มีอะไรถูกเขียน หน้าเว็บลองใหม่ได้)
 function db_lock_(fn) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { lock.waitLock(30000); } catch (e) {
+    const busy = new Error('ระบบมีคนใช้พร้อมกันมาก ลองใหม่อีกครั้ง');
+    busy.busy = true;
+    throw busy;
+  }
+  DB_ROWS_ = {}; // คนอื่นอาจเขียนไปแล้วระหว่างรอคิว
+  try {
+    const out = fn();
+    SpreadsheetApp.flush(); // เขียนให้เสร็จก่อนปล่อยคิว
+    return out;
+  } finally { lock.releaseLock(); }
 }

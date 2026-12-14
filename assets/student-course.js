@@ -38,7 +38,7 @@
       return box;
     });
     if (!units.length) units = [el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน')];
-    $('course').replaceChildren.apply($('course'), [link('btn line', 'กลับไปวิชาของฉัน', '#'), head, khit.workList(id)].concat(units));
+    $('course').replaceChildren.apply($('course'), [link('btn line', 'กลับไปวิชาของฉัน', '#'), head, khit.workList(id, path.mine)].concat(units));
   }
 
   function renderLesson(path, id, itemId) {

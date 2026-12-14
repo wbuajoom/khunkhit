@@ -211,8 +211,8 @@ function work_submit_(body, user) {
 
   const folder = work_folder_();
   const ids = bytes.map((b, i) => folder.createFile(Utilities.newBlob(b, 'image/jpeg', w.workId + '_' + user.email.split('@')[0] + '_' + (i + 1) + '.jpg')).getId());
-  let trash = ids;
-  const res = db_lock_(() => {
+  let trash = ids, res;
+  try { res = db_lock_(() => {
     const old = find();
     if (work_hasScore_(old)) return done;
     const now = Date.now();
@@ -228,8 +228,7 @@ function work_submit_(body, user) {
       subId: admin_id_('sub'), workId: w.workId, courseId: c.courseId, email: user.email, feedback: '', gradedAt: ''
     }, data));
     return { ok: true };
-  });
-  work_trash_(trash);
+  }); } finally { work_trash_(trash); } // เข้าคิวไม่ได้ก็ไม่ทิ้งภาพค้างไว้
   return res;
 }
 

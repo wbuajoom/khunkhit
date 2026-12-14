@@ -4,7 +4,7 @@ const ALLOWED_DOMAINS = ['bp-school.ac.th'];
 const GOOGLE_CLIENT_ID = '275550795528-l1ea3np27p8qfm0ls7mdc1tba2mct0dt.apps.googleusercontent.com';
 const SESSION_IDLE_DAYS = 7;
 const SESSION_MAX_DAYS = 30;
-const SESSION_CACHE_SEC = 300;
+const SESSION_CACHE_SEC = 1800;
 const DAY_MS = 86400000;
 
 const SCHEMA = {

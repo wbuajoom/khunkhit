@@ -261,16 +261,17 @@ function content_path_(c, email) {
 function content_myPath_(body, user) {
   const c = content_enrolled_(body.courseId, user);
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
-  return Object.assign({ ok: true, course: course_view_(c) }, content_path_(c, user.email));
+  return Object.assign({ ok: true, course: course_view_(c), mine: work_mine_(body, user) }, content_path_(c, user.email));
 }
 
 // done: true/false = ติ๊กเรียนแล้ว ; ไม่ส่ง = บันทึกว่าเปิดดู
+// ตรวจสิทธิ์ก่อนเข้าคิว แล้วถือคิวเฉพาะช่วงเขียนความคืบหน้า
 function content_mark_(body, user) {
+  const c = content_enrolled_(body.courseId, user);
+  if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
+  const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId && i.kind !== 'work'));
+  if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
   return db_lock_(() => {
-    const c = content_enrolled_(body.courseId, user);
-    if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
-    const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId && i.kind !== 'work'));
-    if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
     const now = Date.now();
     const row = db_rows_('Progress').find(p => String(p.email) === user.email && p.itemId === body.itemId);
     if (row) {

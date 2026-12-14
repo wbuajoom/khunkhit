@@ -7,10 +7,12 @@ function doGet() {
 
 function doPost(e) {
   try {
+    db_reset_();
     const body = JSON.parse(e.postData.contents || '{}');
     return respond_(route_(String(body.action || ''), body));
   } catch (err) {
     console.error(err.stack || err.message);
+    if (err.busy) return respond_({ ok: false, busy: true, error: err.message });
     return respond_({ ok: false, error: 'ระบบขัดข้อง กรุณาลองใหม่' });
   }
 }
@@ -73,6 +75,8 @@ function respond_(obj) {
 
 // รันครั้งเดียวจากหน้าแก้ไข Apps Script: สร้างชีตฐานข้อมูล หัวตาราง และตั้งตัวคุณเป็นผู้ดูแล (รันซ้ำได้)
 function setupKhunKhit() {
+  db_reset_();
+  CacheService.getScriptCache().remove('members');
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('SPREADSHEET_ID')) {
     props.setProperty('SPREADSHEET_ID', SpreadsheetApp.create('KhunKhit-DB').getId());

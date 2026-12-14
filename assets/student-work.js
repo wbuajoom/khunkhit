@@ -5,23 +5,20 @@
 
   function link(cls, text, href) { var a = el('a', cls, text); a.href = href; return a; }
 
-  // รายการงานในหน้าวิชา
-  khit.workList = function (courseId) {
+  // รายการงานในหน้าวิชา (ข้อมูลมาพร้อม myPath จึงไม่ต้องขอซ้ำ)
+  khit.workList = function (courseId, r) {
     var box = el('section', 'card');
-    box.append(el('h2', '', 'งานของฉัน'), el('div', 'sk'));
-    khit.api('myWorks', { courseId: courseId }).then(function (r) {
-      box.replaceChildren(el('h2', '', 'งานของฉัน'));
-      if (!r.ok) return box.append(el('p', 'mut', r.error));
-      if (!r.works.length) return box.append(el('p', 'mut', 'ยังไม่มีงานที่มอบหมาย'));
-      box.append(el('p', 'mut', 'คะแนนที่ตรวจแล้ว ' + r.earned + ' จาก ' + r.max + (r.grade ? ' · คะแนนรวม ' + (r.grade.total === null ? '–' : r.grade.total) + ' · ผล ' + r.grade.result : '')));
-      r.works.forEach(function (w) {
-        var row = link('row item', '', '#work/' + courseId + '/' + w.workId), who = el('div', 'who'), label = khit.subLabel(w.sub);
-        who.append(el('b', '', w.title), el('p', 'mut', [w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
-        row.append(who);
-        if (w.sub && w.sub.status === 'graded') row.append(el('b', '', w.sub.score + ' / ' + w.maxScore));
-        else if (w.mode === 'submit') row.append(el('span', 'chip ' + label[1], label[0]));
-        box.append(row);
-      });
+    box.append(el('h2', '', 'งานของฉัน'));
+    if (!r || !r.ok) { box.append(el('p', 'mut', (r && r.error) || 'หลังบ้านยังไม่ได้อัปเดต')); return box; }
+    if (!r.works.length) { box.append(el('p', 'mut', 'ยังไม่มีงานที่มอบหมาย')); return box; }
+    box.append(el('p', 'mut', 'คะแนนที่ตรวจแล้ว ' + r.earned + ' จาก ' + r.max + (r.grade ? ' · คะแนนรวม ' + (r.grade.total === null ? '–' : r.grade.total) + ' · ผล ' + r.grade.result : '')));
+    r.works.forEach(function (w) {
+      var row = link('row item', '', '#work/' + courseId + '/' + w.workId), who = el('div', 'who'), label = khit.subLabel(w.sub);
+      who.append(el('b', '', w.title), el('p', 'mut', [w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
+      row.append(who);
+      if (w.sub && w.sub.status === 'graded') row.append(el('b', '', w.sub.score + ' / ' + w.maxScore));
+      else if (w.mode === 'submit') row.append(el('span', 'chip ' + label[1], label[0]));
+      box.append(row);
     });
     return box;
   };

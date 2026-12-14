@@ -28,9 +28,9 @@ const ctx = {
   },
   console: { log() {}, error() {} },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k], setProperty: (k, v) => { props[k] = v; } }) },
-  SpreadsheetApp: { openById: () => ss, create: () => ss },
+  SpreadsheetApp: { openById: () => ss, create: () => ss, flush() {} },
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
-  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  LockService: { getScriptLock: () => ({ waitLock() { if (ctx.lockFail) throw new Error('timeout'); }, releaseLock() {} }) },
   Session: { getEffectiveUser: () => ({ getEmail: () => owner }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
   Utilities: {
@@ -256,4 +256,17 @@ check(K(1, 'myWorks').works.some(w => w.workId === itA.refId), 'เอาออ�
 check(G('saveItem', { unitId: uA, kind: 'work', refId: itA.refId }).ok, 'เลือกงานเดิมใส่หน่วย');
 G('deleteWork', { workId: itA.refId });
 check(G('content').units.find(u => u.unitId === uA).items.length === 0, 'ลบงานแล้วรายการในหน่วยหายด้วย');
+// ---------- ใช้พร้อมกันหลายคน ----------
+ctx.lockFail = true;
+const sessions = sheets.Sessions.data.length;
+check(login('rush@bp-school.ac.th').ok && sheets.Sessions.data.length === sessions + 1, 'ล็อกอินได้แม้คิวเขียนเต็ม');
+const before = Object.values(files).filter(f => !f.trashed).length;
+const w9 = (ctx.lockFail = false, G('saveWork', { title: 'คิว', maxScore: 5, published: true }).workId);
+ctx.lockFail = true;
+const busy = K(1, 'submit', { workId: w9, photos: [jpg] });
+check(busy.busy === true && !busy.ok, 'คิวเต็มตอบ busy');
+check(Object.values(files).filter(f => !f.trashed).length === before, 'คิวเต็มแล้วไม่มีภาพค้าง');
+ctx.lockFail = false;
+check(K(1, 'submit', { workId: w9, photos: [jpg] }).ok, 'ลองใหม่สำเร็จ');
+check(K(1, 'myPath').mine.works.some(w => w.workId === w9), 'หน้าวิชาได้รายการงานมาด้วย');
 console.log('ผ่าน ' + n + ' ข้อ');

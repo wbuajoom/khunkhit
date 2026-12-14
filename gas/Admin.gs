@@ -22,11 +22,13 @@ function admin_inviteTeacher_(body, user) {
     if (row) {
       row.active = true; row.name = name || row.name; row.updatedAt = now;
       db_update_('Members', row._row, row);
+      CacheService.getScriptCache().remove('members');
     } else {
       db_insert_('Members', {
         memberId: admin_id_('mem'), email: email, name: name, role: 'teacher',
         active: true, invitedBy: user.email, createdAt: now, updatedAt: now
       });
+      CacheService.getScriptCache().remove('members');
     }
     return { ok: true };
   });
@@ -39,6 +41,8 @@ function admin_setTeacherActive_(body, user) {
     if (String(row.email).toLowerCase() === user.email) return { ok: false, error: 'ปิดสิทธิ์ตัวเองไม่ได้' };
     row.active = body.active === true; row.updatedAt = Date.now();
     db_update_('Members', row._row, row);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('members');
     return { ok: true };
   });
 }

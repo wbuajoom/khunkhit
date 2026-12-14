@@ -13,10 +13,11 @@ function auth_login_(body) {
   const token = 'kt_' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const now = Date.now();
   const name = String(info.name || email).slice(0, 120);
-  db_lock_(() => db_insert_('Sessions', {
+  // appendRow เพิ่มแถวได้โดยไม่ชนกัน จึงไม่ต้องเข้าคิว (ทั้งห้องล็อกอินพร้อมกันได้)
+  db_insert_('Sessions', {
     sessionHash: auth_hash_(token), email: email, name: name,
     createdAt: now, lastUsedAt: now, expiresAt: now + SESSION_MAX_DAYS * DAY_MS, revokedAt: ''
-  }));
+  });
   return { ok: true, token: token, user: auth_user_(email, name) };
 }
 
@@ -35,7 +36,10 @@ function auth_verify_(token) {
     if (!(Number(row.expiresAt) > now)) return null;
     if (!(Number(row.lastUsedAt) + SESSION_IDLE_DAYS * DAY_MS > now)) return null;
     if (now - Number(row.lastUsedAt) > 3600000) {
-      db_lock_(() => { row.lastUsedAt = now; db_update_('Sessions', row._row, row); });
+      db_lock_(() => {
+        const cur = db_rows_('Sessions').find(r => r.sessionHash === hash);
+        if (cur && !cur.revokedAt) { cur.lastUsedAt = now; db_update_('Sessions', cur._row, cur); }
+      });
     }
     s = { email: String(row.email), name: String(row.name), exp: Number(row.expiresAt) };
     cache.put('s:' + hash, JSON.stringify(s), SESSION_CACHE_SEC);
@@ -66,9 +70,19 @@ function auth_user_(email, name) {
 
 function auth_member_(email) {
   const want = String(email).toLowerCase();
-  const m = db_rows_('Members').find(r => String(r.email).toLowerCase() === want);
+  const m = auth_members_().find(r => String(r.email).toLowerCase() === want);
   if (!m || String(m.active).toLowerCase() === 'false') return null;
   return m;
+}
+
+// รายชื่อครูถูกใช้ทุกคำขอ จึงพักไว้ในแคช ; เชิญ/ปิดสิทธิ์จากหน้าเว็บล้างแคชทันที (แก้ในชีตเองมีผลใน 5 นาที)
+function auth_members_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('members');
+  if (hit) return JSON.parse(hit);
+  const rows = db_rows_('Members').map(m => ({ email: m.email, name: m.name, role: m.role, active: m.active }));
+  cache.put('members', JSON.stringify(rows), 300);
+  return rows;
 }
 
 function auth_domainOk_(domain) {
