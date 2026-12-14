@@ -11,7 +11,7 @@
   // คำสั่งที่ส่งซ้ำได้โดยไม่สร้างข้อมูลซ้ำ ใช้ลองใหม่เมื่อไม่ได้คำตอบ
   var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
     'teacherCourses', 'courseRoom', 'setRoom', 'content', 'setSequential', 'works', 'workDetail', 'grade',
-    'gradeBook', 'saveGradeConfig', 'setOverride', 'listTeachers'];
+    'gradeBook', 'progress', 'saveGradeConfig', 'setOverride', 'listTeachers'];
   var TRIES = 3;
 
   function api(action, body, attempt) {

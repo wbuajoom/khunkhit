@@ -43,6 +43,7 @@ function route_(action, body) {
   if (action === 'photo') return work_photo_(body, user);
 
   const teach = {
+    progress: () => progress_get_(body, user),
     works: () => work_teacherList_(body, user),
     saveWork: () => work_save_(body, user),
     deleteWork: () => work_delete_(body, user),

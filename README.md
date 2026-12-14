@@ -9,7 +9,7 @@
 
 ## ติดตั้งครั้งแรก
 1. เปิด https://script.google.com แล้วกด **โปรเจกต์ใหม่** ตั้งชื่อ `KhunKhit`
-2. สร้างไฟล์ `Config`, `Db`, `Auth`, `Admin`, `Course`, `Content`, `Work`, `Grade`, `Code` แล้ววางโค้ดจากโฟลเดอร์ `gas/` ให้ตรงชื่อ
+2. สร้างไฟล์ `Config`, `Db`, `Auth`, `Admin`, `Course`, `Content`, `Work`, `Grade`, `Progress`, `Code` แล้ววางโค้ดจากโฟลเดอร์ `gas/` ให้ตรงชื่อ
 3. เลือกฟังก์ชัน `setupKhunKhit` แล้วกด **Run** อนุญาตสิทธิ์ ระบบจะสร้างชีต `KhunKhit-DB` และตั้งบัญชีของคุณเป็นผู้ดูแล
 4. **Deploy > New deployment > Web app** ตั้ง Execute as = **Me**, Who has access = **Anyone** แล้วคัดลอก URL ที่ลงท้าย `/exec`
 5. ใส่ URL ใน `assets/config.js` ช่อง `API_URL`

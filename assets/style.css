@@ -97,3 +97,4 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 td select{min-height:44px;border:1px solid #CFCDE0;border-radius:10px;font-family:inherit;padding:0 8px;background:#fff}
 .warn{background:#FDF0C8;color:#6B4E00;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
 th:first-child,td:first-child{white-space:normal;min-width:120px;max-width:150px;overflow-wrap:anywhere}
+@media (min-width:700px){.narrow{display:none}}

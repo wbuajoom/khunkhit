@@ -15,9 +15,9 @@
     var hash = location.hash.slice(1);
     var roomId = hash.indexOf('room/') === 0 ? hash.slice(5) : '';
     var part = hash.split('/');
-    var sub = ['content', 'works', 'work', 'grades'].indexOf(part[0]) >= 0 && !!part[1];
+    var sub = ['content', 'works', 'work', 'grades', 'progress'].indexOf(part[0]) >= 0 && !!part[1];
     $('content').hidden = !sub;
-    if (sub) { if (part[0] === 'content') khit.showContent(part[1]); else khit.showWork(part); }
+    if (sub) { if (part[0] === 'content') khit.showContent(part[1]); else if (part[0] === 'progress') khit.showProgress(part[1]); else khit.showWork(part); }
     $('courses').hidden = !(!hash);
     $('newCourse').hidden = hash !== 'new';
     $('room').hidden = !roomId;
@@ -71,7 +71,9 @@
       edit.href = '#content/' + courseId;
       var bar = el('div', 'tools'), works = el('a', 'btn teal', 'งานและตรวจงาน'), grades = el('a', 'btn line', 'สมุดคะแนน');
       works.href = '#works/' + courseId; grades.href = '#grades/' + courseId;
-      bar.append(edit, works, grades);
+      var prog = el('a', 'btn line', 'ความคืบหน้า');
+      prog.href = '#progress/' + courseId;
+      bar.append(edit, works, prog, grades);
       head.append(bar);
       $('room').replaceChildren(back, head,
         inviteCard(r.course),

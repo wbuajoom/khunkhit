@@ -43,7 +43,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -269,4 +269,25 @@ check(Object.values(files).filter(f => !f.trashed).length === before, 'คิว
 ctx.lockFail = false;
 check(K(1, 'submit', { workId: w9, photos: [jpg] }).ok, 'ลองใหม่สำเร็จ');
 check(K(1, 'myPath').mine.works.some(w => w.workId === w9), 'หน้าวิชาได้รายการงานมาด้วย');
+// ---------- ความคืบหน้าของครู ----------
+const pc = post('createCourse', { token: t1.token, title: 'คืบหน้า' }).courseId;
+const P = (a, b = {}) => post(a, { token: t1.token, courseId: pc, ...b });
+const pcode = P('courseRoom').course.joinCode;
+const pk = [0, 1].map(i => { const u = login('p' + i + '@bp-school.ac.th'); post('join', { ...form, code: pcode, token: u.token, studentId: '5000' + i, number: String(i + 1) }); return u; });
+P('courseRoom').students.forEach(s => P('decide', { enrollId: s.enrollId, decision: 'approved' }));
+const pu = P('saveUnit', { title: 'ห1', published: true }).unitId;
+P('saveUnit', { title: 'ว่าง', published: true });
+P('saveItem', { unitId: pu, kind: 'note', title: 'n', note: 'n', required: true });
+P('saveItem', { unitId: pu, kind: 'work', work: { title: 'เลยกำหนดแล้ว', maxScore: 5, dueAt: '2020-01-01 10:00' }, required: true });
+let pr = P('progress');
+check(pr.ok && pr.units.length === 2 && pr.students.length === 2 && pr.works === 1, 'โครงความคืบหน้า');
+check(pr.students[0].cells[0].state === 'overdue' && pr.students[0].overdue[0] === 'เลยกำหนดแล้ว' && pr.students[0].cells[1].state === 'empty', 'งานเลยกำหนด');
+const PK = (i, a, b = {}) => post(a, { token: pk[i].token, courseId: pc, ...b });
+const [note, wk] = PK(0, 'myPath').units[0].items;
+PK(0, 'mark', { itemId: note.itemId, done: true });
+PK(0, 'submit', { workId: wk.refId, photos: [jpg] });
+pr = P('progress');
+check(pr.students[0].cells[0].state === 'done' && pr.students[0].percent === 100 && pr.students[0].sent === 1 && !pr.students[0].overdue.length, 'ทำครบแล้ว');
+check(pr.students[1].percent === 0 && pr.students[1].daysAway === 0, 'คนที่ยังไม่ทำ และเข้าระบบวันนี้');
+check(!post('progress', { token: t2.token, courseId: pc }).ok && !PK(0, 'progress').ok, 'คนอื่นดูความคืบหน้าไม่ได้');
 console.log('ผ่าน ' + n + ' ข้อ');
