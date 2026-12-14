@@ -49,21 +49,32 @@ function work_teacherList_(body, user) {
   };
 }
 
-function work_save_(body, user) {
+// ตรวจข้อมูลงานจากฟอร์ม คืน {error} หรือ {data} ; ใช้ทั้งหน้างานและหน้าจัดเนื้อหา
+function work_fields_(body, course) {
   const title = course_text_(body.title, 160);
-  const detail = String(body.detail || '').replace(/\r/g, '').trim().slice(0, 3000);
   const max = work_score_(body.maxScore, 1000);
   const dueAt = body.dueAt ? content_when_(body.dueAt) : '';
-  if (!title) return { ok: false, error: 'ใส่ชื่องาน' };
-  if (!max) return { ok: false, error: 'คะแนนเต็มต้องมากกว่า 0 และไม่เกิน 1000' };
-  if (body.dueAt && !dueAt) return { ok: false, error: 'เลือกวันและเวลากำหนดส่งให้ถูกต้อง' };
+  if (!title) return { error: 'ใส่ชื่องาน' };
+  if (!max) return { error: 'คะแนนเต็มต้องมากกว่า 0 และไม่เกิน 1000' };
+  if (body.dueAt && !dueAt) return { error: 'เลือกวันและเวลากำหนดส่งให้ถูกต้อง' };
+  return { data: {
+    title: title, detail: String(body.detail || '').replace(/\r/g, '').trim().slice(0, 3000), maxScore: max, dueAt: dueAt,
+    categoryId: grade_config_(course).categories.some(x => x.id === body.categoryId) ? body.categoryId : '',
+    mode: body.mode === 'manual' ? 'manual' : 'submit', published: body.published === true, updatedAt: Date.now()
+  } };
+}
+
+function work_insert_(courseId, data) {
+  const workId = admin_id_('work');
+  db_insert_('Works', Object.assign({ workId: workId, courseId: courseId, createdAt: Date.now() }, data));
+  return workId;
+}
+
+function work_save_(body, user) {
   return content_edit_(body, user, c => {
-    const catId = grade_config_(c).categories.some(x => x.id === body.categoryId) ? body.categoryId : '';
-    const now = Date.now();
-    const data = {
-      title: title, detail: detail, maxScore: max, dueAt: dueAt, categoryId: catId,
-      mode: body.mode === 'manual' ? 'manual' : 'submit', published: body.published === true, updatedAt: now
-    };
+    const f = work_fields_(body, c);
+    if (f.error) return { ok: false, error: f.error };
+    const data = f.data, max = data.maxScore;
     if (body.workId) {
       const w = work_list_(c.courseId).find(r => r.workId === body.workId);
       if (!w) return { ok: false, error: 'ไม่พบงานนี้' };
@@ -72,9 +83,7 @@ function work_save_(body, user) {
       db_update_('Works', w._row, Object.assign(w, data));
       return { ok: true, workId: w.workId };
     }
-    const workId = admin_id_('work');
-    db_insert_('Works', Object.assign({ workId: workId, courseId: c.courseId, createdAt: now }, data));
-    return { ok: true, workId: workId };
+    return { ok: true, workId: work_insert_(c.courseId, data) };
   });
 }
 
@@ -84,6 +93,7 @@ function work_delete_(body, user) {
     if (!work_list_(c.courseId).some(w => w.workId === body.workId)) return { ok: false, error: 'ไม่พบงานนี้' };
     db_rows_('Submissions').filter(s => s.workId === body.workId).forEach(s => { files = files.concat(work_photos_(s)); });
     db_remove_('Submissions', s => s.workId === body.workId);
+    db_remove_('Items', i => i.courseId === c.courseId && i.refId === body.workId);
     db_remove_('Works', w => w.workId === body.workId);
     return { ok: true };
   });
@@ -149,7 +159,8 @@ function work_mine_(body, user) {
   const c = content_enrolled_(body.courseId, user);
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
   const subs = db_rows_('Submissions').filter(s => s.courseId === c.courseId && String(s.email) === user.email);
-  const works = work_list_(c.courseId).filter(w => content_true_(w.published));
+  const hidden = content_hiddenWorks_(c, user.email);
+  const works = work_list_(c.courseId).filter(w => content_true_(w.published) && !hidden[w.workId]);
   let earned = 0, max = 0;
   const out = works.map(w => {
     const s = subs.find(x => x.workId === w.workId);
@@ -189,7 +200,7 @@ function work_submit_(body, user) {
   const c = content_enrolled_(body.courseId, user);
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
   const w = work_list_(c.courseId).find(r => r.workId === body.workId && content_true_(r.published));
-  if (!w || w.mode !== 'submit') return { ok: false, error: 'งานนี้ไม่เปิดให้ส่ง' };
+  if (!w || w.mode !== 'submit' || content_hiddenWorks_(c, user.email)[w.workId]) return { ok: false, error: 'งานนี้ยังไม่เปิดให้ส่ง' };
   const photos = Array.isArray(body.photos) ? body.photos : [];
   if (!photos.length || photos.length > PHOTO_MAX) return { ok: false, error: 'แนบภาพ 1 ถึง ' + PHOTO_MAX + ' ภาพ' };
   const bytes = photos.map(work_jpeg_);

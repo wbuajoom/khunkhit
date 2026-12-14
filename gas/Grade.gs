@@ -24,7 +24,8 @@ function grade_rows_(course, final) {
   const subs = db_rows_('Submissions').filter(s => s.courseId === course.courseId && work_hasScore_(s) && emails.indexOf(String(s.email)) >= 0);
   const scores = {};
   subs.forEach(s => { scores[s.workId + '|' + s.email] = Number(s.score); });
-  const all = work_list_(course.courseId).filter(w => content_true_(w.published));
+  const draft = content_draftWorks_(course.courseId);
+  const all = work_list_(course.courseId).filter(w => content_true_(w.published) && !draft[w.workId]);
   const counted = all.filter(w => final || subs.some(s => s.workId === w.workId));
   const cats = cfg.categories;
   const uncategorized = cats.length ? all.filter(w => !cats.some(c => c.id === w.categoryId)).map(w => String(w.title)) : [];

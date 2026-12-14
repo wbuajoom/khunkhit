@@ -13,6 +13,10 @@
     return path.units.reduce(function (all, u) { return all.concat(u.items.map(function (i) { return { unit: u, item: i }; })); }, []);
   }
 
+  function itemHref(courseId, it) {
+    return it.kind === 'work' ? '#work/' + courseId + '/' + it.refId : '#lesson/' + courseId + '/' + it.itemId;
+  }
+
   function renderCourse(path, id) {
     var head = el('section', 'card course');
     head.style.borderLeftColor = path.course.color;
@@ -24,9 +28,11 @@
       box.append(el('h2', '', 'หน่วย ' + (n + 1) + ': ' + u.title),
         el('p', 'mut', u.locked ? 'เปิดเมื่อเรียนหน่วยก่อนหน้าครบ' : !u.count ? 'ยังไม่มีรายการ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ'));
       u.items.forEach(function (it) {
-        var row = link('row item', '', '#lesson/' + id + '/' + it.itemId), who = el('div', 'who');
-        who.append(el('b', '', it.title), el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
-        row.append(who, el('span', 'chip ' + (it.done ? 'ok' : it.opened ? 'wait' : 'off'), it.done ? 'เสร็จ' : it.opened ? 'เปิดแล้ว' : 'ยังไม่เปิด'));
+        var row = link('row item', '', itemHref(id, it)), who = el('div', 'who');
+        who.append(el('b', '', it.title), el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.maxScore ? it.maxScore + ' คะแนน' : '',
+          it.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(it.dueAt) : '', it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
+        var state = it.kind === 'work' ? khit.subLabel(it.sub) : [it.done ? 'เสร็จ' : it.opened ? 'เปิดแล้ว' : 'ยังไม่เปิด', it.done ? 'ok' : it.opened ? 'wait' : 'off'];
+        row.append(who, el('span', 'chip ' + state[1], state[0]));
         box.append(row);
       });
       return box;
@@ -68,7 +74,7 @@
     };
     box.append(tick);
     var next = all[at + 1];
-    if (next) box.append(link('btn', 'ไปต่อ: ' + next.item.title, '#lesson/' + id + '/' + next.item.itemId));
+    if (next) box.append(link('btn', 'ไปต่อ: ' + next.item.title, itemHref(id, next.item)));
     $('course').replaceChildren(back, box);
     if (!it.opened) { it.opened = true; khit.api('mark', { courseId: id, itemId: itemId }); }
   }

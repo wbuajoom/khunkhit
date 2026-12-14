@@ -12,7 +12,7 @@ const SCHEMA = {
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
   Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig'],
   Units: ['unitId', 'courseId', 'order', 'title', 'published', 'createdAt', 'updatedAt'],
-  Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt'],
+  Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt', 'refId'],
   Progress: ['email', 'courseId', 'itemId', 'done', 'openedAt', 'doneAt'],
   Enrollments: ['enrollId', 'courseId', 'email', 'studentId', 'name', 'classRoom', 'number', 'status', 'createdAt', 'updatedAt', 'decidedBy', 'override'],
   Works: ['workId', 'courseId', 'title', 'detail', 'maxScore', 'dueAt', 'categoryId', 'mode', 'published', 'createdAt', 'updatedAt'],

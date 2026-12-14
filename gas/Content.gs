@@ -1,7 +1,7 @@
 // เนื้อหารายวิชา: หน่วย รายการเรียน และความคืบหน้า
 // นักเรียนได้รับเฉพาะหน่วยที่เผยแพร่ ; หน่วยที่ยังล็อกจะไม่ส่งรายการและลิงก์ไปที่เครื่อง
 
-const ITEM_KINDS = ['video', 'reading', 'link', 'live', 'note'];
+const ITEM_KINDS = ['video', 'reading', 'link', 'live', 'note', 'work'];
 
 function content_byOrder_(a, b) { return Number(a.order) - Number(b.order); }
 function content_true_(v) { return String(v).toLowerCase() === 'true'; }
@@ -20,7 +20,7 @@ function content_nextOrder_(rows) { return rows.reduce((m, r) => Math.max(m, Num
 function content_item_(i) {
   return {
     itemId: i.itemId, unitId: i.unitId, kind: String(i.kind), title: String(i.title), url: String(i.url),
-    note: String(i.note), liveAt: String(i.liveAt), required: content_true_(i.required)
+    note: String(i.note), liveAt: String(i.liveAt), required: content_true_(i.required), refId: String(i.refId || '')
   };
 }
 
@@ -31,18 +31,46 @@ function content_items_(courseId) {
   return db_rows_('Items').filter(i => i.courseId === courseId).sort(content_byOrder_);
 }
 
+// รายการใบงาน: ใช้ชื่อ คะแนน และกำหนดส่งจากตัวงานเสมอ
+function content_withWork_(item, w) {
+  return Object.assign(item, { title: String(w.title), maxScore: Number(w.maxScore), dueAt: String(w.dueAt), workPublished: content_true_(w.published) });
+}
+
+// งานที่อยู่ในหน่วยฉบับร่าง: ยังไม่นับคะแนน
+function content_draftWorks_(courseId) {
+  const draft = {}, out = {};
+  content_units_(courseId).forEach(u => { if (!content_true_(u.published)) draft[u.unitId] = true; });
+  content_items_(courseId).forEach(i => { if (i.kind === 'work' && draft[i.unitId]) out[i.refId] = true; });
+  return out;
+}
+
+// งานที่อยู่ในหน่วยร่างหรือหน่วยล็อก: นักเรียนยังไม่เห็นและยังส่งไม่ได้
+function content_hiddenWorks_(c, email) {
+  const hidden = {};
+  content_items_(c.courseId).forEach(i => { if (i.kind === 'work') hidden[i.refId] = true; });
+  content_path_(c, email).units.forEach(u => u.items.forEach(i => { if (i.kind === 'work') delete hidden[i.refId]; }));
+  return hidden;
+}
+
 // ---------- ครู ----------
 
 function content_get_(body, user) {
   const c = course_own_(body.courseId, user);
   if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
-  const items = content_items_(c.courseId);
+  const items = content_items_(c.courseId), works = work_list_(c.courseId), used = {};
+  items.forEach(i => { if (i.kind === 'work') used[i.refId] = true; });
+  const view = i => {
+    const w = i.kind === 'work' && works.find(x => x.workId === i.refId);
+    return w ? content_withWork_(content_item_(i), w) : content_item_(i);
+  };
   return {
     ok: true,
     course: Object.assign(course_view_(c), { sequential: content_true_(c.sequential) }),
+    categories: grade_config_(c).categories,
+    freeWorks: works.filter(w => !used[w.workId]).map(w => ({ workId: w.workId, title: String(w.title) })),
     units: content_units_(c.courseId).map(u => ({
       unitId: u.unitId, title: String(u.title), published: content_true_(u.published),
-      items: items.filter(i => i.unitId === u.unitId).map(content_item_)
+      items: items.filter(i => i.unitId === u.unitId).map(view)
     }))
   };
 }
@@ -86,6 +114,7 @@ function content_saveUnit_(body, user) {
 
 function content_saveItem_(body, user) {
   const kind = ITEM_KINDS.indexOf(body.kind) >= 0 ? body.kind : '';
+  if (kind === 'work') return content_saveWorkItem_(body, user);
   const title = course_text_(body.title, 160);
   const note = String(body.note || '').replace(/\r/g, '').trim().slice(0, 2000);
   const url = content_url_(body.url);
@@ -101,7 +130,7 @@ function content_saveItem_(body, user) {
   }
   return content_edit_(body, user, c => {
     const now = Date.now();
-    const data = { kind: kind, title: title, url: url, note: note, liveAt: liveAt, required: body.required === true, updatedAt: now };
+    const data = { kind: kind, title: title, url: url, note: note, liveAt: liveAt, required: body.required === true, updatedAt: now, refId: '' };
     const items = content_items_(c.courseId);
     if (body.itemId) {
       const it = items.find(r => r.itemId === body.itemId);
@@ -113,6 +142,37 @@ function content_saveItem_(body, user) {
     db_insert_('Items', Object.assign({
       itemId: admin_id_('item'), unitId: body.unitId, courseId: c.courseId,
       order: content_nextOrder_(items.filter(r => r.unitId === body.unitId)), createdAt: now
+    }, data));
+    return { ok: true };
+  });
+}
+
+// ใบงาน/ภาระงานในหน่วย: สร้างงานใหม่ (body.work) หรือเลือกงานที่มีอยู่ (body.refId)
+function content_saveWorkItem_(body, user) {
+  return content_edit_(body, user, c => {
+    const items = content_items_(c.courseId), now = Date.now();
+    const it = body.itemId ? items.find(r => r.itemId === body.itemId) : null;
+    if (body.itemId && !it) return { ok: false, error: 'ไม่พบรายการนี้' };
+    const unitId = it ? it.unitId : body.unitId;
+    if (!content_units_(c.courseId).some(u => u.unitId === unitId)) return { ok: false, error: 'ไม่พบหน่วยนี้' };
+    let refId = it && it.kind === 'work' ? String(it.refId) : String(body.refId || '');
+    let title;
+    if (refId) {
+      const w = work_list_(c.courseId).find(r => r.workId === refId);
+      if (!w) return { ok: false, error: 'ไม่พบงานนี้' };
+      if (items.some(r => r.kind === 'work' && r.refId === refId && (!it || r.itemId !== it.itemId))) return { ok: false, error: 'งานนี้อยู่ในหน่วยแล้ว' };
+      title = String(w.title);
+    } else {
+      const f = work_fields_(Object.assign({}, body.work, { published: true }), c);
+      if (f.error) return { ok: false, error: f.error };
+      refId = work_insert_(c.courseId, f.data);
+      title = f.data.title;
+    }
+    const data = { kind: 'work', title: title, url: '', note: '', liveAt: '', required: body.required === true, updatedAt: now, refId: refId };
+    if (it) db_update_('Items', it._row, Object.assign(it, data));
+    else db_insert_('Items', Object.assign({
+      itemId: admin_id_('item'), unitId: unitId, courseId: c.courseId,
+      order: content_nextOrder_(items.filter(r => r.unitId === unitId)), createdAt: now
     }, data));
     return { ok: true };
   });
@@ -166,7 +226,16 @@ function content_path_(c, email) {
     if (content_true_(p.done)) done[p.itemId] = true;
     opened[p.itemId] = true;
   });
-  const items = content_items_(c.courseId);
+  const works = {}, subs = {};
+  work_list_(c.courseId).forEach(w => { works[w.workId] = w; });
+  db_rows_('Submissions').filter(s => s.courseId === c.courseId && String(s.email) === email).forEach(s => { subs[s.workId] = s; });
+  // ใบงานนับว่าเสร็จเมื่อส่งแล้วหรือได้คะแนนแล้ว ; ถูกส่งคืนยังไม่นับ
+  const items = content_items_(c.courseId).filter(i => i.kind !== 'work' || (works[i.refId] && content_true_(works[i.refId].published)));
+  items.filter(i => i.kind === 'work').forEach(i => {
+    const s = subs[i.refId];
+    delete done[i.itemId];
+    if (s && (s.status === 'submitted' || work_hasScore_(s))) done[i.itemId] = true;
+  });
   const sequential = content_true_(c.sequential);
   let blocked = false, total = 0, got = 0;
   const units = content_units_(c.courseId).filter(u => content_true_(u.published)).map(u => {
@@ -180,7 +249,10 @@ function content_path_(c, email) {
     return {
       unitId: u.unitId, title: String(u.title), locked: locked, complete: complete && list.length > 0,
       done: list.filter(i => done[i.itemId]).length, count: list.length,
-      items: locked ? [] : list.map(i => Object.assign(content_item_(i), { done: !!done[i.itemId], opened: !!opened[i.itemId] }))
+      items: locked ? [] : list.map(i => {
+        const view = Object.assign(content_item_(i), { done: !!done[i.itemId], opened: !!opened[i.itemId] });
+        return i.kind === 'work' ? Object.assign(content_withWork_(view, works[i.refId]), { sub: work_sub_(subs[i.refId]) }) : view;
+      })
     };
   });
   return { units: units, percent: total ? Math.round(got * 100 / total) : 0 };
@@ -197,7 +269,7 @@ function content_mark_(body, user) {
   return db_lock_(() => {
     const c = content_enrolled_(body.courseId, user);
     if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
-    const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId));
+    const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId && i.kind !== 'work'));
     if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
     const now = Date.now();
     const row = db_rows_('Progress').find(p => String(p.email) === user.email && p.itemId === body.itemId);
