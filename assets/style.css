@@ -278,3 +278,60 @@ fieldset.q legend+*{clear:both}
 .tick.big svg{width:30px;height:30px}
 .card.done{flex-direction:row;align-items:center;background:#D7F2EC;color:#0B5D56}
 .head .btns .chip{margin-left:2px}
+
+/* ---------- สีสันของหัวข้อ สถิติ ประกาศ และไทม์ไลน์ (ใช้สีจากโลโก้) ---------- */
+/* หัวข้อการ์ดเป็นแถบสี สลับสีตามลำดับการ์ดให้แยกส่วนได้ */
+.card{--head:#4338CA}
+.card:nth-of-type(4n+2){--head:#0F766E}
+.card:nth-of-type(4n+3){--head:#BE185D}
+.card:nth-of-type(4n){--head:#1E1B3A}
+.card>h2:first-child{margin:-14px -16px 4px;padding:11px 16px;background:var(--head);color:#fff;border-radius:11px 11px 0 0;font-size:16px}
+.card.formrow>h2:first-child{flex-basis:calc(100% + 32px)}
+.modal>h2:first-child{margin:-18px -18px 0;padding:14px 18px}
+/* หัวข้อที่อยู่นอกการ์ด */
+.page h2:not(.card h2):not(.hero h2):not(.lesson>h2),.tpage h1,.page h1.plain{display:flex;align-items:center;gap:10px}
+.page h2:not(.card h2):not(.hero h2):not(.lesson>h2)::before,.tpage h1::before,.page h1.plain::before{content:"";width:6px;height:1.3em;flex:none;border-radius:3px;background:var(--pri)}
+
+/* การ์ดสถิติ */
+.card.stat{border:0;color:#fff;background:#4338CA}
+.card.stat.red{background:#BE185D}
+.card.stat.amber{background:#F6C23E;color:#2E2100}
+.card.stat.green{background:#0F766E}
+.card.stat b,.card.stat.red b,.card.stat.amber b,.card.stat.green b{color:inherit;font-size:32px}
+.card.stat .mut{color:inherit;font-size:14px;font-weight:600}
+
+/* ประกาศ */
+.card.news{background:#BE185D;border:0;color:#fff;box-shadow:0 6px 16px rgba(190,24,93,.25)}
+.card.news .mut{color:#FFE4EF}
+.newshead{display:flex;align-items:center;gap:10px;font-size:17px;min-width:0}
+.newshead b{font-size:17px;min-width:0;overflow-wrap:anywhere}
+.newshead svg{width:28px;height:28px;flex:none;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ไทม์ไลน์ */
+.timeline{display:flex;flex-direction:column}
+.tl-unit{position:relative;padding-bottom:14px}
+.tl-unit::before{content:"";position:absolute;left:14px;top:16px;bottom:-16px;width:3px;background:var(--edge)}
+.tl-unit.passed::before{background:var(--teal)}
+.tl-unit:last-child::before{bottom:24px}
+.tl-unit>summary{position:relative;list-style:none;cursor:pointer;min-height:48px}
+.tl-unit>summary::-webkit-details-marker{display:none}
+.tl-unit>summary .who{background:#fff;border:1px solid var(--line);border-left:5px solid var(--pri);border-radius:10px;padding:8px 12px}
+.tl-unit.passed>summary .who{border-left-color:var(--teal)}
+.tl-unit>summary .num,.tl-unit>summary .tick{position:relative}
+.tl-unit .list{margin-top:4px}
+.row.tl-item{position:relative;justify-content:flex-start;border:0;padding:6px 0;gap:12px;flex-wrap:nowrap}
+.row.tl-item>.who{flex:1 1 auto}
+.tl-item>.dot,.tl-item>.tick.mini{position:relative;flex:none;width:30px;height:30px}
+.tl-item>.dot::after{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid var(--pri)}
+.tl-item>.tick.mini{width:22px;height:22px;margin:0 4px}
+.tl-item>.tick.mini svg{width:14px;height:14px}
+.timeline .tl-item>.who,.timeline .tl-item>.chip{position:relative}
+
+.unithead{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:-14px -16px 0;padding:12px 16px;background:var(--tint);border-radius:11px 11px 0 0;border-bottom:3px solid var(--pri)}
+.unithead .who{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.unithead h2{color:var(--deep)}
+.tl-list{position:relative}
+.tl-list:not(:empty)::before{content:"";position:absolute;left:14px;top:-8px;bottom:22px;width:3px;background:var(--edge)}
+.tl-list .row.tl-item{flex-wrap:wrap}
+.tl-list .row.tl-item>.who{flex:1 1 160px}
+.tl-list .row.tl-item>.acts{margin-left:auto}

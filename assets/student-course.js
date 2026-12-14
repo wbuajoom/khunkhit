@@ -20,8 +20,9 @@
       all.append(khit.tick('big'), el('b', '', 'เรียนครบแล้ว'));
       nodes.push(all);
     }
+    var line = el('div', 'timeline');
     path.units.forEach(function (u, n) {
-      var box = el('details', 'card' + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
+      var box = el('details', 'tl-unit' + (u.complete ? ' passed' : '') + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
       var current = !!now && now.unit === u;
       box.open = current;
       var meta = u.locked ? 'เปิดเมื่อเรียนหน่วยก่อนหน้าครบ' : !u.count ? 'ยังไม่มีรายการ'
@@ -31,10 +32,16 @@
       top.append(u.complete ? khit.tick() : el('span', 'num ' + (current ? 'now' : ''), String(n + 1)), who);
       box.append(top);
       var list = el('div', 'list');
-      u.items.forEach(function (it) { list.append(khit.itemRow(id, it)); });
+      u.items.forEach(function (it) {
+        var row = khit.itemRow(id, it);
+        row.classList.add('tl-item');
+        row.prepend(it.done ? khit.tick('mini') : el('span', 'dot'));
+        list.append(row);
+      });
       box.append(list);
-      nodes.push(box);
+      line.append(box);
     });
+    if (path.units.length) nodes.push(line);
     if (!path.units.length) nodes.push(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
     $('course').replaceChildren.apply($('course'), nodes);
   }

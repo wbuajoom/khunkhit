@@ -2,7 +2,7 @@
 (function () {
   var $ = khit.$, el = khit.el, form = $('join');
   var inviteCode = new URLSearchParams(location.search).get('code') || '';
-  var filled = false;
+  var filled = false, invited = null, asked = false;
 
   if (inviteCode) {
     form.elements.code.value = inviteCode;
@@ -10,6 +10,7 @@
       if (!r.ok) return khit.toast(r.error, true);
       $('invTitle').textContent = r.course.title;
       $('invTeacher').textContent = r.course.teacherName;
+      invited = r.course;
       $('invite').hidden = false;
       $('plainTitle').hidden = true;
     });
@@ -74,14 +75,28 @@
     });
   }
 
+  // เปิดจากลิงก์เชิญ: ยังไม่มีวิชาเลยพาไปหน้าลงทะเบียน ; มีวิชาแล้วอยู่หน้าหลัก แค่ชวนลงทะเบียนวิชาใหม่
+  function invitation(list) {
+    if (!inviteCode || !form.elements.code.value) return;
+    if (!list.length) {
+      if (!asked && !location.hash) { asked = true; location.hash = 'join'; }
+      return;
+    }
+    if (!invited || list.some(function (e) { return e.course.title === invited.title && e.course.teacherName === invited.teacherName; })) return;
+    var card = el('section', 'card');
+    card.append(el('h2', '', 'คำเชิญเข้าเรียน'), el('p', 'note', invited.title + ' · ' + invited.teacherName), khit.link('btn', 'ลงทะเบียนวิชานี้', '#join'));
+    $('mine').append(card);
+  }
+
   function load() {
     loadNews();
     var box = $('mine');
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     khit.api('myCourses').then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
-      if (!r.enrollments.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา ขอรหัสห้องจากครูแล้วลงทะเบียน'), khit.link('btn', 'ลงทะเบียนเรียน', '#join')); today([]); return; }
+      if (!r.enrollments.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา ขอรหัสห้องจากครูแล้วลงทะเบียน'), khit.link('btn', 'ลงทะเบียนเรียน', '#join')); today([]); invitation([]); return; }
       box.replaceChildren.apply(box, r.enrollments.map(card));
+      invitation(r.enrollments);
       today(r.enrollments.filter(function (e) { return e.status === 'approved'; }));
       var last = r.enrollments[r.enrollments.length - 1];
       if (!filled) {
@@ -141,7 +156,7 @@
     $('hello').textContent = 'สวัสดี ' + user.name;
     khit.account(user);
     if (!form.elements.name.value) form.elements.name.value = user.name;
-    if (inviteCode && !location.hash) history.replaceState(null, '', '#join');
+    if (location.hash === '#join') history.replaceState(null, '', location.pathname + location.search);
     route();
   });
 })();

@@ -3,7 +3,7 @@
   var $ = khit.$, el = khit.el, me, courses = {}, current = '';
 
   // ---------- หัวเรื่อง ----------
-  var TABS = [['progress', 'ภาพรวม'], ['news', 'ประกาศ'], ['room', 'นักเรียน'], ['content', 'เนื้อหา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'คะแนน']];
+  var TABS = [['progress', 'ภาพรวม'], ['news', 'ประกาศ'], ['room', 'จัดการห้องเรียน'], ['content', 'เนื้อหา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'คะแนน']];
   function drawTabs(current, courseId) {
     var box = $('tabs');
     box.hidden = !courseId;
@@ -25,8 +25,6 @@
     $('backLink').hidden = !location.hash;
     $('hello').textContent = current ? (c ? c.title : '') : 'สวัสดี ' + me.name;
     $('subtitle').textContent = current ? (c ? [c.term ? 'ภาคเรียนที่ ' + c.term : '', c.rooms].filter(Boolean).join(' · ') : '') : 'ห้องทำงานของครู';
-    $('inviteLink').hidden = !current;
-    if (current) $('inviteLink').href = '#room/' + current;
   }
 
   // ---------- หน้าย่อยเลือกด้วย # ----------

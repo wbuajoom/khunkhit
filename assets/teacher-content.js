@@ -174,21 +174,23 @@
     movers('item', it.itemId, n, u.items.length).forEach(function (b) { acts.append(b); });
     if (it.kind === 'work') acts.append(khit.link('btn tonal small', 'ตรวจงาน', '#work/' + courseId + '/' + it.refId));
     acts.append(button('btn line small', 'แก้ไข', function () { editing = { unitId: u.unitId, itemId: it.itemId }; render(); }));
-    row.append(who, acts);
+    row.classList.add('tl-item');
+    row.append(el('span', 'dot'), who, acts);
     return row;
   }
 
   function unitCard(u, index) {
-    var box = el('section', 'card'), head = el('div', 'line2'), name = el('div');
+    var box = el('section', 'card unitcard'), head = el('div', 'unithead'), name = el('div', 'who');
     var meta = [u.weeks ? u.weeks + ' สัปดาห์' : 'ยังไม่ใส่จำนวนสัปดาห์', u.hours ? u.hours + ' ชั่วโมง' : ''].filter(Boolean).join(' · ');
     name.append(el('h2', '', 'หน่วย ' + (index + 1) + ': ' + u.title), el('p', 'mut', meta));
+    head.append(el('span', 'num now', String(index + 1)));
     var right = el('div', 'acts');
     right.append(el('span', 'chip ' + (u.published ? 'ok' : 'off'), u.published ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'),
       button('btn line small', openUnit === u.unitId ? 'ปิด' : 'แก้หน่วย', function () { openUnit = openUnit === u.unitId ? '' : u.unitId; render(); }));
     head.append(name, right);
     box.append(head);
     if (openUnit === u.unitId) box.append(unitForm(u, index));
-    var list = el('div', 'list');
+    var list = el('div', 'list tl-list');
     u.items.forEach(function (it, n) { list.append(itemRow(u, it, n)); });
     if (!u.items.length) box.append(el('p', 'mut', 'ยังไม่มีรายการ'));
     box.append(list);

@@ -100,7 +100,7 @@
     left.append(pendingCard(r.students.filter(function (s) { return s.status === 'pending'; })), rosterCard(inRoom));
     right.append(inviteCard(r.course), settingsCard(r.course));
     grid.append(left, right);
-    show([el('h1', '', 'นักเรียน'), grid]);
+    show([el('h1', '', 'จัดการห้องเรียน'), grid]);
   }
 
   // ---------- แผนรายคน ----------
