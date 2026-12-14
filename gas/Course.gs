@@ -1,0 +1,171 @@
+// วิชา/ห้อง รหัสเชิญ การลงทะเบียน และการอนุมัติ
+// สิทธิ์: คำสั่งครูตรวจ isTeacher ใน Code.gs แล้วตรวจความเป็นเจ้าของวิชาที่นี่อีกชั้น
+
+const COURSE_COLORS = ['#0F766E', '#BE185D', '#0369A1', '#4338CA'];
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function course_text_(v, max) {
+  return String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+function course_normCode_(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function course_isOpen_(c) { return String(c.open).toLowerCase() !== 'false'; }
+
+function course_newCode_(used) {
+  let code;
+  do {
+    const hex = Utilities.getUuid().replace(/-/g, '');
+    code = '';
+    for (let i = 0; i < 8; i++) code += CODE_CHARS[parseInt(hex.substr(i * 2, 2), 16) % CODE_CHARS.length];
+  } while (used.indexOf(code) >= 0);
+  return code;
+}
+
+function course_view_(c) {
+  return {
+    courseId: c.courseId, title: String(c.title), code: String(c.code), term: String(c.term),
+    rooms: String(c.rooms), description: String(c.description), color: String(c.color),
+    teacherName: String(c.teacherName)
+  };
+}
+
+function course_findByCode_(code) {
+  code = course_normCode_(code);
+  if (code.length !== 8) return null;
+  return db_rows_('Courses').find(c => String(c.joinCode) === code) || null;
+}
+
+// เปิดจากลิงก์เชิญก่อนล็อกอิน: บอกแค่ชื่อวิชาและชื่อครู
+function course_invite_(body) {
+  const c = course_findByCode_(body.code);
+  if (!c || !course_isOpen_(c)) return { ok: false, error: 'ไม่พบห้องนี้ หรือครูปิดรับแล้ว' };
+  return { ok: true, course: { title: String(c.title), teacherName: String(c.teacherName), color: String(c.color) } };
+}
+
+// ---------- ครู ----------
+
+function course_own_(courseId, user) {
+  const c = db_rows_('Courses').find(r => r.courseId === courseId);
+  return c && String(c.ownerEmail) === user.email ? c : null;
+}
+
+function course_teacherList_(user) {
+  const all = db_rows_('Enrollments');
+  return {
+    ok: true,
+    courses: db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email).map(c => {
+      const mine = all.filter(e => e.courseId === c.courseId);
+      return Object.assign(course_view_(c), {
+        students: mine.filter(e => e.status === 'approved').length,
+        pending: mine.filter(e => e.status === 'pending').length
+      });
+    })
+  };
+}
+
+function course_create_(body, user) {
+  const title = course_text_(body.title, 120);
+  if (!title) return { ok: false, error: 'ใส่ชื่อวิชา' };
+  return db_lock_(() => {
+    const now = Date.now();
+    const courseId = admin_id_('crs');
+    db_insert_('Courses', {
+      courseId: courseId, ownerEmail: user.email, teacherName: course_text_(user.name, 120), title: title,
+      code: course_text_(body.code, 20), term: course_text_(body.term, 20), rooms: course_text_(body.rooms, 80),
+      description: course_text_(body.description, 500),
+      color: COURSE_COLORS.indexOf(body.color) >= 0 ? body.color : COURSE_COLORS[0],
+      joinCode: course_newCode_(db_rows_('Courses').map(c => String(c.joinCode))),
+      open: true, approval: 'manual', createdAt: now, updatedAt: now
+    });
+    return { ok: true, courseId: courseId };
+  });
+}
+
+function course_room_(body, user) {
+  const c = course_own_(body.courseId, user);
+  if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
+  const list = db_rows_('Enrollments').filter(e => e.courseId === c.courseId && (e.status === 'pending' || e.status === 'approved'));
+  return {
+    ok: true,
+    course: Object.assign(course_view_(c), { joinCode: String(c.joinCode), open: course_isOpen_(c), approval: String(c.approval) }),
+    students: list.map(e => ({
+      enrollId: e.enrollId, email: String(e.email), studentId: String(e.studentId), name: String(e.name),
+      classRoom: String(e.classRoom), number: String(e.number), status: String(e.status),
+      duplicate: list.some(o => o.enrollId !== e.enrollId && String(o.studentId) === String(e.studentId))
+    }))
+  };
+}
+
+function course_setRoom_(body, user) {
+  return db_lock_(() => {
+    const c = course_own_(body.courseId, user);
+    if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
+    if (typeof body.open === 'boolean') c.open = body.open;
+    if (body.approval === 'manual' || body.approval === 'auto') c.approval = body.approval;
+    c.updatedAt = Date.now();
+    db_update_('Courses', c._row, c);
+    return { ok: true };
+  });
+}
+
+// decision: approved | rejected (คำขอที่รออยู่) หรือ removed (นักเรียนในห้อง)
+function course_decide_(body, user) {
+  const from = { approved: 'pending', rejected: 'pending', removed: 'approved' }[body.decision];
+  if (!from) return { ok: false, error: 'คำสั่งไม่ถูกต้อง' };
+  return db_lock_(() => {
+    const e = db_rows_('Enrollments').find(r => r.enrollId === body.enrollId);
+    if (!e || !course_own_(e.courseId, user)) return { ok: false, error: 'ไม่พบคำขอนี้' };
+    if (e.status !== from) return { ok: false, error: 'รายการนี้เปลี่ยนไปแล้ว กรุณาโหลดใหม่' };
+    e.status = body.decision; e.updatedAt = Date.now(); e.decidedBy = user.email;
+    db_update_('Enrollments', e._row, e);
+    return { ok: true };
+  });
+}
+
+// ---------- นักเรียน ----------
+
+function course_mine_(user) {
+  const courses = db_rows_('Courses');
+  return {
+    ok: true,
+    enrollments: db_rows_('Enrollments')
+      .filter(e => String(e.email) === user.email && e.status !== 'removed')
+      .map(e => {
+        const c = courses.find(r => r.courseId === e.courseId);
+        return c && {
+          status: String(e.status), studentId: String(e.studentId), name: String(e.name),
+          classRoom: String(e.classRoom), number: String(e.number), course: course_view_(c)
+        };
+      }).filter(Boolean)
+  };
+}
+
+function course_join_(body, user) {
+  if (!auth_domainOk_(user.email.split('@')[1])) return { ok: false, error: 'ลงทะเบียนได้เฉพาะอีเมลโรงเรียน' };
+  const studentId = course_text_(body.studentId, 10);
+  const name = course_text_(body.name, 120);
+  const classRoom = course_text_(body.classRoom, 20);
+  const number = course_text_(body.number, 3);
+  if (!/^\d{5}$/.test(studentId)) return { ok: false, error: 'เลขประจำตัวต้องเป็นตัวเลข 5 หลัก' };
+  if (!name || !classRoom) return { ok: false, error: 'ใส่ชื่อ นามสกุล และชั้น/ห้อง' };
+  if (!/^\d{1,3}$/.test(number)) return { ok: false, error: 'ใส่เลขที่เป็นตัวเลข' };
+  return db_lock_(() => {
+    const c = course_findByCode_(body.code);
+    if (!c || !course_isOpen_(c)) return { ok: false, error: 'รหัสห้องไม่ถูกต้อง หรือครูปิดรับแล้ว' };
+    const rows = db_rows_('Enrollments');
+    const old = rows.find(e => e.courseId === c.courseId && String(e.email) === user.email);
+    if (old && old.status === 'approved') return { ok: true, status: 'approved' };
+    // เลขประจำตัวที่อีเมลอื่นใช้อยู่ หรือคนที่เคยถูกปฏิเสธ/นำออก ต้องให้ครูตรวจเองเสมอ
+    const taken = rows.some(e => String(e.studentId) === studentId && String(e.email) !== user.email &&
+      (e.status === 'approved' || e.status === 'pending'));
+    const seenBefore = old && old.status !== 'pending';
+    const status = c.approval === 'auto' && !taken && !seenBefore ? 'approved' : 'pending';
+    const now = Date.now();
+    const data = {
+      courseId: c.courseId, email: user.email, studentId: studentId, name: name, classRoom: classRoom,
+      number: number, status: status, updatedAt: now, decidedBy: status === 'approved' ? 'auto' : ''
+    };
+    if (old) db_update_('Enrollments', old._row, Object.assign(old, data));
+    else db_insert_('Enrollments', Object.assign({ enrollId: admin_id_('enr'), createdAt: now }, data));
+    return { ok: true, status: status };
+  });
+}

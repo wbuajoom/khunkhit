@@ -28,7 +28,29 @@
   <main class="page">
     <h1 id="hello"></h1>
     <section id="denied" class="card" hidden><h2>อีเมลนี้ยังไม่ได้รับเชิญเป็นครู</h2><p class="mut" id="deniedEmail"></p><p class="mut">ติดต่อผู้ดูแลระบบ หรือ<a href="student.html">เข้าห้องนักเรียน</a></p></section>
-    <section id="courses" class="card" hidden><h2>วิชาของฉัน</h2><p class="mut">การสร้างวิชาจะเปิดให้ใช้ในรอบพัฒนาถัดไป</p></section>
+    <section id="courses" class="card" hidden>
+      <div class="head"><h2>วิชาของฉัน</h2><a class="btn" href="#new">สร้างวิชาใหม่</a></div>
+      <div id="courseList"></div>
+    </section>
+    <section id="newCourse" class="card" hidden>
+      <h2>สร้างวิชาใหม่</h2>
+      <form id="create" class="formrow">
+        <label class="field">ชื่อวิชา<input name="title" required maxlength="120" placeholder="การงานอาชีพ ม.2 · อาหารและโภชนาการ"></label>
+        <label class="field">รหัสวิชา<input name="code" maxlength="20"></label>
+        <label class="field">ภาคเรียน/ปีการศึกษา<input name="term" maxlength="20" placeholder="2/2569"></label>
+        <label class="field">ห้องที่เรียน<input name="rooms" maxlength="80" placeholder="ม.2/1, ม.2/2"></label>
+        <label class="field wide">คำอธิบายให้นักเรียน<textarea name="description" rows="3" maxlength="500"></textarea></label>
+        <fieldset class="field wide"><legend>สีประจำวิชา</legend><div class="swatches">
+          <label><input type="radio" name="color" value="#0F766E" checked><span style="background:#0F766E"></span>เขียวน้ำทะเล</label>
+          <label><input type="radio" name="color" value="#BE185D"><span style="background:#BE185D"></span>ชมพู</label>
+          <label><input type="radio" name="color" value="#0369A1"><span style="background:#0369A1"></span>ฟ้า</label>
+          <label><input type="radio" name="color" value="#4338CA"><span style="background:#4338CA"></span>คราม</label>
+        </div></fieldset>
+        <button class="btn" type="submit">สร้างวิชา</button>
+        <a class="btn line" href="#">ยกเลิก</a>
+      </form>
+    </section>
+    <div id="room" hidden></div>
     <section id="admin" class="card" hidden>
       <h2>ครูที่ใช้คุณคิด</h2>
       <form id="invite" class="formrow">
@@ -44,58 +66,6 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
-<script>
-var me;
-khit.start(function (user) {
-  me = user;
-  khit.$('hello').textContent = 'สวัสดี ' + user.name;
-  khit.$('denied').hidden = user.isTeacher;
-  khit.$('deniedEmail').textContent = user.email;
-  khit.$('courses').hidden = !user.isTeacher;
-  khit.$('admin').hidden = !user.isAdmin;
-  if (user.isAdmin) loadTeachers();
-});
-
-function loadTeachers() {
-  var box = khit.$('teachers');
-  if (!box.children.length) box.replaceChildren(khit.el('div', 'sk'));
-  khit.api('listTeachers').then(function (r) {
-    if (!r.ok) { box.replaceChildren(); return khit.toast(r.error, true); }
-    box.replaceChildren.apply(box, r.teachers.map(teacherRow));
-  });
-}
-
-function teacherRow(t) {
-  var row = khit.el('div', 'row');
-  var who = khit.el('div', 'who');
-  who.append(khit.el('b', '', t.name || t.email), khit.el('p', 'mut', t.email));
-  var label = !t.active ? 'ปิดสิทธิ์' : t.role === 'admin' ? 'ผู้ดูแล' : 'ครู';
-  row.append(who, khit.el('span', 'chip ' + (!t.active ? 'off' : t.role === 'admin' ? '' : 'ok'), label));
-  if (t.email !== me.email) {
-    var b = khit.el('button', 'btn line', t.active ? 'ปิดสิทธิ์' : 'เปิดสิทธิ์');
-    b.type = 'button';
-    b.onclick = function () {
-      b.disabled = true;
-      khit.api('setTeacherActive', { memberId: t.memberId, active: !t.active }).then(function (r) {
-        if (!r.ok) { b.disabled = false; return khit.toast(r.error, true); }
-        khit.toast('บันทึกแล้ว'); loadTeachers();
-      });
-    };
-    row.append(b);
-  }
-  return row;
-}
-
-khit.$('invite').addEventListener('submit', function (ev) {
-  ev.preventDefault();
-  var f = ev.target, b = f.querySelector('button');
-  b.disabled = true;
-  khit.api('inviteTeacher', { email: f.email.value, name: f.name.value }).then(function (r) {
-    b.disabled = false;
-    if (!r.ok) return khit.toast(r.error, true);
-    f.reset(); khit.toast('เชิญแล้ว แจ้งครูให้เข้าที่หน้าครูได้เลย'); loadTeachers();
-  });
-});
-</script>
+<script src="assets/teacher.js"></script>
 </body>
 </html>

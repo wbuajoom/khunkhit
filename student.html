@@ -15,6 +15,7 @@
   <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
   <div class="card box">
     <h1>ห้องเรียนของนักเรียน</h1>
+    <div id="invite" class="invite" hidden><p class="mut">คุณครูเชิญคุณเข้าเรียน</p><b id="invTitle"></b><p class="mut" id="invTeacher"></p></div>
     <p class="mut">เข้าด้วยอีเมลโรงเรียนของคุณ</p>
     <div id="gbtn"></div>
     <a class="btn line" href="index.html">กลับหน้าแรก</a>
@@ -27,17 +28,25 @@
   </header>
   <main class="page">
     <h1 id="hello"></h1>
-    <section class="card"><h2>วิชาของฉัน</h2><p class="mut">ยังไม่มีวิชา การเข้าร่วมด้วยรหัสห้องจะเปิดให้ใช้เร็ว ๆ นี้</p></section>
+    <section class="card"><h2>วิชาของฉัน</h2><div id="mine"></div></section>
+    <section class="card">
+      <h2>เข้าร่วมวิชาด้วยรหัสห้อง</h2>
+      <p class="mut" id="who"></p>
+      <form id="join" class="formrow" style="margin-top:12px">
+        <label class="field">รหัสห้องจากครู<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off"></label>
+        <label class="field">เลขประจำตัว (5 หลัก)<input name="studentId" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label>
+        <label class="field">ชื่อ นามสกุล<input name="name" required maxlength="120"></label>
+        <label class="field">ชั้น/ห้อง<input name="classRoom" required maxlength="20" placeholder="ม.2/1"></label>
+        <label class="field">เลขที่<input name="number" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3"></label>
+        <button class="btn teal" type="submit">ส่งคำขอเข้าเรียน</button>
+      </form>
+    </section>
   </main>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
-<script>
-khit.start(function (user) {
-  khit.$('hello').textContent = 'สวัสดี ' + user.name;
-});
-</script>
+<script src="assets/student.js"></script>
 </body>
 </html>

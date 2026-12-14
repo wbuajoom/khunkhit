@@ -40,11 +40,11 @@ function db_update_(name, row, obj) {
   sh.getRange(row, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name].map(h => db_cell_(obj[h]))]);
 }
 
-// กันข้อความถูกตีความเป็นสูตร
+// กันข้อความถูกตีความเป็นสูตร และกันชีตแปลงเป็นตัวเลข/วันที่ (เช่น 01234 หรือ 2/2569)
 function db_cell_(v) {
   if (v === undefined || v === null) return '';
   if (typeof v !== 'string') return v;
-  return /^[=+\-@]/.test(v) ? "'" + v : v;
+  return /^[=+\-@\d]/.test(v) ? "'" + v : v;
 }
 
 function db_lock_(fn) {

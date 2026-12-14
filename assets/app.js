@@ -13,6 +13,10 @@
       method: 'POST', headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify(Object.assign({ action: action, token: store.get() }, body || {}))
     }).then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.error === 'Unknown action') r.error = 'หลังบ้านยังไม่ได้อัปเดต (ต้อง Deploy เวอร์ชันใหม่ใน Apps Script)';
+        return r;
+      })
       .catch(function () { return { ok: false, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' }; });
   }
 
@@ -81,5 +85,19 @@
     api('logout').then(function () { store.set(null); location.href = 'index.html'; });
   }
 
-  window.khit = { api: api, toast: toast, el: el, start: start, logout: logout, $: $ };
+  // ปุ่มที่ต้องกดสองครั้งก่อนทำ (แทนกล่องยืนยัน)
+  function confirmButton(label, sure, onSure) {
+    var b = el('button', 'btn line', label), armed;
+    b.type = 'button';
+    b.onclick = function () {
+      if (!armed) {
+        armed = setTimeout(function () { armed = null; b.textContent = label; }, 4000);
+        b.textContent = sure; return;
+      }
+      clearTimeout(armed); armed = null; b.textContent = label; onSure(b);
+    };
+    return b;
+  }
+
+  window.khit = { confirmButton: confirmButton, api: api, toast: toast, el: el, start: start, logout: logout, $: $ };
 })();

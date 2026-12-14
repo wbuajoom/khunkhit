@@ -17,6 +17,7 @@ function doPost(e) {
 
 function route_(action, body) {
   if (action === 'login') return auth_login_(body);
+  if (action === 'invite') return course_invite_(body);
 
   const user = auth_verify_(body.token);
   if (!user) return { ok: false, error: 'Unauthorized' };
@@ -29,6 +30,19 @@ function route_(action, body) {
     if (action === 'listTeachers') return admin_listTeachers_();
     if (action === 'inviteTeacher') return admin_inviteTeacher_(body, user);
     return admin_setTeacherActive_(body, user);
+  }
+  if (action === 'myCourses') return course_mine_(user);
+  if (action === 'join') return course_join_(body, user);
+
+  const teach = {
+    teacherCourses: () => course_teacherList_(user),
+    createCourse: () => course_create_(body, user),
+    courseRoom: () => course_room_(body, user),
+    setRoom: () => course_setRoom_(body, user),
+    decide: () => course_decide_(body, user)
+  };
+  if (Object.prototype.hasOwnProperty.call(teach, action)) {
+    return user.isTeacher ? teach[action]() : { ok: false, error: 'เฉพาะครู' };
   }
   return { ok: false, error: 'Unknown action' };
 }
