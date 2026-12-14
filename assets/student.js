@@ -109,10 +109,18 @@
     window.scrollTo(0, 0);
   }
   var started = false;
-  window.addEventListener('hashchange', function () { if (started) route(); });
+  window.addEventListener('hashchange', function () {
+    // กำลังทำแบบทดสอบ: ปุ่มย้อนกลับไม่พาออกจากข้อสอบ
+    if (khit.exam) {
+      if (location.hash !== khit.exam) { history.replaceState(null, '', khit.exam); khit.toast('ส่งคำตอบก่อนออกจากแบบทดสอบ', true); }
+      return;
+    }
+    if (started) route();
+  });
 
   khit.start(function (user) {
     started = true;
+    khit.user = user;
     $('hello').textContent = 'สวัสดี ' + user.name;
     khit.account(user);
     if (!form.elements.name.value) form.elements.name.value = user.name;

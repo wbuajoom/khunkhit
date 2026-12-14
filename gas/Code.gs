@@ -41,6 +41,12 @@ function route_(action, body) {
   if (action === 'myWorks') return work_mine_(body, user);
   if (action === 'submit') return work_submit_(body, user);
   if (action === 'photo') return work_photo_(body, user);
+  if (action === 'file') return work_file_(body, user);
+  if (action === 'quizStart') return quiz_start_(body, user);
+  if (action === 'quizSave') return quiz_act_('save', body, user);
+  if (action === 'quizLeave') return quiz_act_('leave', body, user);
+  if (action === 'quizSubmit') return quiz_act_('submit', body, user);
+  if (action === 'quizResult') return quiz_view_(body, user);
 
   const teach = {
     progress: () => progress_get_(body, user),
@@ -50,6 +56,7 @@ function route_(action, body) {
     deleteWork: () => work_delete_(body, user),
     workDetail: () => work_detail_(body, user),
     grade: () => work_grade_(body, user),
+    quizControl: () => quiz_control_(body, user),
     gradeBook: () => grade_book_(body, user),
     saveGradeConfig: () => grade_saveConfig_(body, user),
     setOverride: () => grade_override_(body, user),

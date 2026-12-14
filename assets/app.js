@@ -11,7 +11,7 @@
   // คำสั่งที่ส่งซ้ำได้โดยไม่สร้างข้อมูลซ้ำ ใช้ลองใหม่เมื่อไม่ได้คำตอบ
   var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
     'teacherCourses', 'courseRoom', 'setRoom', 'content', 'setSequential', 'works', 'workDetail', 'grade',
-    'gradeBook', 'progress', 'setPlan', 'saveGradeConfig', 'setOverride', 'listTeachers'];
+    'gradeBook', 'progress', 'setPlan', 'file', 'quizStart', 'quizSave', 'quizLeave', 'quizSubmit', 'quizResult', 'quizControl', 'saveGradeConfig', 'setOverride', 'listTeachers'];
   var TRIES = 3;
 
   function api(action, body, attempt) {
@@ -23,6 +23,7 @@
     }
     return fetch(cfg.API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      keepalive: action === 'quizLeave', // ให้ส่งถึงแม้กำลังปิดหน้า
       body: JSON.stringify(Object.assign({ action: action, token: store.get() }, body || {}))
     }).then(function (r) { return r.json(); })
       .then(function (r) {
@@ -120,6 +121,8 @@
 
 // ---------- ใช้ร่วมกันในหน้าเนื้อหา ----------
 khit.kinds = { video: 'วิดีโอ', reading: 'เอกสาร', link: 'ลิงก์', live: 'เรียนสด', note: 'ข้อความ', work: 'ใบงาน/ภาระงาน' };
+// ชื่อชนิดของรายการ (แบบทดสอบเก็บเป็นงานชนิดหนึ่ง)
+khit.kindLabel = function (it) { return it.kind === 'work' && it.mode === 'quiz' ? 'แบบทดสอบ' : khit.kinds[it.kind].split('/')[0]; };
 khit.months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 // '2026-12-20 19:00' -> '20 ธ.ค. 2569 เวลา 19:00 น.'
 khit.thaiWhen = function (s) {
@@ -181,6 +184,7 @@ khit.account = function (user) {
 
 khit.subLabel = function (sub) {
   if (!sub || sub.status === 'none') return ['ยังไม่ส่ง', 'wait'];
+  if (sub.status === 'doing') return ['กำลังทำ', 'wait'];
   if (sub.status === 'graded') return ['ตรวจแล้ว', 'ok'];
   if (sub.status === 'returned') return ['ส่งกลับ', 'back'];
   return [sub.isLate ? 'รอตรวจ (ส่งช้า)' : 'รอตรวจ', ''];

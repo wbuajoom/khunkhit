@@ -13,7 +13,7 @@
     var todo = [], sent = [], direct = [];
     r.works.forEach(function (w) {
       var s = w.sub ? w.sub.status : 'none';
-      if (s === 'graded' || s === 'submitted') sent.push(w); else (w.mode === 'submit' ? todo : direct).push(w);
+      if (s === 'graded' || s === 'submitted') sent.push(w); else (w.mode !== 'manual' ? todo : direct).push(w);
     });
     todo.sort(function (a, b) { return (a.dueAt || '9999').localeCompare(b.dueAt || '9999'); });
     [['ต้องทำ', todo], ['ส่งแล้ว', sent], ['ครูให้คะแนนโดยตรง', direct]].forEach(function (group) {
@@ -23,8 +23,8 @@
         var card = link('card', '', '#work/' + courseId + '/' + w.workId), top = el('div', 'line2'), who = el('div');
         var graded = w.sub && w.sub.status === 'graded';
         who.append(el('b', '', w.title), el('p', 'mut', graded ? w.sub.score + ' จาก ' + w.maxScore + ' คะแนน'
-          : [w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
-        top.append(who, khit.chip(w.mode === 'submit' || graded ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
+          : [w.quiz ? 'แบบทดสอบ ' + w.quiz.count + ' ข้อ' : '', w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
+        top.append(who, khit.chip(w.mode !== 'manual' || graded ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
         card.append(top);
         nodes.push(card);
       });
@@ -50,9 +50,75 @@
     });
   }
 
+  // ร่างคำตอบเก็บในเครื่อง (ไฟล์และภาพเก็บไม่ได้ ต้องเลือกใหม่)
+  function draft(key, value) {
+    try {
+      if (value === undefined) return JSON.parse(localStorage.getItem(key) || 'null');
+      if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
+    return null;
+  }
+
+  // ช่องกรอกของใบงานตามหัวข้อ คืน {nodes, answers(), files}
+  function sheetInputs(w, key, fail, changed) {
+    var saved = draft(key) || w.answers || {}, readers = [], files = {}, nodes = [];
+    function keep() { var a = read(); draft(key, a); changed(); }
+    function read() { var a = {}; readers.forEach(function (r) { a[r[0]] = r[1](); }); return a; }
+    w.blocks.forEach(function (b, n) {
+      if (b.type === 'photo') return;
+      var box = el('section', 'card'), v = saved[b.id];
+      box.append(el('b', 'note', (n + 1) + '. ' + b.text));
+      if (b.type === 'essay' || b.type === 'link') {
+        var i = el(b.type === 'essay' ? 'textarea' : 'input');
+        if (b.type === 'essay') { i.rows = 5; i.maxLength = 5000; } else { i.maxLength = 500; i.placeholder = 'https://'; }
+        i.value = typeof v === 'string' ? v : ''; i.oninput = keep;
+        var l = el('label', 'field'); l.append(document.createTextNode(b.type === 'essay' ? 'คำตอบ' : 'ลิงก์ YouTube หรือ Google Drive (เปิดสิทธิ์ให้ครูดูได้)'), i);
+        box.append(l);
+        readers.push([b.id, function () { return i.value; }]);
+      } else if (b.type === 'table') {
+        var wrap = el('div', 'tablewrap'), t = el('table', 'fillin'), head = el('tr'), cells = [];
+        head.append(el('th', '', ''));
+        b.cols.forEach(function (c) { head.append(el('th', '', c)); });
+        t.append(head);
+        b.rows.forEach(function (r, i) {
+          var tr = el('tr'); tr.append(el('td', '', r)); cells.push([]);
+          b.cols.forEach(function (c, j) {
+            var x = el('input'), td = el('td'); x.maxLength = 300; x.value = (v && v[i] && v[i][j]) || ''; x.oninput = keep;
+            x.setAttribute('aria-label', r + ' ' + c);
+            cells[i].push(x); td.append(x); tr.append(td);
+          });
+          t.append(tr);
+        });
+        wrap.append(t); box.append(wrap);
+        readers.push([b.id, function () { return cells.map(function (row) { return row.map(function (x) { return x.value; }); }); }]);
+      } else if (b.type === 'file') {
+        var old = w.answers && w.answers[b.id];
+        var pick = el('input'); pick.type = 'file'; pick.accept = '.pdf,.docx';
+        pick.setAttribute('aria-label', 'แนบไฟล์ หัวข้อ ' + (n + 1));
+        if (old) box.append(el('p', 'mut', 'แนบแล้ว: ' + old.name + ' (เลือกใหม่ถ้าต้องการแทน)'));
+        box.append(pick, el('p', 'mut', 'PDF หรือ Word (.docx) ไม่เกิน 5 MB'));
+        pick.onchange = function () {
+          var file = pick.files[0];
+          delete files[b.id];
+          if (!file) return changed();
+          if (file.size > 5000000 || !/\.(pdf|docx)$/i.test(file.name)) { pick.value = ''; fail('แนบได้เฉพาะ PDF หรือ Word (.docx) ไม่เกิน 5 MB'); return changed(); }
+          var reader = new FileReader();
+          reader.onload = function () { files[b.id] = { name: file.name, data: String(reader.result).split(',')[1] }; changed(); };
+          reader.onerror = function () { fail('อ่านไฟล์ไม่สำเร็จ ลองเลือกใหม่'); };
+          reader.readAsDataURL(file);
+        };
+      }
+      nodes.push(box);
+    });
+    return { nodes: nodes, answers: read, files: files };
+  }
+
   function submitForm(courseId, w) {
     var box = el('div', 'stack'), chosen = [];
-    var again = !!(w.sub && w.sub.photoCount);
+    var blocks = w.blocks || [];
+    var wantPhotos = !blocks.length || blocks.some(function (b) { return b.type === 'photo'; });
+    var again = !!(w.sub && w.sub.hasContent);
+    var key = 'khit_draft_' + (khit.user ? khit.user.email + '_' : '') + w.workId;
     var pick = el('input', 'file'); pick.type = 'file'; pick.accept = 'image/*'; pick.multiple = true;
     var drop = el('label', 'drop', 'ถ่ายรูปหรือเลือกรูป'); drop.append(pick);
     var preview = el('div', 'photos'), count = el('h2'), note = el('textarea'); note.rows = 3; note.maxLength = 500;
@@ -63,9 +129,10 @@
     // ข้อความผิดพลาดค้างไว้ใต้ปุ่ม ไม่หายเองแบบ toast
     var msg = el('p', 'warn'); msg.hidden = true; msg.setAttribute('role', 'alert');
     function fail(text) { msg.textContent = text; msg.hidden = false; }
+    var sheet = blocks.length ? sheetInputs(w, key, fail, function () { msg.hidden = true; }) : null;
 
     function redraw() {
-      send.disabled = !chosen.length;
+      send.disabled = wantPhotos && !chosen.length;
       count.textContent = (again ? 'รูปใหม่ (แทนรูปเดิม) ' : 'รูปผลงาน ') + '(' + chosen.length + ' จาก ' + MAX + ')';
       var cells = chosen.map(function (data, i) {
         var cell = el('figure'), img = el('img'), del = el('button', 'btn line small', 'เอาออก');
@@ -89,14 +156,23 @@
     };
     send.onclick = function () {
       send.disabled = true; send.textContent = 'กำลังส่ง...'; msg.hidden = true;
-      khit.api('submit', { courseId: courseId, workId: w.workId, photos: chosen, note: note.value }).then(function (r) {
+      var body = { courseId: courseId, workId: w.workId, photos: chosen, note: note.value };
+      if (sheet) { body.answers = sheet.answers(); body.files = sheet.files; }
+      khit.api('submit', body).then(function (r) {
         send.textContent = label;
         if (!r.ok) { send.disabled = false; return fail('ส่งงานไม่สำเร็จ: ' + r.error); }
+        draft(key, null);
         khit.toast('ส่งงานแล้ว'); khit.showStudentWork(courseId, w.workId);
       });
     };
     redraw();
-    box.append(count, preview, noteField, send, msg, el('p', 'mut', 'ส่งแล้วแก้ได้จนกว่าครูจะให้คะแนน'));
+    if (sheet) sheet.nodes.forEach(function (n) { box.append(n); });
+    if (wantPhotos) {
+      var photoBlock = blocks.filter(function (b) { return b.type === 'photo'; })[0];
+      if (photoBlock) box.append(el('b', 'note', photoBlock.text));
+      box.append(count, preview);
+    }
+    box.append(noteField, send, msg, el('p', 'mut', 'ส่งแล้วแก้ได้จนกว่าครูจะให้คะแนน'));
     return box;
   }
 
@@ -104,10 +180,11 @@
     var want = location.hash;
     var back = link('btn line', 'กลับไปหน้าวิชา', '#course/' + courseId);
     $('course').replaceChildren(el('div', 'sk'));
-    khit.api('myWorks', { courseId: courseId }).then(function (r) {
+    khit.api('myWorks', { courseId: courseId, workId: workId }).then(function (r) {
       if (location.hash !== want) return;
       var w = r.ok && r.works.filter(function (x) { return x.workId === workId; })[0];
       if (!w) return $('course').replaceChildren(back, el('p', 'mut', r.ok ? 'ไม่พบงานนี้' : r.error));
+      if (w.mode === 'quiz') return khit.showQuiz(courseId, w, r.color);
       var status = w.sub ? w.sub.status : 'none';
       var nodes = [khit.hero(r.color || '#0F766E', w.title,
         ['คะแนนเต็ม ' + w.maxScore, w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId)];
@@ -130,8 +207,15 @@
         what.append(el('h2', '', 'สิ่งที่ต้องส่ง'), el('p', 'note', w.detail));
         nodes.push(what);
       }
+      var blocks = w.blocks || [];
+      // ตรวจแล้ว: แสดงคำตอบแบบอ่านอย่างเดียว ; ยังแก้ได้: คำตอบเดิมอยู่ในช่องกรอกแล้ว
+      if (status === 'graded' && blocks.length) {
+        var shown = el('section', 'card');
+        khit.answerView(blocks, w.answers, w.sub).forEach(function (n) { shown.append(n); });
+        if (shown.children.length) nodes.push(shown);
+      }
       if (w.sub && w.sub.photoCount) nodes.push(el('h2', '', 'รูปที่ส่งไว้'), khit.photos(w.sub));
-      if (w.mode === 'manual') { if (status !== 'graded') nodes.push(el('p', 'mut', 'งานนี้ครูให้คะแนนโดยตรง ไม่ต้องส่งภาพ')); }
+      if (w.mode === 'manual') { if (status !== 'graded') nodes.push(el('p', 'mut', 'งานนี้ครูให้คะแนนโดยตรง ไม่ต้องส่งในระบบ')); }
       else if (status !== 'graded') nodes.push(submitForm(courseId, w));
       $('course').replaceChildren.apply($('course'), nodes);
     });

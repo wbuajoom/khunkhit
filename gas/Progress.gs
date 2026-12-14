@@ -7,7 +7,7 @@ function progress_get_(body, user) {
   const draft = content_draftWorks_(c.courseId);
   const works = {};
   work_list_(c.courseId).forEach(w => { if (content_true_(w.published) && !draft[w.workId]) works[w.workId] = w; });
-  const toSubmit = Object.keys(works).map(id => works[id]).filter(w => w.mode === 'submit');
+  const toSubmit = Object.keys(works).map(id => works[id]).filter(w => w.mode !== 'manual');
   const isPast = dueAt => !!dueAt && now > Date.parse(String(dueAt).replace(' ', 'T') + ':00+07:00');
   const allUnits = content_units_(c.courseId), today = plan_today_();
 
@@ -36,7 +36,7 @@ function progress_get_(body, user) {
         if (ok) done++;
         if (ok || (isWork ? !!s[i.refId] : !!p[i.itemId])) touched++;
         if (content_true_(i.required)) { req++; if (ok) reqDone++; }
-        if (isWork && !ok && works[i.refId].mode === 'submit' && isPast(dueOf(works[i.refId]))) overdue = true;
+        if (isWork && !ok && works[i.refId].mode !== 'manual' && isPast(dueOf(works[i.refId]))) overdue = true;
       });
       total += req; got += reqDone;
       const slot = plan ? plan.units[u.unitId] : null;

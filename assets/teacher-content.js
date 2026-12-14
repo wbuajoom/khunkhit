@@ -78,7 +78,7 @@
     var pick = select([['', 'สร้างงานใหม่']].concat((data.freeWorks || []).map(function (w) { return [w.workId, w.title]; })), '');
     var wName = input('', 160), wDetail = el('textarea'); wDetail.rows = 4; wDetail.maxLength = 3000;
     var wMax = input('10', 7); wMax.inputMode = 'decimal';
-    var wMode = select([['submit', 'นักเรียนส่งภาพ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], 'submit');
+    var wMode = select([['submit', 'นักเรียนส่งในระบบ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], 'submit');
     var cats = data.categories || [];
     var wCat = select([['', 'ไม่ระบุ']].concat(cats.map(function (c) { return [c.id, c.name]; })), cats.length ? cats[0].id : '');
     var wHasDue = check('มีกำหนดส่ง', false);
@@ -174,7 +174,7 @@
 
   function itemRow(u, it, n) {
     var row = el('div', 'row wrap item'), who = el('div', 'who');
-    who.append(el('span', 'chip', khit.kinds[it.kind].split('/')[0]), el('b', '', it.title));
+    who.append(el('span', 'chip', khit.kindLabel(it)), el('b', '', it.title));
     var meta = [khit.thaiWhen(it.liveAt), it.maxScore ? it.maxScore + ' คะแนน' : '', it.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(it.dueAt) : '',
       it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ');
     var acts = el('div', 'acts');

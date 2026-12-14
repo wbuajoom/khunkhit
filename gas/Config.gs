@@ -15,6 +15,6 @@ const SCHEMA = {
   Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt', 'refId'],
   Progress: ['email', 'courseId', 'itemId', 'done', 'openedAt', 'doneAt'],
   Enrollments: ['enrollId', 'courseId', 'email', 'studentId', 'name', 'classRoom', 'number', 'status', 'createdAt', 'updatedAt', 'decidedBy', 'override', 'startDate', 'endDate'],
-  Works: ['workId', 'courseId', 'title', 'detail', 'maxScore', 'dueAt', 'categoryId', 'mode', 'published', 'createdAt', 'updatedAt'],
-  Submissions: ['subId', 'workId', 'courseId', 'email', 'status', 'note', 'photos', 'score', 'feedback', 'isLate', 'submittedAt', 'gradedAt', 'updatedAt']
+  Works: ['workId', 'courseId', 'title', 'detail', 'maxScore', 'dueAt', 'categoryId', 'mode', 'published', 'createdAt', 'updatedAt', 'blocks', 'settings'],
+  Submissions: ['subId', 'workId', 'courseId', 'email', 'status', 'note', 'photos', 'score', 'feedback', 'isLate', 'submittedAt', 'gradedAt', 'updatedAt', 'answers', 'detail']
 };

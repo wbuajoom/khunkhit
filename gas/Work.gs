@@ -20,10 +20,17 @@ function work_view_(w) {
     categoryId: String(w.categoryId), mode: String(w.mode), published: content_true_(w.published)
   };
 }
+// แบบทดสอบ: บอกจำนวนข้อและกติกา (ไม่มีคำถามหรือเฉลย)
+function work_brief_(w) {
+  const view = work_view_(w);
+  if (w.mode === 'quiz') view.quiz = Object.assign(quiz_settings_(w), { count: work_blocks_(w).length });
+  return view;
+}
 function work_sub_(s) {
   return s ? {
     subId: s.subId, status: String(s.status), note: String(s.note), photoCount: work_photos_(s).length,
     score: s.score === '' ? '' : Number(s.score), feedback: String(s.feedback), isLate: content_true_(s.isLate),
+    hasContent: work_photos_(s).length > 0 || Object.keys(work_answers_(s)).length > 0,
     submittedAt: s.submittedAt === '' ? '' : Number(s.submittedAt)
   } : null;
 }
@@ -42,7 +49,7 @@ function work_teacherList_(body, user) {
   return {
     ok: true,
     course: course_view_(c), categories: grade_config_(c).categories, students: emails.length,
-    works: work_list_(c.courseId).map(w => Object.assign(work_view_(w), {
+    works: work_list_(c.courseId).map(w => Object.assign(work_brief_(w), {
       waiting: subs.filter(s => s.workId === w.workId && s.status === 'submitted').length,
       graded: subs.filter(s => s.workId === w.workId && work_hasScore_(s)).length
     }))
@@ -52,16 +59,30 @@ function work_teacherList_(body, user) {
 // ตรวจข้อมูลงานจากฟอร์ม คืน {error} หรือ {data} ; ใช้ทั้งหน้างานและหน้าจัดเนื้อหา
 function work_fields_(body, course) {
   const title = course_text_(body.title, 160);
-  const max = work_score_(body.maxScore, 1000);
+  const mode = body.mode === 'manual' || body.mode === 'quiz' ? body.mode : 'submit';
+  // หัวข้อในใบงาน/คำถามในแบบทดสอบ: ไม่ส่งมา = คงของเดิม
+  let blocks, max = work_score_(body.maxScore, 1000);
+  if (mode === 'quiz') {
+    const q = quiz_blocks_(body.blocks);
+    if (q.error) return q;
+    blocks = q.blocks; max = q.max;
+  } else if (mode === 'submit' && body.blocks !== undefined) {
+    const s = sheet_blocks_(body.blocks);
+    if (s.error) return s;
+    blocks = s.blocks;
+  } else if (mode === 'manual') blocks = [];
   const dueAt = body.dueAt ? content_when_(body.dueAt) : '';
   if (!title) return { error: 'ใส่ชื่องาน' };
   if (!max) return { error: 'คะแนนเต็มต้องมากกว่า 0 และไม่เกิน 1000' };
   if (body.dueAt && !dueAt) return { error: 'เลือกวันและเวลากำหนดส่งให้ถูกต้อง' };
-  return { data: {
+  const data = {
     title: title, detail: String(body.detail || '').replace(/\r/g, '').trim().slice(0, 3000), maxScore: max, dueAt: dueAt,
     categoryId: grade_config_(course).categories.some(x => x.id === body.categoryId) ? body.categoryId : '',
-    mode: body.mode === 'manual' ? 'manual' : 'submit', published: body.published === true, updatedAt: Date.now()
-  } };
+    mode: mode, published: body.published === true, updatedAt: Date.now()
+  };
+  if (blocks) data.blocks = blocks.length ? JSON.stringify(blocks) : '';
+  if (mode === 'quiz') data.settings = JSON.stringify(quiz_settings_({ settings: JSON.stringify(body.settings || {}) }));
+  return { data: data };
 }
 
 function work_insert_(courseId, data) {
@@ -78,6 +99,11 @@ function work_save_(body, user) {
     if (body.workId) {
       const w = work_list_(c.courseId).find(r => r.workId === body.workId);
       if (!w) return { ok: false, error: 'ไม่พบงานนี้' };
+      if ((w.mode === 'quiz') !== (data.mode === 'quiz')) return { ok: false, error: 'เปลี่ยนใบงานกับแบบทดสอบสลับกันไม่ได้' };
+      // มีคนเริ่มทำแล้ว ห้ามแก้หัวข้อ/คำถาม (คำตอบเดิมจะไม่ตรง)
+      const started = db_rows_('Submissions').some(s => s.workId === w.workId && (s.status === 'doing' || work_files_(s).length || Object.keys(work_answers_(s)).length));
+      if (started && data.blocks !== undefined && data.blocks !== String(w.blocks)) return { ok: false, error: 'มีนักเรียนทำแล้ว แก้คำถามหรือหัวข้อไม่ได้ (แก้ชื่อ กำหนดส่ง และการตั้งค่าได้)' };
+      if (data.mode === 'quiz') data.settings = JSON.stringify(Object.assign(quiz_settings_(data), { showKey: quiz_settings_(w).showKey }));
       const over = db_rows_('Submissions').some(s => s.workId === w.workId && work_hasScore_(s) && Number(s.score) > max);
       if (over) return { ok: false, error: 'มีคะแนนที่ให้ไว้สูงกว่าคะแนนเต็มใหม่ แก้คะแนนนั้นก่อน' };
       db_update_('Works', w._row, Object.assign(w, data));
@@ -91,7 +117,7 @@ function work_delete_(body, user) {
   let files = [];
   const res = content_edit_(body, user, c => {
     if (!work_list_(c.courseId).some(w => w.workId === body.workId)) return { ok: false, error: 'ไม่พบงานนี้' };
-    db_rows_('Submissions').filter(s => s.workId === body.workId).forEach(s => { files = files.concat(work_photos_(s)); });
+    db_rows_('Submissions').filter(s => s.workId === body.workId).forEach(s => { files = files.concat(work_files_(s)); });
     db_remove_('Submissions', s => s.workId === body.workId);
     db_remove_('Items', i => i.courseId === c.courseId && i.refId === body.workId);
     db_remove_('Works', w => w.workId === body.workId);
@@ -106,13 +132,27 @@ function work_detail_(body, user) {
   const c = course_own_(body.courseId, user);
   const w = c && work_list_(c.courseId).find(r => r.workId === body.workId);
   if (!w) return { ok: false, error: 'ไม่พบงานนี้' };
+  const quiz = w.mode === 'quiz';
+  if (quiz) quiz_sweep_(w);
   const subs = db_rows_('Submissions').filter(s => s.workId === w.workId);
   return {
-    ok: true, work: work_view_(w),
-    students: work_roster_(c.courseId).map(e => ({
-      enrollId: e.enrollId, name: String(e.name), studentId: String(e.studentId), classRoom: String(e.classRoom), number: String(e.number),
-      sub: work_sub_(subs.find(s => String(s.email) === String(e.email)))
-    }))
+    ok: true, work: Object.assign(work_brief_(w), { blocks: work_blocks_(w) }),
+    started: subs.some(s => s.status === 'doing' || Object.keys(work_answers_(s)).length > 0 || work_photos_(s).length > 0),
+    students: work_roster_(c.courseId).map(e => {
+      const s = subs.find(x => String(x.email) === String(e.email));
+      const row = {
+        enrollId: e.enrollId, name: String(e.name), studentId: String(e.studentId), classRoom: String(e.classRoom), number: String(e.number),
+        sub: work_sub_(s)
+      };
+      if (s && quiz) row.attempt = quiz_attempt_(s);
+      // คำตอบรายคนส่งเฉพาะคนที่ครูกำลังเปิดดู
+      if (s && body.enrollId === e.enrollId) {
+        const d = quiz_detail_(s);
+        if (!quiz) row.answers = work_answers_(s);
+        else if (work_hasScore_(s) && d.seed) row.review = quiz_mark_(work_blocks_(w), work_answers_(s), quiz_settings_(w), String(d.seed));
+      }
+      return row;
+    })
   };
 }
 
@@ -130,6 +170,7 @@ function work_grade_(body, user) {
       if (!e) return { ok: false, error: 'ไม่พบนักเรียนในห้องนี้' };
       const returned = r.decision === 'returned';
       const clear = !returned && r.score === '';
+      if (w.mode === 'quiz' && (returned || clear)) return { ok: false, error: 'แบบทดสอบส่งกลับหรือลบคะแนนไม่ได้ ใช้ "เปิดให้ทำใหม่"' };
       const score = returned || clear ? '' : work_score_(r.score, max);
       if (score === null) return { ok: false, error: 'คะแนนต้องอยู่ระหว่าง 0 ถึง ' + max };
       const feedback = r.feedback === undefined ? null : String(r.feedback).trim().slice(0, 500);
@@ -139,8 +180,10 @@ function work_grade_(body, user) {
     plan.forEach(p => {
       const s = db_rows_('Submissions').find(x => x.workId === w.workId && String(x.email) === p.email);
       if (!s && p.clear) return;
-      if (p.returned && !(s && work_photos_(s).length)) return;
-      const status = p.returned ? 'returned' : p.clear ? (work_photos_(s).length ? 'submitted' : 'none') : 'graded';
+      const has = !!s && (work_photos_(s).length > 0 || Object.keys(work_answers_(s)).length > 0);
+      if (p.returned && !has) return;
+      if (w.mode === 'quiz' && s && s.status === 'doing') return; // กำลังทำอยู่: ให้กด "ส่งแทน" ก่อน
+      const status = p.returned ? 'returned' : p.clear ? (has ? 'submitted' : 'none') : 'graded';
       const data = { status: status, score: p.score, gradedAt: now, updatedAt: now };
       if (p.feedback !== null) data.feedback = p.feedback;
       if (s) db_update_('Submissions', s._row, Object.assign(s, data));
@@ -166,7 +209,9 @@ function work_mine_(body, user) {
   const out = works.map(w => {
     const s = subs.find(x => x.workId === w.workId);
     if (work_hasScore_(s)) { earned += Number(s.score); max += Number(w.maxScore); }
-    const view = Object.assign(work_view_(w), { sub: work_sub_(s) });
+    const view = Object.assign(work_brief_(w), { sub: work_sub_(s) });
+    // หัวข้อและคำตอบของใบงาน ส่งเฉพาะงานที่กำลังเปิด
+    if (body.workId === w.workId && w.mode === 'submit') { view.blocks = work_blocks_(w); view.answers = work_answers_(s); }
     if (dues[w.workId]) view.dueAt = dues[w.workId];
     return view;
   });
@@ -204,17 +249,30 @@ function work_submit_(body, user) {
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
   const w = work_list_(c.courseId).find(r => r.workId === body.workId && content_true_(r.published));
   if (!w || w.mode !== 'submit' || content_hiddenWorks_(c, user.email)[w.workId]) return { ok: false, error: 'งานนี้ยังไม่เปิดให้ส่ง' };
-  const photos = Array.isArray(body.photos) ? body.photos : [];
-  if (!photos.length || photos.length > PHOTO_MAX) return { ok: false, error: 'แนบภาพ 1 ถึง ' + PHOTO_MAX + ' ภาพ' };
-  const bytes = photos.map(work_jpeg_);
-  if (bytes.some(b => !b)) return { ok: false, error: 'ภาพไม่ถูกต้องหรือใหญ่เกินไป' };
   const find = () => db_rows_('Submissions').find(s => s.workId === w.workId && String(s.email) === user.email);
   const done = { ok: false, error: 'ครูตรวจงานนี้แล้ว ส่งใหม่ไม่ได้' };
-  if (work_hasScore_(find())) return done;
+  const before = find();
+  if (work_hasScore_(before)) return done;
 
-  const folder = work_folder_();
-  const ids = bytes.map((b, i) => folder.createFile(Utilities.newBlob(b, 'image/jpeg', w.workId + '_' + user.email.split('@')[0] + '_' + (i + 1) + '.jpg')).getId());
-  let trash = ids, res;
+  // ใบงานไม่มีหัวข้อ = ส่งภาพอย่างเดียว ; มีหัวข้อ = แนบภาพเฉพาะเมื่อมีหัวข้อรูป
+  const blocks = work_blocks_(w);
+  const wantPhotos = !blocks.length || blocks.some(b => b.type === 'photo');
+  const photos = wantPhotos && Array.isArray(body.photos) ? body.photos : [];
+  if (wantPhotos && (!photos.length || photos.length > PHOTO_MAX)) return { ok: false, error: 'แนบภาพ 1 ถึง ' + PHOTO_MAX + ' ภาพ' };
+  const bytes = photos.map(work_jpeg_);
+  if (bytes.some(b => !b)) return { ok: false, error: 'ภาพไม่ถูกต้องหรือใหญ่เกินไป' };
+  const read = sheet_read_(blocks, body, before);
+  if (read.error) return { ok: false, error: read.error };
+
+  const prefix = w.workId + '_' + user.email.split('@')[0] + '_';
+  const folder = bytes.length || read.uploads.length ? work_folder_() : null;
+  const ids = bytes.map((b, i) => folder.createFile(Utilities.newBlob(b, 'image/jpeg', prefix + (i + 1) + '.jpg')).getId());
+  const fresh = read.uploads.map(u => {
+    const fileId = folder.createFile(Utilities.newBlob(u.bytes, u.mime, prefix + u.name)).getId();
+    read.answers[u.blockId] = { fileId: fileId, name: u.name, mime: u.mime };
+    return fileId;
+  });
+  let trash = ids.concat(fresh), res;
   try { res = db_lock_(() => {
     const old = find();
     if (work_hasScore_(old)) return done;
@@ -222,16 +280,17 @@ function work_submit_(body, user) {
     const due = plan_workDues_(c.courseId, user.email)[w.workId] || String(w.dueAt);
     const data = {
       status: 'submitted', note: String(body.note || '').trim().slice(0, 500), photos: JSON.stringify(ids), score: '',
-      submittedAt: now, updatedAt: now,
+      answers: blocks.length ? JSON.stringify(read.answers) : '', submittedAt: now, updatedAt: now,
       isLate: !!due && now > Date.parse(due.replace(' ', 'T') + ':00+07:00')
     };
-    trash = old ? work_photos_(old) : [];
+    const keep = ids.concat(Object.keys(read.answers).map(k => read.answers[k].fileId).filter(Boolean));
+    trash = old ? work_files_(old).filter(id => keep.indexOf(id) < 0) : [];
     if (old) db_update_('Submissions', old._row, Object.assign(old, data));
     else db_insert_('Submissions', Object.assign({
-      subId: admin_id_('sub'), workId: w.workId, courseId: c.courseId, email: user.email, feedback: '', gradedAt: ''
+      subId: admin_id_('sub'), workId: w.workId, courseId: c.courseId, email: user.email, feedback: '', gradedAt: '', detail: ''
     }, data));
     return { ok: true };
-  }); } finally { work_trash_(trash); } // เข้าคิวไม่ได้ก็ไม่ทิ้งภาพค้างไว้
+  }); } finally { work_trash_(trash); } // เข้าคิวไม่ได้ก็ไม่ทิ้งไฟล์ค้างไว้
   return res;
 }
 

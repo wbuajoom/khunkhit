@@ -43,7 +43,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Plan', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -333,3 +333,118 @@ lp = LK('myPath');
 check(lp.units[1].due === day(10) && lp.plan.weeks === 2 && lp.plan.week === 1, 'วันสิ้นสุดตัดกำหนดส่ง');
 check(L('setPlan', { enrollId: eid, startDate: '' }).ok && LK('myPath').plan === null, 'ลบแผน');
 console.log('ผ่าน ' + n + ' ข้อ');
+
+// ---------- แบบทดสอบ และใบงานหลายรูปแบบ ----------
+{
+const qc = post('createCourse', { token: t1.token, title: 'ทดสอบ' }).courseId;
+const Q = (a, b = {}) => post(a, { token: t1.token, courseId: qc, ...b });
+const qcode = Q('courseRoom').course.joinCode;
+const qk = [0, 1].map(i => { const u = login('q' + i + '@bp-school.ac.th'); post('join', { ...form, code: qcode, token: u.token, studentId: '7000' + i, number: String(i + 1) }); return u; });
+Q('courseRoom').students.forEach(s => Q('decide', { enrollId: s.enrollId, decision: 'approved' }));
+const S = (i, a, b = {}) => post(a, { token: qk[i].token, courseId: qc, ...b });
+const blocks = [
+  { type: 'mcq', text: 'มีดควรเก็บที่ไหน', points: 2, options: ['ลิ้นชักมีด', 'บนพื้น', 'ในอ่าง'], correct: 0 },
+  { type: 'tf', text: 'ล้างมือก่อนทำอาหาร', points: 1, correct: true },
+  { type: 'fill', text: 'ดับไฟน้ำมันด้วย', points: 1, answers: ['ฝาหม้อ', 'Lid'] },
+  { type: 'match', text: 'จับคู่', points: 2, pairs: [{ left: 'ทัพพี', right: 'ตัก' }, { left: 'ตะหลิว', right: 'ผัด' }] }
+];
+check(!Q('saveWork', { mode: 'quiz', title: 'ว่าง', blocks: [] }).ok, 'ต้องมีคำถาม');
+check(!Q('saveWork', { mode: 'quiz', title: 'ผิด', blocks: [{ ...blocks[0], correct: 5 }] }).ok, 'ต้องมีตัวเลือกที่ถูก');
+const made = Q('saveWork', { mode: 'quiz', title: 'สอบย่อย', blocks, published: true, settings: { minutes: 10 } });
+check(made.ok, 'สร้างแบบทดสอบ: ' + made.error);
+const wid = made.workId;
+let det = Q('workDetail', { workId: wid });
+check(det.work.maxScore === 6 && det.work.quiz.leave === 'limit' && det.work.quiz.maxLeaves === 2 && !det.started, 'คะแนนเต็มคิดจากข้อ ค่าเริ่มต้นออกได้ 2 ครั้ง');
+const leak = JSON.stringify([S(0, 'myPath'), S(0, 'myWorks', { workId: wid })]);
+check(!leak.includes('มีดควรเก็บ') && !leak.includes('Lid'), 'ยังไม่เริ่ม ไม่ส่งคำถามหรือเฉลย');
+let st = S(0, 'quizStart', { workId: wid });
+check(st.ok && !st.done && st.questions.length === 4 && st.remaining > 590000, 'เริ่มทำ');
+check(!JSON.stringify(st).includes('"correct"') && !JSON.stringify(st).includes('Lid') && !JSON.stringify(st).includes('pairs'), 'คำถามไม่มีเฉลย');
+const again = S(0, 'quizStart', { workId: wid });
+check(JSON.stringify(again.questions) === JSON.stringify(st.questions), 'กลับมาทำต่อ ลำดับเดิม');
+check(!S(0, 'submit', { workId: wid, photos: [jpg] }).ok, 'ส่งภาพใส่แบบทดสอบไม่ได้');
+check(!Q('saveWork', { workId: wid, mode: 'quiz', title: 'สอบย่อย', blocks: [blocks[0]], published: true }).ok, 'มีคนทำแล้ว แก้คำถามไม่ได้');
+check(Q('saveWork', { workId: wid, mode: 'quiz', title: 'สอบย่อย 1', blocks: det.work.blocks, published: true, settings: { minutes: 10 } }).ok, 'แก้ชื่อได้');
+const answerFor = (start, right) => {
+  const out = {};
+  start.questions.forEach(q => {
+    if (q.type === 'mcq') out[q.id] = q.options.indexOf(right ? 'ลิ้นชักมีด' : 'บนพื้น');
+    if (q.type === 'tf') out[q.id] = right;
+    if (q.type === 'fill') out[q.id] = right ? '  lid ' : 'น้ำ';
+    if (q.type === 'match') out[q.id] = q.lefts.map(l => q.rights.indexOf(l === 'ทัพพี' ? 'ตัก' : 'ผัด'));
+  });
+  return out;
+};
+check(S(0, 'quizSave', { workId: wid, answers: answerFor(st, true) }).ok, 'บันทึกร่าง');
+let res = S(0, 'quizSubmit', { workId: wid, answers: answerFor(st, true) });
+check(res.done && res.score === 6 && !res.review, 'ได้คะแนนเต็ม ไม่เห็นเฉลย');
+res = S(0, 'quizSubmit', { workId: wid, answers: answerFor(st, false) });
+check(res.score === 6 && S(0, 'quizStart', { workId: wid }).done, 'ส่งครั้งเดียว');
+check(S(0, 'myPath').mine.works[0].sub.score === 6, 'คะแนนเข้าผลการเรียน');
+// ออกจากหน้า
+st = S(1, 'quizStart', { workId: wid });
+let lv = S(1, 'quizLeave', { workId: wid, leaveId: 'a', answers: answerFor(st, false) });
+check(!lv.done && lv.leaves === 1, 'ออกครั้งแรก เตือน');
+check(S(1, 'quizLeave', { workId: wid, leaveId: 'a' }).leaves === 1, 'ส่งซ้ำไม่นับเพิ่ม');
+lv = S(1, 'quizLeave', { workId: wid, leaveId: 'b' });
+check(lv.done && lv.reason === 'leave' && lv.score === 2, 'ออกครบ ระบบส่งให้ด้วยคำตอบที่บันทึก');
+det = Q('workDetail', { workId: wid, enrollId: Q('workDetail', { workId: wid }).students[1].enrollId });
+const two = det.students[1];
+check(two.attempt.leaves === 2 && two.attempt.reason === 'leave' && two.review.length === 4 && !det.students[0].review, 'ครูเห็นประวัติและคำตอบรายคน');
+check(!Q('grade', { workId: wid, rows: [{ enrollId: two.enrollId, score: '' }] }).ok, 'ลบคะแนนแบบทดสอบไม่ได้');
+check(Q('grade', { workId: wid, rows: [{ enrollId: two.enrollId, score: 3 }] }).ok, 'ครูแก้คะแนนได้');
+check(!S(1, 'quizControl', { workId: wid, cmd: 'key', show: true }).ok, 'นักเรียนเปิดเฉลยเองไม่ได้');
+check(Q('quizControl', { workId: wid, cmd: 'key', show: true }).ok, 'ครูเปิดเฉลย');
+res = S(0, 'quizResult', { workId: wid });
+check(res.review.length === 4 && res.review.every(r => r.got === r.points), 'เห็นเฉลยรายข้อ');
+check(Q('quizControl', { workId: wid, cmd: 'reset', enrollId: two.enrollId }).ok, 'เปิดให้ทำใหม่');
+check(S(1, 'myWorks').works[0].sub.status === 'none', 'กลับเป็นยังไม่ทำ');
+st = S(1, 'quizStart', { workId: wid });
+check(!st.done && st.leaves === 0 && Q('workDetail', { workId: wid }).students[1].attempt.tries === 1, 'เริ่มใหม่ มีประวัติครั้งก่อน');
+// หมดเวลา
+S(1, 'quizSave', { workId: wid, answers: answerFor(st, true) });
+const rowOf = email => sheets.Submissions.data.find(r => r.includes(email) && r.includes(wid));
+const di = vm.runInContext("SCHEMA.Submissions.indexOf('detail')", ctx);
+const d0 = JSON.parse(rowOf('q1@bp-school.ac.th')[di]); d0.startedAt -= 3600000; rowOf('q1@bp-school.ac.th')[di] = JSON.stringify(d0);
+res = S(1, 'quizSubmit', { workId: wid, answers: answerFor(st, false) });
+check(res.done && res.reason === 'time' && res.score === 6, 'หมดเวลา ใช้คำตอบที่บันทึกก่อนหมดเวลา');
+check(Q('progress').students[0].sent === 1 && Q('gradeBook').rows[1].total === 100, 'ความคืบหน้าและสมุดคะแนนนับแบบทดสอบ');
+
+// ใบงานหลายรูปแบบ
+const sb = [
+  { type: 'essay', text: 'อธิบายขั้นตอน' },
+  { type: 'table', text: 'วัตถุดิบ', cols: ['ปริมาณ', 'ราคา'], rows: ['ข้าว', 'ไข่'] },
+  { type: 'link', text: 'คลิปสาธิต' },
+  { type: 'file', text: 'รายงาน' }
+];
+check(!Q('saveWork', { title: 'x', maxScore: 10, blocks: [{ type: 'mcq', text: 'x' }] }).ok, 'ใบงานไม่มีปรนัย');
+const sw = Q('saveWork', { title: 'ใบงานรวม', maxScore: 10, blocks: sb, published: true }).workId;
+const view = S(0, 'myWorks', { workId: sw }).works.find(w => w.workId === sw);
+check(view.blocks.length === 4 && !S(0, 'myWorks').works.find(w => w.workId === sw).blocks, 'ส่งหัวข้อเฉพาะงานที่เปิด');
+const [be, bt, bl, bf] = view.blocks.map(b => b.id);
+const pdf = Buffer.from('%PDF-1.4 test').toString('base64');
+const answers = { [be]: 'หุงข้าว', [bt]: [['1 ถ้วย', ''], ['', '']], [bl]: 'https://youtu.be/abcdefghijk' };
+check(!S(0, 'submit', { workId: sw, answers }).ok, 'ต้องแนบไฟล์');
+check(!S(0, 'submit', { workId: sw, answers, files: { [bf]: { name: 'a.exe', data: pdf } } }).ok, 'ชนิดไฟล์ผิด');
+check(!S(0, 'submit', { workId: sw, answers: { ...answers, [bl]: 'javascript:alert(1)' }, files: { [bf]: { name: 'a.pdf', data: pdf } } }).ok, 'ลิงก์ต้อง https');
+const sent = S(0, 'submit', { workId: sw, answers, files: { [bf]: { name: 'รายงาน.pdf', data: pdf } } });
+check(sent.ok, 'ส่งใบงาน: ' + sent.error);
+let mine = S(0, 'myWorks', { workId: sw }).works.find(w => w.workId === sw);
+check(mine.sub.status === 'submitted' && mine.answers[be] === 'หุงข้าว' && mine.answers[bf].name === 'รายงาน.pdf', 'เก็บคำตอบ');
+const got = S(0, 'file', { subId: mine.sub.subId, blockId: bf });
+check(got.ok && got.data === pdf && !S(1, 'file', { subId: mine.sub.subId, blockId: bf }).ok, 'ดาวน์โหลดไฟล์ได้เฉพาะเจ้าของ');
+check(Q('file', { subId: mine.sub.subId, blockId: bf }).ok && !post('file', { token: t2.token, subId: mine.sub.subId, blockId: bf }).ok, 'ครูเจ้าของวิชาเท่านั้น');
+const oldFile = mine.answers[bf].fileId;
+check(S(0, 'submit', { workId: sw, answers: { ...answers, [be]: 'แก้แล้ว' } }).ok && !files[oldFile].trashed, 'ส่งใหม่โดยใช้ไฟล์เดิม ไฟล์ไม่ถูกลบ');
+check(S(0, 'submit', { workId: sw, answers, files: { [bf]: { name: 'b.pdf', data: pdf } } }).ok && files[oldFile].trashed, 'แนบไฟล์ใหม่ ทิ้งไฟล์เดิม');
+const row0 = Q('workDetail', { workId: sw }).students[0];
+check(row0.sub.hasContent && !row0.answers && Q('workDetail', { workId: sw, enrollId: row0.enrollId }).students[0].answers[be] === 'หุงข้าว', 'ครูเปิดดูคำตอบรายคน');
+check(!Q('saveWork', { workId: sw, title: 'ใบงานรวม', maxScore: 10, blocks: [sb[0]], published: true }).ok, 'มีคนส่งแล้ว แก้หัวข้อไม่ได้');
+check(Q('saveWork', { workId: sw, title: 'ใบงานรวม 2', maxScore: 10, published: true }).ok && Q('workDetail', { workId: sw }).work.blocks.length === 4, 'แก้ชื่อ หัวข้อยังอยู่');
+check(Q('grade', { workId: sw, rows: [{ enrollId: row0.enrollId, score: '', decision: 'returned', feedback: 'แก้' }] }).ok, 'ส่งคืนใบงานที่ไม่มีภาพได้');
+check(Q('grade', { workId: sw, rows: [{ enrollId: row0.enrollId, score: 9 }] }).ok && !S(0, 'submit', { workId: sw, answers }).ok, 'ตรวจแล้ว ส่งใหม่ไม่ได้');
+const cur = Q('workDetail', { workId: sw, enrollId: row0.enrollId }).students[0].answers[bf].fileId;
+Q('deleteWork', { workId: sw });
+check(files[cur].trashed, 'ลบงาน ลบไฟล์แนบด้วย');
+}
+console.log('รวม ' + n + ' ข้อ');

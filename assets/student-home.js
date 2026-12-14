@@ -57,7 +57,7 @@
     return it.done ? ['เรียนแล้ว', 'ok'] : ['ยังไม่เรียน', 'off'];
   };
   khit.itemRow = function (courseId, it) {
-    var row = link('row item', '', khit.itemHref(courseId, it)), who = el('span', 'who', khit.kinds[it.kind].split('/')[0] + ': ' + it.title);
+    var row = link('row item', '', khit.itemHref(courseId, it)), who = el('span', 'who', khit.kindLabel(it) + ': ' + it.title);
     row.append(who, khit.chip(khit.itemState(it)));
     return row;
   };
@@ -99,13 +99,13 @@
     }
     out.push(card);
     var todo = ((path.mine && path.mine.works) || []).filter(function (w) {
-      return w.mode === 'submit' && (!w.sub || w.sub.status === 'none' || w.sub.status === 'returned');
+      return w.mode !== 'manual' && (!w.sub || ['none', 'returned', 'doing'].indexOf(w.sub.status) >= 0);
     }).sort(function (a, b) { return (a.dueAt || '9999').localeCompare(b.dueAt || '9999'); });
     var inUnit = next ? next.unit.items.slice(0, 5) : [];
     var rows = inUnit.map(function (it) { return khit.itemRow(courseId, it); });
     todo.forEach(function (w) {
       if (rows.length >= 6 || inUnit.some(function (it) { return it.refId === w.workId; })) return;
-      rows.push(khit.itemRow(courseId, { kind: 'work', refId: w.workId, title: w.title, dueAt: w.dueAt, sub: w.sub }));
+      rows.push(khit.itemRow(courseId, { kind: 'work', mode: w.mode, refId: w.workId, title: w.title, dueAt: w.dueAt, sub: w.sub }));
     });
     if (rows.length) {
       var box = el('section', 'card list');
@@ -166,7 +166,7 @@
       r.works.forEach(function (w) {
         var row = link('row', '', '#work/' + id + '/' + w.workId), who = el('span', 'who', w.title), done = w.sub && w.sub.status === 'graded';
         if (done && w.sub.feedback) who.append(el('p', 'mut', 'ครู: ' + w.sub.feedback));
-        row.append(who, done ? el('b', '', w.sub.score + ' / ' + w.maxScore) : khit.chip(w.mode === 'submit' ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
+        row.append(who, done ? el('b', '', w.sub.score + ' / ' + w.maxScore) : khit.chip(w.mode !== 'manual' ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
         box.append(row);
       });
       nodes.push(box);

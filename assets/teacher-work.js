@@ -66,72 +66,135 @@
   }
 
   // ---------- รายการงาน และฟอร์มมอบหมาย ----------
-  function workForm(categories, work, done) {
-    var f = el('form', 'card formrow');
+  // kind = 'quiz' แบบทดสอบ ; อื่น ๆ = ใบงาน/งาน
+  function workForm(categories, work, done, kind, started) {
+    var quiz = kind === 'quiz', f = el('form', 'card formrow');
     var name = input(work && work.title, '', 160); name.required = true;
-    var detail = el('textarea'); detail.rows = 4; detail.maxLength = 3000; detail.value = work ? work.detail : '';
-    var max = input(work ? work.maxScore : 10, 'decimal', 7); max.required = true;
-    var mode = select([['submit', 'นักเรียนส่งภาพ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], work ? work.mode : 'submit');
+    var detail = el('textarea'); detail.rows = quiz ? 2 : 4; detail.maxLength = 3000; detail.value = work ? work.detail : '';
     var cat = select([['', 'ไม่ระบุ']].concat(categories.map(function (c) { return [c.id, c.name]; })), work ? work.categoryId : (categories[0] ? categories[0].id : ''));
     var hasDue = check('มีกำหนดส่ง', !!(work && work.dueAt));
     var due = khit.whenPicker('กำหนดส่ง', work && work.dueAt, 23, 59);
     var pub = check('เผยแพร่ให้นักเรียนเห็น', work ? work.published : true);
     due.box.hidden = !hasDue.input.checked;
     hasDue.input.onchange = function () { due.box.hidden = !hasDue.input.checked; };
-    var save = el('button', 'btn', work ? 'บันทึกงาน' : 'มอบหมายงาน'); save.type = 'submit';
-    f.append(el('h2', 'wide', work ? 'แก้ไขงาน' : 'สร้างใบงานใหม่'), field('ชื่องาน', name, true), field('คำสั่งงาน', detail, true),
-      field('คะแนนเต็ม', max), field('วิธีรับงาน', mode));
+    var save = el('button', 'btn', work ? 'บันทึกงาน' : quiz ? 'สร้างแบบทดสอบ' : 'มอบหมายงาน'); save.type = 'submit';
+    f.append(el('h2', 'wide', work ? (quiz ? 'แก้ไขแบบทดสอบ' : 'แก้ไขงาน') : quiz ? 'สร้างแบบทดสอบใหม่' : 'สร้างใบงานใหม่'),
+      field(quiz ? 'ชื่อแบบทดสอบ' : 'ชื่องาน', name, true), field(quiz ? 'คำชี้แจง' : 'คำสั่งงาน', detail, true));
+    var max, mode, editor, extra;
+    if (quiz) {
+      var set = (work && work.quiz) || { minutes: 0, leave: 'limit', maxLeaves: 2, shuffle: true };
+      editor = khit.blockEditor('quiz', work ? work.blocks : [], started);
+      var minutes = input(set.minutes || '', 'numeric', 3); minutes.placeholder = 'ไม่จำกัด';
+      var leave = select([['limit', 'เตือน แล้วส่งให้เมื่อออกครบจำนวน'], ['strict', 'เข้มงวด ออกครั้งเดียวส่งทันที'], ['warn', 'บันทึกไว้อย่างเดียว ไม่ส่งให้']], set.leave);
+      var times = input(set.maxLeaves, 'numeric', 2);
+      var timesField = field('จำนวนครั้งที่ออกได้ก่อนส่ง', times);
+      leave.onchange = function () { timesField.hidden = leave.value !== 'limit'; }; leave.onchange();
+      var shuffle = check('สลับลำดับข้อและตัวเลือกของแต่ละคน', set.shuffle);
+      f.append(editor.node, field('จับเวลา (นาที)', minutes), field('เมื่อนักเรียนออกจากหน้าข้อสอบ', leave), timesField, shuffle.box);
+      extra = function () { return { mode: 'quiz', blocks: editor.value(), settings: { minutes: minutes.value.trim(), leave: leave.value, maxLeaves: times.value.trim(), shuffle: shuffle.input.checked } }; };
+    } else {
+      max = input(work ? work.maxScore : 10, 'decimal', 7); max.required = true;
+      mode = select([['submit', 'นักเรียนส่งในระบบ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], work ? work.mode : 'submit');
+      editor = khit.blockEditor('submit', work ? work.blocks : [], started);
+      mode.onchange = function () { editor.node.hidden = mode.value !== 'submit'; }; mode.onchange();
+      f.append(field('คะแนนเต็ม', max), field('วิธีรับงาน', mode), editor.node);
+      extra = function () {
+        var out = { mode: mode.value, maxScore: max.value.trim() };
+        if (mode.value === 'submit' && !started) out.blocks = editor.value();
+        return out;
+      };
+    }
     if (categories.length) f.append(field('หมวดคะแนน', cat));
     f.append(hasDue.box, due.box, pub.box, save);
     f.onsubmit = function (ev) {
       ev.preventDefault();
-      send('saveWork', {
-        workId: work ? work.workId : '', title: name.value, detail: detail.value, maxScore: max.value.trim(), mode: mode.value,
-        categoryId: cat.value, dueAt: hasDue.input.checked ? due.value() : '', published: pub.input.checked
-      }, save, 'บันทึกแล้ว', done);
+      var body = Object.assign({ workId: work ? work.workId : '', title: name.value, detail: detail.value,
+        categoryId: cat.value, dueAt: hasDue.input.checked ? due.value() : '', published: pub.input.checked }, extra());
+      if (quiz && started) body.blocks = work.blocks; // คำถามล็อกแล้ว ส่งของเดิม
+      send('saveWork', body, save, 'บันทึกแล้ว', done);
     };
     return f;
   }
 
+  function workMeta(w) {
+    return [w.quiz ? w.quiz.count + ' ข้อ' : '', w.maxScore + ' คะแนน', w.quiz && w.quiz.minutes ? w.quiz.minutes + ' นาที' : '',
+      w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : '', w.mode === 'manual' ? 'ครูกรอกคะแนน' : ''].filter(Boolean);
+  }
+
+  var newKind = 'submit';
   function drawWorks(r) {
     var list = el('section', 'card list');
     list.append(el('h2', '', 'งานที่มอบหมาย'));
-    if (!r.works.length) list.append(el('p', 'mut', 'ยังไม่มีงาน สร้างใบงานแรกด้านล่าง'));
+    if (!r.works.length) list.append(el('p', 'mut', 'ยังไม่มีงาน สร้างงานแรกด้านล่าง'));
     r.works.forEach(function (w) {
       var row = link('row item', '', '#work/' + courseId + '/' + w.workId), who = el('span', 'who'), text = el('span'), side = el('span', 'acts');
-      text.append(el('b', '', w.title), el('p', 'mut', [w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : '',
-        w.mode === 'manual' ? 'ครูกรอกคะแนน' : '', 'ให้คะแนนแล้ว ' + w.graded + ' จาก ' + r.students + ' คน'].filter(Boolean).join(' · ')));
+      text.append(el('b', '', w.title), el('p', 'mut', workMeta(w).concat('ให้คะแนนแล้ว ' + w.graded + ' จาก ' + r.students + ' คน').join(' · ')));
       who.append(text);
+      if (w.mode === 'quiz') side.append(el('span', 'chip', 'แบบทดสอบ'));
       if (w.waiting) side.append(el('span', 'chip wait', 'รอตรวจ ' + w.waiting));
       if (!w.published) side.append(el('span', 'chip off', 'ฉบับร่าง'));
       row.append(who, side);
       list.append(row);
     });
-    show([title('งาน'), list, workForm(r.categories, null, function () { load('works', {}, drawWorks); })]);
+    var pills = el('div', 'pills'), holder = el('div', 'stack');
+    var done = function () { load('works', {}, drawWorks); };
+    function pick(kind) {
+      newKind = kind;
+      Array.prototype.forEach.call(pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); });
+      holder.replaceChildren(workForm(r.categories, null, done, kind));
+    }
+    [['submit', 'ใบงาน'], ['quiz', 'แบบทดสอบ']].forEach(function (k) {
+      var b = button('btn small', k[1], function () { pick(k[0]); }); b.dataset.kind = k[0]; pills.append(b);
+    });
+    pick(newKind);
+    show([title('งาน'), list, pills, holder]);
   }
 
   // ---------- งานหนึ่งชิ้น: ตรวจและให้คะแนน ----------
   function drawWork(workId, enrollId) {
-    load('workDetail', { workId: workId }, function (r) {
+    load('workDetail', { workId: workId, enrollId: enrollId || '' }, function (r) {
       load('works', {}, function (all) {
-        var reviewing = r.students.filter(function (s) { return s.enrollId === enrollId && s.sub && s.sub.photoCount; })[0];
-        if (reviewing) return drawReview(r, reviewing, workId);
-        var w = r.work, inputs = [];
+        var w = r.work, quiz = w.mode === 'quiz', inputs = [];
+        var reviewing = r.students.filter(function (s) { return s.enrollId === enrollId && s.sub && (quiz ? s.review : s.sub.hasContent); })[0];
+        if (reviewing) return quiz ? drawAnswers(r, reviewing, workId) : drawReview(r, reviewing, workId);
         var info = el('section', 'card');
-        info.append(el('h2', '', w.title), el('p', 'mut', w.maxScore + ' คะแนน' + (w.dueAt ? ' · ส่งภายใน ' + khit.thaiWhen(w.dueAt) : '')));
+        info.append(el('h2', '', w.title), el('p', 'mut', workMeta(w).join(' · ')));
         if (w.detail) info.append(el('p', 'note', w.detail));
+        if (quiz) {
+          var key = check('ให้นักเรียนเห็นเฉลยและข้อที่ถูกผิด (เปิดเมื่อทุกคนทำเสร็จแล้ว)', w.quiz.showKey);
+          key.input.onchange = function () { send('quizControl', { workId: workId, cmd: 'key', show: key.input.checked }, key.input, 'บันทึกแล้ว', function () {}); };
+          info.append(key.box);
+        }
         var table = el('section', 'card list');
         table.append(el('h2', '', 'คะแนนนักเรียน'));
         if (!r.students.length) table.append(el('p', 'mut', 'ยังไม่มีนักเรียนในห้อง'));
+        var redraw = function () { drawWork(workId); };
         r.students.forEach(function (s) {
-          var row = el('div', 'row wrap'), who = el('div', 'who'), side = el('div', 'acts');
+          var row = el('div', 'row wrap'), who = el('div', 'who'), side = el('div', 'acts'), a = s.attempt;
           who.append(el('b', '', s.name), el('p', 'mut', s.classRoom + ' เลขที่ ' + s.number + ' · ' + s.studentId));
+          if (a) {
+            var bits = [a.minutes ? 'ใช้เวลา ' + a.minutes + ' นาที' : '', a.leaves ? 'ออกจากหน้า ' + a.leaves + ' ครั้ง' : '',
+              a.resumes ? 'เปิดทำต่อ ' + a.resumes + ' ครั้ง' : '', { leave: 'ระบบส่งให้เพราะออกจากหน้า', time: 'หมดเวลา', teacher: 'ครูส่งแทน' }[a.reason],
+              a.tries ? 'เปิดให้ทำใหม่แล้ว ' + a.tries + ' ครั้ง' : ''].filter(Boolean);
+            if (bits.length) who.append(el('p', a.leaves ? 'mut red' : 'mut', bits.join(' · ')));
+          }
           var score = input(s.sub ? s.sub.score : '', 'decimal', 7);
           score.className = 'score'; score.setAttribute('aria-label', 'คะแนนของ ' + s.name);
           var before = score.value;
           inputs.push(function () { return score.value.trim() === before ? null : { enrollId: s.enrollId, score: score.value.trim() }; });
-          side.append(khit.chip(khit.subLabel(s.sub)), score);
-          if (s.sub && s.sub.photoCount) side.append(link('btn tonal small', 'ดูงาน', '#work/' + courseId + '/' + workId + '/' + s.enrollId));
+          side.append(khit.chip(khit.subLabel(s.sub)));
+          var doing = s.sub && s.sub.status === 'doing';
+          if (!doing) side.append(score);
+          if (quiz && s.sub && s.sub.status === 'graded') side.append(link('btn tonal small', 'ดูคำตอบ', '#work/' + courseId + '/' + workId + '/' + s.enrollId));
+          if (!quiz && s.sub && s.sub.hasContent) side.append(link('btn tonal small', 'ดูงาน', '#work/' + courseId + '/' + workId + '/' + s.enrollId));
+          if (quiz && doing) {
+            var fin = khit.confirmButton('ส่งแทน', 'ยืนยันส่งคำตอบที่บันทึกไว้', function (b) { send('quizControl', { workId: workId, enrollId: s.enrollId, cmd: 'finish' }, b, 'ส่งแล้ว', redraw); });
+            fin.classList.add('small'); side.append(fin);
+          }
+          if (quiz && s.sub && s.sub.status !== 'none') {
+            var again = khit.confirmButton('เปิดให้ทำใหม่', 'ยืนยัน ลบคำตอบเดิม', function (b) { send('quizControl', { workId: workId, enrollId: s.enrollId, cmd: 'reset' }, b, 'เปิดให้ทำใหม่แล้ว', redraw); });
+            again.classList.add('small'); side.append(again);
+          }
           row.append(who, side);
           table.append(row);
         });
@@ -139,7 +202,7 @@
           var all_ = button('btn add', 'บันทึกคะแนนที่แก้', function (b) {
             var rows = inputs.map(function (f) { return f(); }).filter(Boolean);
             if (!rows.length) return khit.toast('ยังไม่มีคะแนนที่เปลี่ยน');
-            send('grade', { workId: workId, rows: rows }, b, 'บันทึกแล้ว', function () { drawWork(workId); });
+            send('grade', { workId: workId, rows: rows }, b, 'บันทึกแล้ว', redraw);
           });
           all_.style.alignSelf = 'flex-start';
           table.append(all_);
@@ -148,15 +211,21 @@
           send('deleteWork', { workId: workId }, b, 'ลบแล้ว', function () { location.hash = 'works/' + courseId; });
         });
         del.style.alignSelf = 'flex-start';
-        show([title('ตรวจงาน', link('btn line small', 'กลับไปรายการงาน', '#works/' + courseId)), info, table,
-          workForm(all.categories, w, function () { drawWork(workId); }), del]);
+        show([title(quiz ? 'ผลแบบทดสอบ' : 'ตรวจงาน', link('btn line small', 'กลับไปรายการงาน', '#works/' + courseId)), info, table,
+          workForm(all.categories, w, redraw, w.mode, r.started), del]);
       });
     });
   }
 
-  // หน้าตรวจทีละคน: รูปงานซ้าย ให้คะแนนขวา
+  function drawAnswers(r, s, workId) {
+    var head = el('section', 'card');
+    head.append(el('h2', '', s.name), el('p', 'mut', s.classRoom + ' เลขที่ ' + s.number + ' · ' + s.sub.score + ' / ' + r.work.maxScore + ' คะแนน'));
+    show([title(r.work.title, link('btn line small', 'ดูรายชื่อทั้งหมด', '#work/' + courseId + '/' + workId)), head, khit.reviewList(s.review)]);
+  }
+
+  // หน้าตรวจทีละคน: ผลงานซ้าย ให้คะแนนขวา
   function drawReview(r, s, workId) {
-    var w = r.work, list = r.students.filter(function (x) { return x.sub && x.sub.photoCount; });
+    var w = r.work, list = r.students.filter(function (x) { return x.sub && x.sub.hasContent; });
     var at = list.indexOf(s), base = '#work/' + courseId + '/' + workId;
     function step(label, to) {
       if (!to) { var b = el('button', 'btn line small', label); b.disabled = true; return b; }
@@ -166,7 +235,8 @@
     nav.append(step('ก่อนหน้า', list[at - 1]), el('span', 'mut', (at + 1) + ' จาก ' + list.length), step('ถัดไป', list[at + 1]),
       link('btn line small', 'ดูรายชื่อทั้งหมด', base));
     var left = el('section', 'card viewer');
-    left.append(khit.photos(s.sub));
+    khit.answerView(w.blocks, s.answers, s.sub).forEach(function (n) { left.append(n); });
+    if (s.sub.photoCount) left.append(khit.photos(s.sub));
     var panel = el('section', 'card');
     panel.append(el('h2', '', s.name), el('p', 'mut', s.classRoom + ' เลขที่ ' + s.number), khit.chip(khit.subLabel(s.sub)));
     if (w.detail) panel.append(el('p', 'mut note', 'คำสั่งงาน: ' + w.detail));
