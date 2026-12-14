@@ -10,29 +10,32 @@
       if (!r.ok) return khit.toast(r.error, true);
       $('invTitle').textContent = r.course.title;
       $('invTeacher').textContent = r.course.teacherName;
-      $('invite').style.borderLeftColor = r.course.color;
       $('invite').hidden = false;
+      $('plainTitle').hidden = true;
     });
   }
 
   var LABEL = { approved: ['อยู่ในห้องแล้ว', 'ok'], pending: ['รอครูอนุมัติ', 'wait'], rejected: ['ครูไม่อนุมัติ ตรวจข้อมูลแล้วส่งใหม่ได้', 'off'] };
 
+  // การ์ดวิชา: เข้าเรียนได้ทั้งใบ ; รออนุมัติมีปุ่มตรวจสอบสถานะ
   function card(e) {
-    var c = el('div', 'course');
-    c.style.borderLeftColor = e.course.color;
-    var label = LABEL[e.status] || [e.status, 'off'];
-    c.append(el('b', '', e.course.title),
-      el('p', 'mut', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')),
-      el('p', 'mut', 'เลขประจำตัว ' + e.studentId + ' · ' + e.classRoom + ' เลขที่ ' + e.number),
-      el('span', 'chip ' + label[1], label[0]));
-    if (e.status === 'approved') {
-      var go = el('a', 'btn teal', 'เข้าเรียน');
-      go.href = '#course/' + e.course.courseId;
-      go.onclick = function () { khit.lastCourse(e.course.courseId); };
-      c.append(go);
+    var approved = e.status === 'approved';
+    var c = el(approved ? 'a' : 'div', 'card ccard');
+    c.style.setProperty('--c', e.course.color);
+    c.dataset.course = e.course.courseId;
+    var top = el('div', 'line2');
+    top.append(el('span', 'stripe'), el('b', '', e.course.title));
+    c.append(top);
+    if (approved) {
+      c.href = '#course/' + e.course.courseId;
+      c.onclick = function () { khit.lastCourse(e.course.courseId); };
+      c.append(el('p', 'mut next', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')));
+      return c;
     }
+    var label = LABEL[e.status] || [e.status, 'off'];
+    c.append(el('p', 'mut', 'เลขประจำตัว ' + e.studentId + ' · ' + e.classRoom + ' เลขที่ ' + e.number), khit.chip(label));
     if (e.status === 'pending') {
-      var b = el('button', 'btn line', 'ตรวจสอบสถานะ');
+      var b = el('button', 'btn full', 'ตรวจสอบสถานะ');
       b.type = 'button';
       b.onclick = function () { b.disabled = true; load(); };
       c.append(b);
@@ -54,6 +57,7 @@
       if (location.hash.slice(1)) return;
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
       box.replaceChildren.apply(box, khit.homeCards(r, id));
+      khit.courseProgress($('mine'), r, id);
     });
   }
 
@@ -95,6 +99,7 @@
     var part = location.hash.slice(1).split('/');
     var inCourse = !!SECTIONS[part[0]] && !!part[1];
     $('home').hidden = inCourse;
+    document.body.classList.toggle('sub', inCourse);
     $('course').hidden = !inCourse;
     if (inCourse) { khit.lastCourse(part[1]); khit.nav(SECTIONS[part[0]], part[1]); }
     if (!inCourse) { $('course').replaceChildren(); load(); }
@@ -109,7 +114,7 @@
   khit.start(function (user) {
     started = true;
     $('hello').textContent = 'สวัสดี ' + user.name;
-    $('who').textContent = user.email;
+    khit.account(user);
     if (!form.elements.name.value) form.elements.name.value = user.name;
     route();
   });

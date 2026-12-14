@@ -46,19 +46,27 @@ function progress_get_(body, user) {
     });
     const missing = toSubmit.filter(w => !sent(w));
     return {
-      name: String(e.name), classRoom: String(e.classRoom), number: String(e.number),
+      enrollId: e.enrollId, name: String(e.name), classRoom: String(e.classRoom), number: String(e.number),
       percent: total ? Math.round(got * 100 / total) : 0, cells: cells,
       sent: toSubmit.length - missing.length,
       overdue: missing.filter(w => isPast(dueOf(w))).map(w => String(w.title)),
-      plan: plan ? { week: plan.week, weeks: plan.weeks, behind: behind, expected: total ? Math.round(expected * 100 / total) : 0 } : null,
+      // units เรียงตรงกับรายการ units ด้านบน ; หน่วยที่ไม่ใส่สัปดาห์เป็น null
+      plan: plan ? { week: plan.week, weeks: plan.weeks, behind: behind, expected: total ? Math.round(expected * 100 / total) : 0,
+        startDate: plan.startDate, endDate: plan.endDate,
+        units: units.map(u => { const x = plan.units[u.unitId]; return x ? { fromWeek: x.fromWeek, toWeek: x.toWeek, due: x.due } : null; }) } : null,
       daysAway: seen[email] ? Math.floor((now - seen[email]) / DAY_MS) : -1
     };
   });
+  // งานรอตรวจของนักเรียนในห้อง เรียงจากส่งก่อน
+  const inRoom = {};
+  work_roster_(c.courseId).forEach(e => { inRoom[String(e.email)] = e; });
+  const queue = db_rows_('Submissions').filter(s => s.courseId === c.courseId && s.status === 'submitted' && works[s.workId] && inRoom[String(s.email)])
+    .sort((a, b) => (Number(a.submittedAt) || 0) - (Number(b.submittedAt) || 0));
   return {
     ok: true, course: course_view_(c), units: units.map(u => ({ unitId: u.unitId, title: u.title })),
     works: toSubmit.length, students: students,
-    waiting: db_rows_('Submissions').filter(s => s.courseId === c.courseId && s.status === 'submitted' && works[s.workId] &&
-      work_roster_(c.courseId).some(e => String(e.email) === String(s.email))).length,
+    waiting: queue.length,
+    queue: queue.slice(0, 8).map(q => { const e = inRoom[String(q.email)]; return { enrollId: e.enrollId, name: String(e.name), workId: q.workId, title: String(works[q.workId].title) }; }),
     pending: db_rows_('Enrollments').filter(e => e.courseId === c.courseId && e.status === 'pending').length
   };
 }

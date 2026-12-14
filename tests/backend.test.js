@@ -328,6 +328,8 @@ LK('submit', { workId: lp.units[0].items[0].refId, photos: [jpg] });
 check(LK('myWorks').works[0].sub.isLate === true, 'ส่งช้าตามแผน');
 lpr = L('progress');
 check(!lpr.students[0].plan.behind.length && lpr.waiting === 2 && lpr.pending === 0, 'ส่งครบแล้วไม่ช้า และมีงานรอตรวจ');
+check(lpr.queue.length === 2 && lpr.queue[0].enrollId === eid && lpr.queue[0].title === 'งานสอง' && lpr.students[0].enrollId === eid, 'คิวรอตรวจเรียงตามเวลาส่ง');
+check(lpr.students[0].plan.units.length === lpr.units.length && lpr.students[0].plan.units[1].fromWeek === 3 && lpr.students[0].plan.startDate === day(-15), 'กำหนดรายหน่วยของนักเรียน');
 L('setPlan', { enrollId: eid, startDate: day(0), endDate: day(10) });
 lp = LK('myPath');
 check(lp.units[1].due === day(10) && lp.plan.weeks === 2 && lp.plan.week === 1, 'วันสิ้นสุดตัดกำหนดส่ง');

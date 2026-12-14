@@ -164,11 +164,26 @@ khit.datePicker = function (label, value) {
 // วันนี้ตามเวลาไทย 'YYYY-MM-DD'
 khit.today = function () { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); };
 
+khit.link = function (cls, text, href) { var a = khit.el('a', cls, text); a.href = href; return a; };
+khit.chip = function (label) { return khit.el('span', 'chip ' + label[1], label[0]); };
+khit.bar = function (percent, color) {
+  var bar = khit.el('div', 'progress'), fill = khit.el('div');
+  if (color) bar.style.setProperty('--c', color);
+  fill.style.width = percent + '%'; bar.append(fill);
+  return bar;
+};
+// ตัวอักษรแรกของชื่อในวงกลม และอีเมลในเมนูบัญชี
+khit.account = function (user) {
+  var name = String(user.name || user.email).replace(/^[เแโใไ]/, '');
+  khit.$('avatar').textContent = name.charAt(0).toUpperCase();
+  khit.$('who').textContent = user.email;
+};
+
 khit.subLabel = function (sub) {
-  if (!sub || sub.status === 'none') return ['ยังไม่ส่ง', 'off'];
+  if (!sub || sub.status === 'none') return ['ยังไม่ส่ง', 'wait'];
   if (sub.status === 'graded') return ['ตรวจแล้ว', 'ok'];
-  if (sub.status === 'returned') return ['ส่งคืนให้แก้', 'back'];
-  return [sub.isLate ? 'รอตรวจ (ส่งช้า)' : 'รอตรวจ', 'wait'];
+  if (sub.status === 'returned') return ['ส่งกลับ', 'back'];
+  return [sub.isLate ? 'รอตรวจ (ส่งช้า)' : 'รอตรวจ', ''];
 };
 
 // โหลดภาพงานผ่านหลังบ้าน (ตรวจสิทธิ์ทุกภาพ)

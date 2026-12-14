@@ -170,7 +170,7 @@ function work_mine_(body, user) {
     if (dues[w.workId]) view.dueAt = dues[w.workId];
     return view;
   });
-  const res = { ok: true, works: out, earned: work_round_(earned), max: work_round_(max) };
+  const res = { ok: true, color: String(c.color), works: out, earned: work_round_(earned), max: work_round_(max) };
   const cfg = grade_config_(c);
   if (cfg.showGrade) {
     const row = grade_rows_(c, false).rows.find(r => r.email === user.email);

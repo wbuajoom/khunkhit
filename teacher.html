@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="teacher">
 <div id="loading" class="center"><div class="box" aria-busy="true" aria-label="กำลังโหลด"><div class="sk"></div><div class="sk"></div></div></div>
 <main id="login" class="center" hidden>
-  <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
   <div class="card box">
+    <div class="brand"><img src="assets/logo-mark.png" alt=""><span>คุณ<em>คิด</em></span></div>
     <h1>ห้องทำงานของครู</h1>
     <p class="mut">เข้าได้เฉพาะอีเมลที่ผู้ดูแลเชิญไว้แล้ว</p>
     <div id="gbtn"></div>
@@ -21,38 +21,43 @@
   </div>
 </main>
 <div id="app" hidden>
-  <header class="bar">
-    <img src="assets/logo-mark.png" alt=""><span class="name">คุณ<em>คิด</em></span>
-    <button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button>
+  <header class="thead">
+    <div class="top">
+      <a class="brand" href="#"><img src="assets/logo-mark.png" alt=""><span>คุณ<em>คิด</em></span></a>
+      <div class="ctitle"><b id="hello"></b><p class="mut" id="subtitle"></p></div>
+      <a class="btn line small invitebtn" id="inviteLink" href="#" hidden>ลิงก์เชิญ</a>
+      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="เมนูวิชา" hidden></nav>
   </header>
-  <main class="page wide">
-    <h1 id="hello"></h1>
+  <main class="tpage">
     <section id="denied" class="card" hidden><h2>อีเมลนี้ยังไม่ได้รับเชิญเป็นครู</h2><p class="mut" id="deniedEmail"></p><p class="mut">ติดต่อผู้ดูแลระบบ หรือ<a href="student.html">เข้าห้องนักเรียน</a></p></section>
-    <section id="courses" class="card" hidden>
-      <div class="head"><h2>วิชาของฉัน</h2><a class="btn" href="#new">สร้างวิชาใหม่</a></div>
-      <div id="courseList"></div>
-    </section>
-    <section id="newCourse" class="card" hidden>
-      <h2>สร้างวิชาใหม่</h2>
+    <div id="courses" class="stack" hidden>
+      <div class="head"><h1>วิชาของฉัน</h1><a class="btn" href="#new">สร้างวิชาใหม่</a></div>
+      <div id="courseList" class="cgrid"></div>
+    </div>
+    <div id="newCourse" class="stack" hidden>
+      <h1>สร้างวิชาใหม่</h1>
+      <div class="card">
       <form id="create" class="formrow">
-        <label class="field">ชื่อวิชา<input name="title" required maxlength="120" placeholder="การงานอาชีพ ม.2 · อาหารและโภชนาการ"></label>
-        <label class="field">รหัสวิชา<input name="code" maxlength="20"></label>
+        <label class="field wide">ชื่อวิชา<input name="title" required maxlength="120" placeholder="การงานอาชีพ ม.2 · อาหารและโภชนาการ"></label>
+        <label class="field">รหัสวิชา<input name="code" maxlength="20" placeholder="เช่น ง22101"></label>
         <label class="field">ภาคเรียน/ปีการศึกษา<input name="term" maxlength="20" placeholder="2/2569"></label>
         <label class="field">ห้องที่เรียน<input name="rooms" maxlength="80" placeholder="ม.2/1, ม.2/2"></label>
         <label class="field wide">คำอธิบายให้นักเรียน<textarea name="description" rows="3" maxlength="500"></textarea></label>
         <fieldset class="field wide"><legend>สีประจำวิชา</legend><div class="swatches">
-          <label><input type="radio" name="color" value="#0F766E" checked><span style="background:#0F766E"></span>เขียวน้ำทะเล</label>
-          <label><input type="radio" name="color" value="#BE185D"><span style="background:#BE185D"></span>ชมพู</label>
-          <label><input type="radio" name="color" value="#0369A1"><span style="background:#0369A1"></span>ฟ้า</label>
-          <label><input type="radio" name="color" value="#4338CA"><span style="background:#4338CA"></span>คราม</label>
+          <label><input type="radio" name="color" value="#0F766E" checked aria-label="เขียวน้ำทะเล"><span style="background:#0F766E"></span></label>
+          <label><input type="radio" name="color" value="#0369A1" aria-label="ฟ้า"><span style="background:#0369A1"></span></label>
+          <label><input type="radio" name="color" value="#BE185D" aria-label="ชมพู"><span style="background:#BE185D"></span></label>
+          <label><input type="radio" name="color" value="#4338CA" aria-label="คราม"><span style="background:#4338CA"></span></label>
         </div></fieldset>
         <button class="btn" type="submit">สร้างวิชา</button>
         <a class="btn line" href="#">ยกเลิก</a>
       </form>
-    </section>
-    <div id="tabs" hidden></div>
+      </div>
+    </div>
     <div id="room" hidden></div>
-    <div id="content" class="stack" hidden></div>
+    <div id="content" hidden></div>
     <section id="admin" class="card" hidden>
       <h2>ครูที่ใช้คุณคิด</h2>
       <form id="invite" class="formrow">
@@ -60,7 +65,7 @@
         <label class="field">ชื่อที่แสดง<input name="name" maxlength="120"></label>
         <button class="btn" type="submit">เชิญครู</button>
       </form>
-      <div id="teachers" style="margin-top:14px"></div>
+      <div id="teachers" class="list"></div>
     </section>
   </main>
 </div>
@@ -71,6 +76,7 @@
 <script src="assets/teacher-content.js"></script>
 <script src="assets/teacher-work.js"></script>
 <script src="assets/teacher-progress.js"></script>
+<script src="assets/teacher-room.js"></script>
 <script src="assets/teacher.js"></script>
 </body>
 </html>

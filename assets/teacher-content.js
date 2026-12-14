@@ -2,6 +2,7 @@
 (function () {
   var $ = khit.$, el = khit.el;
   var courseId = '', data = null, editing = null; // editing = {unitId, itemId?} ของฟอร์มรายการที่เปิดอยู่
+  var openUnit = '', adding = false; // หน่วยที่กำลังแก้ และฟอร์มเพิ่มหน่วย
 
   function button(cls, text, onClick, label) {
     var b = el('button', cls, text);
@@ -28,7 +29,7 @@
     khit.api('content', { courseId: id }).then(function (r) {
       if (location.hash !== '#content/' + id) return;
       if (!r.ok) return $('content').replaceChildren(el('p', 'mut', r.error));
-      data = r; render();
+      data = r; khit.setCourse(r.course); render();
     });
   }
 
@@ -57,8 +58,15 @@
     return { box: l, input: c };
   }
   function itemForm(unit, item) {
-    var f = el('form', 'formrow itemform');
-    var kind = select(Object.keys(khit.kinds).map(function (k) { return [k, khit.kinds[k]]; }), item ? item.kind : 'video');
+    var f = el('form', 'card modal');
+    var kind = { value: item ? item.kind : 'video' };
+    var pills = el('div', 'pills');
+    Object.keys(khit.kinds).forEach(function (k) {
+      var b = button('btn small', khit.kinds[k], function () { kind.value = k; sync(); });
+      b.dataset.kind = k;
+      if (item && item.kind === 'work') b.disabled = true;
+      pills.append(b);
+    });
     var title = input(item && item.title, 160);
     title.required = true;
     var url = input(item && item.url, 500, 'https://');
@@ -87,6 +95,7 @@
     var titleField = field('ชื่อรายการ', title);
     function sync() {
       var k = kind.value, isWork = k === 'work';
+      Array.prototype.forEach.call(pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === k)); });
       title.required = !isWork;
       titleField.hidden = isWork;
       pickField.hidden = !isWork || linked;
@@ -99,11 +108,12 @@
       noteField.firstChild.textContent = k === 'note' ? 'ข้อความ' : 'คำแนะนำสำหรับนักเรียน';
       live.box.hidden = k !== 'live';
     }
-    kind.onchange = sync;
     var save = el('button', 'btn', 'บันทึก'); save.type = 'submit';
-    if (linked) kind.disabled = true;
-    f.append(field('ชนิด', kind), titleField, pickField, newWork, openWork, urlField, live.box, noteField, req.box, save,
-      button('btn line', 'ยกเลิก', function () { editing = null; render(); }));
+    var foot = el('div', 'acts');
+    if (item) foot.append(remover('item', item.itemId));
+    foot.append(button('btn line', 'ยกเลิก', function () { editing = null; render(); }), save);
+    f.append(el('h2', '', (item ? 'แก้ไขรายการในหน่วย ' : 'เพิ่มรายการในหน่วย ') + (data.units.indexOf(unit) + 1)),
+      pills, titleField, pickField, newWork, openWork, urlField, live.box, noteField, req.box, foot);
     sync();
     f.onsubmit = function (ev) {
       ev.preventDefault();
@@ -139,73 +149,101 @@
     return b;
   }
 
-  function unitCard(u, index) {
-    var box = el('section', 'card');
+  function unitForm(u, index) {
     var head = el('form', 'formrow');
     var title = input(u.title, 120); title.required = true;
     var weeks = input(String(u.weeks || ''), 2); weeks.inputMode = 'numeric';
     var hours = input(String(u.hours || ''), 5); hours.inputMode = 'decimal';
-    var save = el('button', 'btn line', 'บันทึกหน่วย'); save.type = 'submit';
+    var save = el('button', 'btn small', 'บันทึกหน่วย'); save.type = 'submit';
     var wf = field('ใช้เวลา (สัปดาห์)', weeks), hf = field('ชั่วโมงเรียน', hours);
     wf.classList.add('num'); hf.classList.add('num');
-    head.append(field('หน่วยที่ ' + (index + 1), title), wf, hf, save);
+    var tools = el('div', 'acts wide');
+    tools.append(button('btn line small', u.published ? 'ซ่อนเป็นร่าง' : 'เผยแพร่', function (b) {
+      send('saveUnit', { unitId: u.unitId, title: u.title, published: !u.published }, b, 'บันทึกแล้ว');
+    }));
+    movers('unit', u.unitId, index, data.units.length).forEach(function (b) { tools.append(b); });
+    tools.append(remover('unit', u.unitId), save);
+    head.append(field('ชื่อหน่วย', title, true), wf, hf, tools);
     head.onsubmit = function (ev) {
       ev.preventDefault();
-      send('saveUnit', { unitId: u.unitId, title: title.value, published: u.published, weeks: weeks.value.trim(), hours: hours.value.trim() }, save, 'บันทึกแล้ว');
+      send('saveUnit', { unitId: u.unitId, title: title.value, published: u.published, weeks: weeks.value.trim(), hours: hours.value.trim() },
+        save, 'บันทึกแล้ว', function () { openUnit = ''; });
     };
-    var tools = el('div', 'tools');
-    tools.append(el('span', 'chip ' + (u.published ? 'ok' : 'off'), u.published ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'),
-      button('btn line small', u.published ? 'ซ่อนเป็นร่าง' : 'เผยแพร่', function (b) {
-        send('saveUnit', { unitId: u.unitId, title: u.title, published: !u.published }, b, 'บันทึกแล้ว');
-      }));
-    movers('unit', u.unitId, index, data.units.length).forEach(function (b) { tools.append(b); });
-    tools.append(remover('unit', u.unitId));
-    box.append(head, tools);
+    return head;
+  }
+
+  function itemRow(u, it, n) {
+    var row = el('div', 'row wrap item'), who = el('div', 'who');
+    who.append(el('span', 'chip', khit.kinds[it.kind].split('/')[0]), el('b', '', it.title));
+    var meta = [khit.thaiWhen(it.liveAt), it.maxScore ? it.maxScore + ' คะแนน' : '', it.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(it.dueAt) : '',
+      it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ');
+    var acts = el('div', 'acts');
+    if (meta) acts.append(el('span', 'mut', meta));
+    movers('item', it.itemId, n, u.items.length).forEach(function (b) { acts.append(b); });
+    if (it.kind === 'work') acts.append(khit.link('btn tonal small', 'ตรวจงาน', '#work/' + courseId + '/' + it.refId));
+    acts.append(button('btn line small', 'แก้ไข', function () { editing = { unitId: u.unitId, itemId: it.itemId }; render(); }));
+    row.append(who, acts);
+    return row;
+  }
+
+  function unitCard(u, index) {
+    var box = el('section', 'card'), head = el('div', 'line2'), name = el('div');
+    var meta = [u.weeks ? u.weeks + ' สัปดาห์' : 'ยังไม่ใส่จำนวนสัปดาห์', u.hours ? u.hours + ' ชั่วโมง' : ''].filter(Boolean).join(' · ');
+    name.append(el('h2', '', 'หน่วย ' + (index + 1) + ': ' + u.title), el('p', 'mut', meta));
+    var right = el('div', 'acts');
+    right.append(el('span', 'chip ' + (u.published ? 'ok' : 'off'), u.published ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'),
+      button('btn line small', openUnit === u.unitId ? 'ปิด' : 'แก้หน่วย', function () { openUnit = openUnit === u.unitId ? '' : u.unitId; render(); }));
+    head.append(name, right);
+    box.append(head);
+    if (openUnit === u.unitId) box.append(unitForm(u, index));
+    var list = el('div', 'list');
+    u.items.forEach(function (it, n) { list.append(itemRow(u, it, n)); });
     if (!u.items.length) box.append(el('p', 'mut', 'ยังไม่มีรายการ'));
-    u.items.forEach(function (it, n) {
-      if (editing && editing.itemId === it.itemId) return box.append(itemForm(u, it));
-      var row = el('div', 'row'), who = el('div', 'who');
-      who.append(el('b', '', it.title),
-        el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.maxScore ? it.maxScore + ' คะแนน' : '',
-          it.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(it.dueAt) : '', it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
-      var acts = el('div', 'tools acts');
-      movers('item', it.itemId, n, u.items.length).forEach(function (b) { acts.append(b); });
-      if (it.kind === 'work') {
-        var go = el('a', 'btn teal small', 'ตรวจงาน');
-        go.href = '#work/' + courseId + '/' + it.refId;
-        acts.append(go);
-      }
-      acts.append(button('btn line small', 'แก้ไข', function () { editing = { unitId: u.unitId, itemId: it.itemId }; render(); }),
-        remover('item', it.itemId));
-      row.append(who, acts);
-      box.append(row);
-    });
-    if (editing && editing.unitId === u.unitId && !editing.itemId) box.append(itemForm(u));
-    else box.append(button('btn line add', 'เพิ่มรายการ', function () { editing = { unitId: u.unitId }; render(); }));
+    box.append(list);
+    var add = button('btn tonal small', 'เพิ่มรายการ', function () { editing = { unitId: u.unitId }; render(); });
+    add.style.alignSelf = 'flex-start';
+    box.append(add);
     return box;
   }
 
+  // กล่องซ้อนของฟอร์มรายการ
+  function dialog() {
+    var unit = editing && data.units.filter(function (u) { return u.unitId === editing.unitId; })[0];
+    if (!unit) return null;
+    var item = editing.itemId ? unit.items.filter(function (i) { return i.itemId === editing.itemId; })[0] : undefined;
+    var shade = el('div', 'shade');
+    shade.setAttribute('role', 'dialog'); shade.setAttribute('aria-modal', 'true');
+    shade.append(itemForm(unit, item));
+    return shade;
+  }
+
   function render() {
-    var head = el('section', 'card course');
-    head.style.borderLeftColor = data.course.color;
+    var head = el('div', 'head'), btns = el('div', 'btns');
+    btns.append(khit.link('btn line', 'สร้างใบงาน', '#works/' + courseId),
+      button('btn', 'เพิ่มหน่วย', function () { adding = true; render(); $('content').querySelector('.newunit input').focus(); }));
+    head.append(el('h1', '', 'เนื้อหา'), btns);
     var seq = check('ต้องเรียนตามลำดับหน่วย', data.course.sequential);
     seq.input.onchange = function () { send('setSequential', { sequential: seq.input.checked }, seq.input, 'บันทึกแล้ว'); };
-    head.append(el('h2', '', 'เนื้อหา · ' + data.course.title),
-      el('p', 'mut', 'จำนวนสัปดาห์ใช้คิดกำหนดส่งของนักเรียนที่มีแผนรายคน'), seq.box);
-    var add = el('form', 'card formrow');
-    var title = input('', 120, 'เช่น อาหารจานเดียว'); title.required = true;
-    var btn = el('button', 'btn', 'เพิ่มหน่วย'); btn.type = 'submit';
-    add.append(field('ชื่อหน่วยใหม่', title), btn);
-    add.onsubmit = function (ev) {
-      ev.preventDefault();
-      send('saveUnit', { title: title.value, published: false }, btn, 'เพิ่มหน่วยแล้ว (ฉบับร่าง)');
-    };
+    var nodes = [head, seq.box].concat(data.units.map(unitCard));
+    if (adding || !data.units.length) {
+      var add = el('form', 'card formrow newunit');
+      var title = input('', 120, 'เช่น อาหารจานเดียว'); title.required = true;
+      var btn = el('button', 'btn', 'บันทึกหน่วยใหม่'); btn.type = 'submit';
+      add.append(field('ชื่อหน่วยใหม่', title), btn);
+      add.onsubmit = function (ev) {
+        ev.preventDefault();
+        send('saveUnit', { title: title.value, published: false }, btn, 'เพิ่มหน่วยแล้ว (ฉบับร่าง)', function (r) { adding = false; openUnit = r.unitId; });
+      };
+      nodes.push(add);
+    }
+    var pop = dialog();
+    if (pop) nodes.push(pop);
     var box = $('content');
-    box.replaceChildren.apply(box, [head].concat(data.units.map(unitCard), [add]));
+    box.replaceChildren.apply(box, nodes);
   }
 
   khit.showContent = function (id) {
-    if (id !== courseId) { courseId = id; editing = null; }
+    if (id !== courseId) { courseId = id; editing = null; openUnit = ''; adding = false; }
     $('content').replaceChildren(el('div', 'sk'));
     load();
   };
