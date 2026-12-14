@@ -10,6 +10,9 @@ const DAY_MS = 86400000;
 const SCHEMA = {
   Members: ['memberId', 'email', 'name', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'],
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
-  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt'],
+  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential'],
+  Units: ['unitId', 'courseId', 'order', 'title', 'published', 'createdAt', 'updatedAt'],
+  Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt'],
+  Progress: ['email', 'courseId', 'itemId', 'done', 'openedAt', 'doneAt'],
   Enrollments: ['enrollId', 'courseId', 'email', 'studentId', 'name', 'classRoom', 'number', 'status', 'createdAt', 'updatedAt', 'decidedBy']
 };

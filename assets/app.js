@@ -101,3 +101,12 @@
 
   window.khit = { confirmButton: confirmButton, api: api, toast: toast, el: el, start: start, logout: logout, $: $ };
 })();
+
+// ---------- ใช้ร่วมกันในหน้าเนื้อหา ----------
+khit.kinds = { video: 'วิดีโอ', reading: 'เอกสาร', link: 'ลิงก์', live: 'เรียนสด', note: 'ข้อความ' };
+khit.months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+// '2026-12-20 19:00' -> '20 ธ.ค. 2569 เวลา 19:00 น.'
+khit.thaiWhen = function (s) {
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(s || '');
+  return m ? +m[3] + ' ' + khit.months[m[2] - 1] + ' ' + (+m[1] + 543) + ' เวลา ' + m[4] + ' น.' : '';
+};

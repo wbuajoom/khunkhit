@@ -1,0 +1,213 @@
+// เนื้อหารายวิชา: หน่วย รายการเรียน และความคืบหน้า
+// นักเรียนได้รับเฉพาะหน่วยที่เผยแพร่ ; หน่วยที่ยังล็อกจะไม่ส่งรายการและลิงก์ไปที่เครื่อง
+
+const ITEM_KINDS = ['video', 'reading', 'link', 'live', 'note'];
+
+function content_byOrder_(a, b) { return Number(a.order) - Number(b.order); }
+function content_true_(v) { return String(v).toLowerCase() === 'true'; }
+function content_url_(v) {
+  const s = String(v || '').trim();
+  return s.length <= 500 && /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+}
+function content_nextOrder_(rows) { return rows.reduce((m, r) => Math.max(m, Number(r.order) || 0), 0) + 1; }
+
+function content_item_(i) {
+  return {
+    itemId: i.itemId, unitId: i.unitId, kind: String(i.kind), title: String(i.title), url: String(i.url),
+    note: String(i.note), liveAt: String(i.liveAt), required: content_true_(i.required)
+  };
+}
+
+function content_units_(courseId) {
+  return db_rows_('Units').filter(u => u.courseId === courseId).sort(content_byOrder_);
+}
+function content_items_(courseId) {
+  return db_rows_('Items').filter(i => i.courseId === courseId).sort(content_byOrder_);
+}
+
+// ---------- ครู ----------
+
+function content_get_(body, user) {
+  const c = course_own_(body.courseId, user);
+  if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
+  const items = content_items_(c.courseId);
+  return {
+    ok: true,
+    course: Object.assign(course_view_(c), { sequential: content_true_(c.sequential) }),
+    units: content_units_(c.courseId).map(u => ({
+      unitId: u.unitId, title: String(u.title), published: content_true_(u.published),
+      items: items.filter(i => i.unitId === u.unitId).map(content_item_)
+    }))
+  };
+}
+
+// ทุกคำสั่งแก้ไขผ่านที่นี่: ล็อกและตรวจความเป็นเจ้าของวิชาก่อนเสมอ
+function content_edit_(body, user, fn) {
+  return db_lock_(() => {
+    const c = course_own_(body.courseId, user);
+    return c ? fn(c) : { ok: false, error: 'ไม่พบวิชานี้' };
+  });
+}
+
+function content_setSequential_(body, user) {
+  return content_edit_(body, user, c => {
+    c.sequential = body.sequential === true; c.updatedAt = Date.now();
+    db_update_('Courses', c._row, c);
+    return { ok: true };
+  });
+}
+
+function content_saveUnit_(body, user) {
+  const title = course_text_(body.title, 120);
+  if (!title) return { ok: false, error: 'ใส่ชื่อหน่วย' };
+  return content_edit_(body, user, c => {
+    const units = content_units_(c.courseId), now = Date.now();
+    if (body.unitId) {
+      const u = units.find(r => r.unitId === body.unitId);
+      if (!u) return { ok: false, error: 'ไม่พบหน่วยนี้' };
+      u.title = title; u.published = body.published === true; u.updatedAt = now;
+      db_update_('Units', u._row, u);
+      return { ok: true, unitId: u.unitId };
+    }
+    const unitId = admin_id_('unit');
+    db_insert_('Units', {
+      unitId: unitId, courseId: c.courseId, order: content_nextOrder_(units), title: title,
+      published: body.published === true, createdAt: now, updatedAt: now
+    });
+    return { ok: true, unitId: unitId };
+  });
+}
+
+function content_saveItem_(body, user) {
+  const kind = ITEM_KINDS.indexOf(body.kind) >= 0 ? body.kind : '';
+  const title = course_text_(body.title, 160);
+  const note = String(body.note || '').replace(/\r/g, '').trim().slice(0, 2000);
+  const url = content_url_(body.url);
+  let liveAt = '';
+  if (!kind) return { ok: false, error: 'เลือกชนิดรายการ' };
+  if (!title) return { ok: false, error: 'ใส่ชื่อรายการ' };
+  if (String(body.url || '').trim() && !url) return { ok: false, error: 'ลิงก์ต้องขึ้นต้นด้วย https://' };
+  if (['video', 'reading', 'link'].indexOf(kind) >= 0 && !url) return { ok: false, error: 'ใส่ลิงก์ที่ขึ้นต้นด้วย https://' };
+  if (kind === 'note' && !note) return { ok: false, error: 'ใส่ข้อความ' };
+  if (kind === 'live') {
+    const m = String(body.liveAt || '').match(/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d$/);
+    const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (!d || d.getUTCDate() !== +m[3] || d.getUTCMonth() !== +m[2] - 1) return { ok: false, error: 'เลือกวันและเวลาเรียนสดให้ถูกต้อง' };
+    liveAt = m[0];
+  }
+  return content_edit_(body, user, c => {
+    const now = Date.now();
+    const data = { kind: kind, title: title, url: url, note: note, liveAt: liveAt, required: body.required === true, updatedAt: now };
+    const items = content_items_(c.courseId);
+    if (body.itemId) {
+      const it = items.find(r => r.itemId === body.itemId);
+      if (!it) return { ok: false, error: 'ไม่พบรายการนี้' };
+      db_update_('Items', it._row, Object.assign(it, data));
+      return { ok: true };
+    }
+    if (!content_units_(c.courseId).some(u => u.unitId === body.unitId)) return { ok: false, error: 'ไม่พบหน่วยนี้' };
+    db_insert_('Items', Object.assign({
+      itemId: admin_id_('item'), unitId: body.unitId, courseId: c.courseId,
+      order: content_nextOrder_(items.filter(r => r.unitId === body.unitId)), createdAt: now
+    }, data));
+    return { ok: true };
+  });
+}
+
+// target: unit | item
+function content_delete_(body, user) {
+  return content_edit_(body, user, c => {
+    const id = String(body.id || '');
+    if (body.target === 'item') {
+      db_remove_('Items', r => r.courseId === c.courseId && r.itemId === id);
+    } else if (body.target === 'unit') {
+      if (!content_units_(c.courseId).some(u => u.unitId === id)) return { ok: false, error: 'ไม่พบหน่วยนี้' };
+      db_remove_('Items', r => r.courseId === c.courseId && r.unitId === id);
+      db_remove_('Units', r => r.unitId === id);
+    } else return { ok: false, error: 'คำสั่งไม่ถูกต้อง' };
+    return { ok: true };
+  });
+}
+
+// ย้ายขึ้น/ลงหนึ่งตำแหน่ง
+function content_move_(body, user) {
+  return content_edit_(body, user, c => {
+    const isUnit = body.target === 'unit';
+    const name = isUnit ? 'Units' : 'Items', key = isUnit ? 'unitId' : 'itemId';
+    let rows = isUnit ? content_units_(c.courseId) : content_items_(c.courseId);
+    const cur = rows.find(r => r[key] === body.id);
+    if (!cur) return { ok: false, error: 'ไม่พบรายการนี้' };
+    if (!isUnit) rows = rows.filter(r => r.unitId === cur.unitId);
+    const other = rows[rows.indexOf(cur) + (body.dir === -1 ? -1 : 1)];
+    if (!other) return { ok: true };
+    const o = cur.order;
+    cur.order = other.order; other.order = o;
+    db_update_(name, cur._row, cur);
+    db_update_(name, other._row, other);
+    return { ok: true };
+  });
+}
+
+// ---------- นักเรียน ----------
+
+function content_enrolled_(courseId, user) {
+  const ok = db_rows_('Enrollments').some(e => e.courseId === courseId && String(e.email) === user.email && e.status === 'approved');
+  return ok ? db_rows_('Courses').find(c => c.courseId === courseId) || null : null;
+}
+
+// คำนวณเส้นทางเรียน: หน่วยที่เผยแพร่ ความคืบหน้า และการล็อกตามลำดับ
+function content_path_(c, email) {
+  const done = {}, opened = {};
+  db_rows_('Progress').filter(p => String(p.email) === email && p.courseId === c.courseId).forEach(p => {
+    if (content_true_(p.done)) done[p.itemId] = true;
+    opened[p.itemId] = true;
+  });
+  const items = content_items_(c.courseId);
+  const sequential = content_true_(c.sequential);
+  let blocked = false, total = 0, got = 0;
+  const units = content_units_(c.courseId).filter(u => content_true_(u.published)).map(u => {
+    const list = items.filter(i => i.unitId === u.unitId);
+    const req = list.filter(i => content_true_(i.required));
+    const reqDone = req.filter(i => done[i.itemId]).length;
+    const locked = sequential && blocked;
+    const complete = !locked && reqDone === req.length;
+    total += req.length; got += reqDone;
+    if (!complete) blocked = true;
+    return {
+      unitId: u.unitId, title: String(u.title), locked: locked, complete: complete && list.length > 0,
+      done: list.filter(i => done[i.itemId]).length, count: list.length,
+      items: locked ? [] : list.map(i => Object.assign(content_item_(i), { done: !!done[i.itemId], opened: !!opened[i.itemId] }))
+    };
+  });
+  return { units: units, percent: total ? Math.round(got * 100 / total) : 0 };
+}
+
+function content_myPath_(body, user) {
+  const c = content_enrolled_(body.courseId, user);
+  if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
+  return Object.assign({ ok: true, course: course_view_(c) }, content_path_(c, user.email));
+}
+
+// done: true/false = ติ๊กเรียนแล้ว ; ไม่ส่ง = บันทึกว่าเปิดดู
+function content_mark_(body, user) {
+  return db_lock_(() => {
+    const c = content_enrolled_(body.courseId, user);
+    if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
+    const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId));
+    if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
+    const now = Date.now();
+    const row = db_rows_('Progress').find(p => String(p.email) === user.email && p.itemId === body.itemId);
+    if (row) {
+      if (typeof body.done === 'boolean') {
+        row.done = body.done; row.doneAt = body.done ? now : '';
+        db_update_('Progress', row._row, row);
+      }
+    } else {
+      db_insert_('Progress', {
+        email: user.email, courseId: c.courseId, itemId: body.itemId, done: body.done === true,
+        openedAt: now, doneAt: body.done === true ? now : ''
+      });
+    }
+    return { ok: true };
+  });
+}

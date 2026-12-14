@@ -40,6 +40,11 @@ function db_update_(name, row, obj) {
   sh.getRange(row, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name].map(h => db_cell_(obj[h]))]);
 }
 
+function db_remove_(name, match) {
+  const sh = db_sheet_(name);
+  db_rows_(name).filter(match).map(r => r._row).sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+}
+
 // กันข้อความถูกตีความเป็นสูตร และกันชีตแปลงเป็นตัวเลข/วันที่ (เช่น 01234 หรือ 2/2569)
 function db_cell_(v) {
   if (v === undefined || v === null) return '';

@@ -14,6 +14,9 @@
     if (!me || !me.isTeacher) return;
     var hash = location.hash.slice(1);
     var roomId = hash.indexOf('room/') === 0 ? hash.slice(5) : '';
+    var contentId = hash.indexOf('content/') === 0 ? hash.slice(8) : '';
+    $('content').hidden = !contentId;
+    if (contentId) khit.showContent(contentId);
     $('courses').hidden = !(!hash);
     $('newCourse').hidden = hash !== 'new';
     $('room').hidden = !roomId;
@@ -63,6 +66,9 @@
       head.append(el('h2', '', r.course.title), el('p', 'mut', [r.course.code, r.course.term, r.course.rooms].filter(Boolean).join(' · ')));
       var pending = r.students.filter(function (s) { return s.status === 'pending'; });
       var inRoom = r.students.filter(function (s) { return s.status === 'approved'; });
+      var edit = el('a', 'btn', 'จัดเนื้อหา');
+      edit.href = '#content/' + courseId;
+      head.append(edit);
       $('room').replaceChildren(back, head,
         inviteCard(r.course),
         studentCard('รออนุมัติ ' + pending.length + ' คน', pending, courseId, 'ไม่มีคำขอค้าง'),

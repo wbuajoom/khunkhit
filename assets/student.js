@@ -25,7 +25,11 @@
       el('p', 'mut', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')),
       el('p', 'mut', 'เลขประจำตัว ' + e.studentId + ' · ' + e.classRoom + ' เลขที่ ' + e.number),
       el('span', 'chip ' + label[1], label[0]));
-    if (e.status === 'approved') c.append(el('p', 'mut', 'บทเรียนจะเปิดให้ใช้ในรอบพัฒนาถัดไป'));
+    if (e.status === 'approved') {
+      var go = el('a', 'btn teal', 'เข้าเรียน');
+      go.href = '#course/' + e.course.courseId;
+      c.append(go);
+    }
     if (e.status === 'pending') {
       var b = el('button', 'btn line', 'ตรวจสอบสถานะ');
       b.type = 'button';
@@ -66,10 +70,23 @@
     });
   });
 
+  // #course/<id> หรือ #lesson/<id>/<itemId>
+  function route() {
+    var part = location.hash.slice(1).split('/');
+    var inCourse = (part[0] === 'course' || part[0] === 'lesson') && !!part[1];
+    $('home').hidden = inCourse;
+    $('course').hidden = !inCourse;
+    if (inCourse) khit.showCourse(part[1], part[0] === 'lesson' ? part[2] : '');
+    else { $('course').replaceChildren(); load(); }
+  }
+  var started = false;
+  window.addEventListener('hashchange', function () { if (started) route(); });
+
   khit.start(function (user) {
+    started = true;
     $('hello').textContent = 'สวัสดี ' + user.name;
     $('who').textContent = user.email;
     if (!form.elements.name.value) form.elements.name.value = user.name;
-    load();
+    route();
   });
 })();

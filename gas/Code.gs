@@ -34,7 +34,16 @@ function route_(action, body) {
   if (action === 'myCourses') return course_mine_(user);
   if (action === 'join') return course_join_(body, user);
 
+  if (action === 'myPath') return content_myPath_(body, user);
+  if (action === 'mark') return content_mark_(body, user);
+
   const teach = {
+    content: () => content_get_(body, user),
+    setSequential: () => content_setSequential_(body, user),
+    saveUnit: () => content_saveUnit_(body, user),
+    saveItem: () => content_saveItem_(body, user),
+    deleteContent: () => content_delete_(body, user),
+    moveContent: () => content_move_(body, user),
     teacherCourses: () => course_teacherList_(user),
     createCourse: () => course_create_(body, user),
     courseRoom: () => course_room_(body, user),
@@ -57,7 +66,8 @@ function setupKhunKhit() {
   if (!props.getProperty('SPREADSHEET_ID')) {
     props.setProperty('SPREADSHEET_ID', SpreadsheetApp.create('KhunKhit-DB').getId());
   }
-  Object.keys(SCHEMA).forEach(db_sheet_);
+  // เขียนหัวตารางซ้ำ เพื่อเติมคอลัมน์ใหม่ (คอลัมน์ใหม่ต่อท้ายเสมอ)
+  Object.keys(SCHEMA).forEach(name => db_sheet_(name).getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]));
   const email = String(Session.getEffectiveUser().getEmail()).toLowerCase();
   if (!db_rows_('Members').some(m => String(m.email).toLowerCase() === email)) {
     const now = Date.now();

@@ -10,6 +10,7 @@ const sheet = () => {
     getLastRow: () => d.length,
     setFrozenRows() {},
     appendRow: r => d.push(r.slice()),
+    deleteRow: i => d.splice(i - 1, 1),
     getRange: (row, col, n = 1, m = 1) => ({
       getValues: () => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => unq((d[row - 1 + i] || [])[col - 1 + j] ?? ''))),
       setValues: v => v.forEach((r, i) => { d[row - 1 + i] = d[row - 1 + i] || []; r.forEach((x, j) => { d[row - 1 + i][col - 1 + j] = x; }); })
@@ -34,7 +35,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -122,4 +123,45 @@ check(post('join', { ...form, token: s1.token, studentId: '22222' }).status === 
 post('setRoom', { token: t1.token, courseId: made.courseId, open: false });
 check(!post('join', { ...form, token: login('s4@bp-school.ac.th').token }).ok, 'ปิดรับแล้วลงทะเบียนไม่ได้');
 check(!post('invite', { code: code }).ok, 'ปิดรับแล้วลิงก์เชิญใช้ไม่ได้');
+// ---------- เนื้อหาและความคืบหน้า ----------
+const m2 = post('createCourse', { token: t1.token, title: 'งานช่าง' }), cid = m2.courseId;
+const code2 = post('courseRoom', { token: t1.token, courseId: cid }).course.joinCode;
+post('join', { ...form, code: code2, token: s2.token, studentId: '33333' });
+const req = post('courseRoom', { token: t1.token, courseId: cid }).students[0];
+const T = (a, b = {}) => post(a, { token: t1.token, courseId: cid, ...b });
+const S = (a, b = {}) => post(a, { token: s2.token, courseId: cid, ...b });
+check(!S('myPath').ok, 'ยังไม่อนุมัติ เปิดเนื้อหาไม่ได้');
+T('decide', { enrollId: req.enrollId, decision: 'approved' });
+check(!S('saveUnit', { title: 'x' }).ok, 'นักเรียนแก้เนื้อหาไม่ได้');
+check(!post('content', { token: t2.token, courseId: cid }).ok && !post('saveUnit', { token: t2.token, courseId: cid, title: 'x' }).ok, 'ครูอื่นแก้ไม่ได้');
+const u1 = T('saveUnit', { title: 'หน่วย 1', published: true }).unitId;
+const u2 = T('saveUnit', { title: 'หน่วย 2', published: true }).unitId;
+const u3 = T('saveUnit', { title: 'ร่าง' }).unitId;
+check(!T('saveItem', { unitId: u1, kind: 'video', title: 'v', url: 'javascript:alert(1)' }).ok, 'ลิงก์อันตรายถูกปฏิเสธ');
+check(!T('saveItem', { unitId: u1, kind: 'video', title: 'v' }).ok, 'วิดีโอต้องมีลิงก์');
+check(!T('saveItem', { unitId: u1, kind: 'live', title: 'l', liveAt: '2026-02-30 10:00' }).ok, 'วันที่ไม่มีจริง');
+check(T('saveItem', { unitId: u1, kind: 'video', title: 'v', url: 'https://youtu.be/abcdefghijk', required: true }).ok, 'เพิ่มวิดีโอ');
+check(T('saveItem', { unitId: u1, kind: 'live', title: 'l', liveAt: '2026-12-20 19:00' }).ok, 'เพิ่มเรียนสด');
+check(T('saveItem', { unitId: u2, kind: 'note', title: 'n', note: 'ลับหน่วยสอง', required: true }).ok, 'เพิ่มข้อความ');
+T('saveItem', { unitId: u3, kind: 'note', title: 'd', note: 'ฉบับร่างลับ' });
+check(T('content').units[0].items[1].liveAt === '2026-12-20 19:00', 'เวลาเรียนสดเป็นข้อความ');
+check(T('setSequential', { sequential: true }).ok, 'ตั้งเรียนตามลำดับ');
+let p = S('myPath');
+check(p.units.length === 2 && !JSON.stringify(p).includes('ฉบับร่างลับ'), 'ไม่เห็นฉบับร่าง');
+check(p.units[1].locked && p.units[1].items.length === 0 && !JSON.stringify(p).includes('ลับหน่วยสอง'), 'หน่วยล็อกไม่ส่งเนื้อหา');
+const i1 = p.units[0].items[0].itemId, i2 = T('content').units[1].items[0].itemId;
+check(!S('mark', { itemId: i2, done: true }).ok, 'ติ๊กของหน่วยล็อกไม่ได้');
+check(S('mark', { itemId: i1 }).ok && S('myPath').units[0].items[0].opened && !S('myPath').units[0].items[0].done, 'บันทึกว่าเปิดดู');
+check(S('mark', { itemId: i1, done: true }).ok, 'ติ๊กเรียนแล้ว');
+p = S('myPath');
+check(!p.units[1].locked && p.percent === 50 && p.units[0].complete, 'ปลดล็อกและคิดร้อยละ');
+S('mark', { itemId: i1, done: false });
+check(S('myPath').units[1].locked, 'เลิกติ๊กแล้วล็อกกลับ');
+T('moveContent', { target: 'unit', id: u2, dir: -1 });
+check(T('content').units[0].unitId === u2, 'ย้ายหน่วย');
+T('moveContent', { target: 'item', id: T('content').units[1].items[1].itemId, dir: -1 });
+check(T('content').units[1].items[0].kind === 'live', 'ย้ายรายการ');
+check(!post('deleteContent', { token: t2.token, courseId: cid, target: 'unit', id: u1 }).ok, 'ครูอื่นลบไม่ได้');
+check(T('deleteContent', { target: 'unit', id: u1 }).ok && T('content').units.length === 2, 'ลบหน่วยพร้อมรายการ');
+check(sheets.Items.data.length === 3, 'รายการของหน่วยที่ลบหายด้วย');
 console.log('ผ่าน ' + n + ' ข้อ');

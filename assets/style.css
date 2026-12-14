@@ -55,3 +55,22 @@ fieldset.field{border:0;margin:0;padding:0}
 .chip.wait{background:#FDF0C8;color:#6B4E00}
 a.btn.line,a.btn{color:#fff}
 a.btn.line{color:var(--ink)}
+.stack,#content{display:flex;flex-direction:column;gap:16px}
+.stack>.btn,#content>.btn{align-self:flex-start}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn.small{min-height:44px;min-width:44px;padding:0 12px;font-size:14px}
+.btn.add{margin-top:10px}
+.itemform{padding:14px 0;border-top:1px solid #EDECF5}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;flex-basis:100%}
+.check input{width:20px;height:20px;margin:0}
+.when{display:flex;flex-wrap:wrap;gap:8px}
+a.row.item{text-decoration:none;color:var(--ink);min-height:56px}
+a.row.item:first-of-type{margin-top:10px}
+.locked{opacity:.65}
+.progress{width:100%;height:8px;border-radius:4px;background:#ECEBF5;overflow:hidden}
+.progress div{height:100%}
+.lesson{display:flex;flex-direction:column;gap:12px;align-items:flex-start;overflow-wrap:anywhere}
+.lesson h2,.lesson p{margin:0}
+.video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}
+.note{white-space:pre-wrap;text-align:left}
+.tools.acts{margin:0}
