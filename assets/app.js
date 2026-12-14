@@ -110,3 +110,48 @@ khit.thaiWhen = function (s) {
   var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(s || '');
   return m ? +m[3] + ' ' + khit.months[m[2] - 1] + ' ' + (+m[1] + 543) + ' เวลา ' + m[4] + ' น.' : '';
 };
+
+// เลือกวันและเวลาด้วยรายการเลือก คืน {box, value()} ; value เป็น 'YYYY-MM-DD HH:mm'
+khit.whenPicker = function (label, value, hour, minute) {
+  var el = khit.el;
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(value || '');
+  var now = new Date(), y = now.getFullYear();
+  var pad = function (n) { return ('0' + n).slice(-2); };
+  var box = el('div', 'field wide', label), line = el('div', 'when');
+  function select(name, from, to, current, fmt) {
+    var s = el('select');
+    for (var i = from; i <= to; i++) { var o = el('option', '', fmt ? fmt(i) : String(i)); o.value = String(i); s.append(o); }
+    s.value = String(current); s.setAttribute('aria-label', name); line.append(s);
+    return s;
+  }
+  var d = select('วัน', 1, 31, m ? +m[3] : now.getDate());
+  var mo = select('เดือน', 1, 12, m ? +m[2] : now.getMonth() + 1, function (i) { return khit.months[i - 1]; });
+  var yr = select('ปี พ.ศ.', Math.min(y, m ? +m[1] : y), Math.max(y + 1, m ? +m[1] : y), m ? +m[1] : y, function (i) { return String(i + 543); });
+  var h = select('ชั่วโมง', 0, 23, m ? +m[4] : hour, pad);
+  var mi = select('นาที', 0, 59, m ? +m[5] : minute, pad);
+  box.append(line);
+  return { box: box, value: function () { return yr.value + '-' + pad(mo.value) + '-' + pad(d.value) + ' ' + pad(h.value) + ':' + pad(mi.value); } };
+};
+
+khit.subLabel = function (sub) {
+  if (!sub || sub.status === 'none') return ['ยังไม่ส่ง', 'off'];
+  if (sub.status === 'graded') return ['ตรวจแล้ว', 'ok'];
+  if (sub.status === 'returned') return ['ส่งคืนให้แก้', 'back'];
+  return [sub.isLate ? 'รอตรวจ (ส่งช้า)' : 'รอตรวจ', 'wait'];
+};
+
+// โหลดภาพงานผ่านหลังบ้าน (ตรวจสิทธิ์ทุกภาพ)
+khit.photos = function (sub) {
+  var box = khit.el('div', 'photos');
+  for (var i = 0; i < (sub ? sub.photoCount : 0); i++) (function (n) {
+    var cell = khit.el('div', 'sk');
+    box.append(cell);
+    khit.api('photo', { subId: sub.subId, index: n }).then(function (r) {
+      if (!r.ok) return cell.replaceWith(khit.el('p', 'mut', r.error));
+      var img = khit.el('img');
+      img.src = 'data:image/jpeg;base64,' + r.data; img.alt = 'ภาพงานที่ ' + (n + 1);
+      cell.replaceWith(img);
+    });
+  })(i);
+  return box;
+};

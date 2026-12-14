@@ -73,10 +73,11 @@
   // #course/<id> หรือ #lesson/<id>/<itemId>
   function route() {
     var part = location.hash.slice(1).split('/');
-    var inCourse = (part[0] === 'course' || part[0] === 'lesson') && !!part[1];
+    var inCourse = ['course', 'lesson', 'work'].indexOf(part[0]) >= 0 && !!part[1];
     $('home').hidden = inCourse;
     $('course').hidden = !inCourse;
-    if (inCourse) khit.showCourse(part[1], part[0] === 'lesson' ? part[2] : '');
+    if (part[0] === 'work' && inCourse) khit.showStudentWork(part[1], part[2]);
+    else if (inCourse) khit.showCourse(part[1], part[0] === 'lesson' ? part[2] : '');
     else { $('course').replaceChildren(); load(); }
   }
   var started = false;

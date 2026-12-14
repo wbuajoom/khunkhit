@@ -56,31 +56,6 @@
     l.append(c, document.createTextNode(text));
     return { box: l, input: c };
   }
-  function range(from, to, fmt) {
-    var out = [];
-    for (var i = from; i <= to; i++) out.push([String(i), fmt ? fmt(i) : String(i)]);
-    return out;
-  }
-  function pad(n) { return ('0' + n).slice(-2); }
-
-  // เลือกวันเวลาเรียนสดด้วยรายการเลือก
-  function when(value) {
-    var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(value || '');
-    var now = new Date(), y = now.getFullYear();
-    var years = range(Math.min(y, m ? +m[1] : y), Math.max(y + 1, m ? +m[1] : y), function (i) { return String(i + 543); });
-    var d = select(range(1, 31), m ? String(+m[3]) : String(now.getDate()));
-    var mo = select(khit.months.map(function (t, i) { return [String(i + 1), t]; }), String(m ? +m[2] : now.getMonth() + 1));
-    var yr = select(years, m ? m[1] : String(y));
-    var h = select(range(0, 23, pad), String(m ? +m[4] : 19));
-    var mi = select(range(0, 59, pad), String(m ? +m[5] : 0));
-    var box = el('div', 'field wide', 'วันและเวลาเรียนสด'), line = el('div', 'when');
-    [[d, 'วัน'], [mo, 'เดือน'], [yr, 'ปี พ.ศ.'], [h, 'ชั่วโมง'], [mi, 'นาที']].forEach(function (p) {
-      p[0].setAttribute('aria-label', p[1]); line.append(p[0]);
-    });
-    box.append(line);
-    return { box: box, value: function () { return yr.value + '-' + pad(mo.value) + '-' + pad(d.value) + ' ' + pad(h.value) + ':' + pad(mi.value); } };
-  }
-
   function itemForm(unit, item) {
     var f = el('form', 'formrow itemform');
     var kind = select(Object.keys(khit.kinds).map(function (k) { return [k, khit.kinds[k]]; }), item ? item.kind : 'video');
@@ -88,7 +63,7 @@
     title.required = true;
     var url = input(item && item.url, 500, 'https://');
     var note = el('textarea'); note.rows = 4; note.maxLength = 2000; note.value = item ? item.note : '';
-    var live = when(item && item.liveAt);
+    var live = khit.whenPicker('วันและเวลาเรียนสด', item && item.liveAt, 19, 0);
     var urlField = field('', url, true), noteField = field('', note, true);
     var req = check('ต้องเรียนจึงจะจบหน่วย', item ? item.required : true);
     function sync() {

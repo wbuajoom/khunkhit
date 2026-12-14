@@ -36,8 +36,19 @@ function route_(action, body) {
 
   if (action === 'myPath') return content_myPath_(body, user);
   if (action === 'mark') return content_mark_(body, user);
+  if (action === 'myWorks') return work_mine_(body, user);
+  if (action === 'submit') return work_submit_(body, user);
+  if (action === 'photo') return work_photo_(body, user);
 
   const teach = {
+    works: () => work_teacherList_(body, user),
+    saveWork: () => work_save_(body, user),
+    deleteWork: () => work_delete_(body, user),
+    workDetail: () => work_detail_(body, user),
+    grade: () => work_grade_(body, user),
+    gradeBook: () => grade_book_(body, user),
+    saveGradeConfig: () => grade_saveConfig_(body, user),
+    setOverride: () => grade_override_(body, user),
     content: () => content_get_(body, user),
     setSequential: () => content_setSequential_(body, user),
     saveUnit: () => content_saveUnit_(body, user),
@@ -68,6 +79,7 @@ function setupKhunKhit() {
   }
   // เขียนหัวตารางซ้ำ เพื่อเติมคอลัมน์ใหม่ (คอลัมน์ใหม่ต่อท้ายเสมอ)
   Object.keys(SCHEMA).forEach(name => db_sheet_(name).getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]));
+  work_folder_(); // สร้างโฟลเดอร์ภาพใบงาน และขอสิทธิ์ Drive ไว้ตั้งแต่ตอนติดตั้ง
   const email = String(Session.getEffectiveUser().getEmail()).toLowerCase();
   if (!db_rows_('Members').some(m => String(m.email).toLowerCase() === email)) {
     const now = Date.now();

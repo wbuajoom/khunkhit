@@ -74,3 +74,26 @@ a.row.item:first-of-type{margin-top:10px}
 .video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}
 .note{white-space:pre-wrap;text-align:left}
 .tools.acts{margin:0}
+h2.wide,p.wide,div.wide{flex-basis:100%;margin:0}
+.chip.back{background:#FBE3EC;color:#8F1246}
+input.score{width:84px;min-height:44px;border:1px solid #CFCDE0;border-radius:10px;padding:0 10px;font-family:inherit;font-size:16px;text-align:center}
+.review{padding:12px 0;border-top:1px dashed #CFCDE0}
+.photos{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.photos img{max-width:100%;width:220px;border-radius:10px;border:1px solid var(--line)}
+.photos .sk{width:220px;height:160px}
+.photos figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.file{position:absolute;opacity:0;width:1px;height:1px}
+label.btn:focus-within{outline:3px solid #A5B4FC;outline-offset:2px}
+a.btn.teal{color:#fff}
+.bigscore{margin:0;font-size:32px;font-weight:700}
+details summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.catrow{margin-bottom:10px}
+.field.gp{flex:1 1 90px}
+.field.gp input{width:100%;min-width:0}
+.tablewrap{width:100%;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid #EDECF5;text-align:center;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
+td select{min-height:44px;border:1px solid #CFCDE0;border-radius:10px;font-family:inherit;padding:0 8px;background:#fff}
+.warn{background:#FDF0C8;color:#6B4E00;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+th:first-child,td:first-child{white-space:normal;min-width:120px;max-width:150px;overflow-wrap:anywhere}

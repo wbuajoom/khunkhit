@@ -19,7 +19,13 @@ const sheet = () => {
   };
 };
 const ss = { getSheetByName: n => sheets[n], insertSheet: n => (sheets[n] = sheet()), getId: () => 'SS1', getUrl: () => 'url' };
+const files = {};
 const ctx = {
+  DriveApp: {
+    createFolder: () => ({ getId: () => 'FOLDER' }),
+    getFolderById: () => ({ createFile: b => { const id = 'f' + Object.keys(files).length; files[id] = { bytes: b.bytes, trashed: false }; return { getId: () => id }; } }),
+    getFileById: id => ({ setTrashed: v => { files[id].trashed = v; }, getBlob: () => ({ getBytes: () => files[id].bytes }) })
+  },
   console: { log() {}, error() {} },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k], setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss },
@@ -28,6 +34,8 @@ const ctx = {
   Session: { getEffectiveUser: () => ({ getEmail: () => owner }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
   Utilities: {
+    base64Decode: s => [...Buffer.from(s, 'base64')], base64Encode: b => Buffer.from(b).toString('base64'),
+    newBlob: (bytes, type, name) => ({ bytes, type, name }),
     getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, Charset: {},
     computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(b => (b > 127 ? b - 256 : b))
   },
@@ -35,7 +43,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -164,4 +172,58 @@ check(T('content').units[1].items[0].kind === 'live', 'ย้ายรายก�
 check(!post('deleteContent', { token: t2.token, courseId: cid, target: 'unit', id: u1 }).ok, 'ครูอื่นลบไม่ได้');
 check(T('deleteContent', { target: 'unit', id: u1 }).ok && T('content').units.length === 2, 'ลบหน่วยพร้อมรายการ');
 check(sheets.Items.data.length === 3, 'รายการของหน่วยที่ลบหายด้วย');
+// ---------- ใบงาน การส่งภาพ และเกรด ----------
+const g = post('createCourse', { token: t1.token, title: 'เกษตร' }).courseId;
+const gcode = post('courseRoom', { token: t1.token, courseId: g }).course.joinCode;
+const kids = ['k1', 'k2'].map((k, i) => { const u = login(k + '@bp-school.ac.th'); post('join', { ...form, code: gcode, token: u.token, studentId: '4000' + i, number: String(i + 1) }); return u; });
+post('courseRoom', { token: t1.token, courseId: g }).students.forEach(s => post('decide', { token: t1.token, enrollId: s.enrollId, decision: 'approved' }));
+const G = (a, b = {}) => post(a, { token: t1.token, courseId: g, ...b });
+const K = (i, a, b = {}) => post(a, { token: kids[i].token, courseId: g, ...b });
+const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+check(!K(0, 'saveWork', { title: 'x', maxScore: 10 }).ok, 'นักเรียนสร้างงานไม่ได้');
+check(!G('saveWork', { title: 'x', maxScore: 0 }).ok, 'คะแนนเต็มต้องมากกว่า 0');
+const mins = [80, 75, 70, 65, 60, 55, 50];
+check(!G('saveGradeConfig', { config: { categories: [{ name: 'a', weight: 60 }], mins: mins, passMin: 50 } }).ok, 'น้ำหนักต้องรวม 100');
+check(!G('saveGradeConfig', { config: { categories: [], mins: [80, 85, 70, 65, 60, 55, 50], passMin: 50 } }).ok, 'เกณฑ์ต้องลดหลั่น');
+check(G('saveGradeConfig', { config: { categories: [{ name: 'เก็บ', weight: 70 }, { name: 'สอบ', weight: 30 }], mins: mins, passMin: 50 } }).ok, 'ตั้งหมวดคะแนน');
+const [c1, c2] = G('gradeBook').config.categories.map(c => c.id);
+const w1 = G('saveWork', { title: 'ใบงาน', maxScore: 20, categoryId: c1, published: true, dueAt: '2020-01-01 10:00' }).workId;
+const w2 = G('saveWork', { title: 'สอบ', maxScore: 50, categoryId: c2, mode: 'manual', published: true }).workId;
+const w3 = G('saveWork', { title: 'ร่าง', maxScore: 10 }).workId;
+check(K(0, 'myWorks').works.length === 2, 'ไม่เห็นงานฉบับร่าง');
+check(!K(0, 'submit', { workId: w1, photos: [] }).ok, 'ต้องแนบภาพ');
+check(!K(0, 'submit', { workId: w1, photos: [Buffer.from('<svg>').toString('base64')] }).ok, 'รับเฉพาะ JPEG');
+check(!K(0, 'submit', { workId: w1, photos: Array(6).fill(jpg) }).ok, 'ไม่เกิน 5 ภาพ');
+check(!K(0, 'submit', { workId: w2, photos: [jpg] }).ok && !K(0, 'submit', { workId: w3, photos: [jpg] }).ok, 'งานกรอกคะแนน/ร่าง ส่งไม่ได้');
+check(K(0, 'submit', { workId: w1, photos: [jpg, jpg], note: '=1+1' }).ok, 'ส่งงาน');
+const sub1 = K(0, 'myWorks').works[0].sub;
+check(sub1.status === 'submitted' && sub1.isLate && sub1.photoCount === 2, 'สถานะส่งแล้ว ส่งช้า');
+check(K(0, 'photo', { subId: sub1.subId, index: 0 }).data === jpg && G('photo', { subId: sub1.subId, index: 1 }).ok, 'เจ้าของและครูดูภาพได้');
+check(!K(1, 'photo', { subId: sub1.subId, index: 0 }).ok && !post('photo', { token: t2.token, subId: sub1.subId, index: 0 }).ok, 'คนอื่นดูภาพไม่ได้');
+check(!post('workDetail', { token: t2.token, courseId: g, workId: w1 }).ok && !post('grade', { token: t2.token, courseId: g, workId: w1, rows: [{}] }).ok, 'ครูอื่นตรวจไม่ได้');
+const ids = G('workDetail', { workId: w1 }).students.map(s => s.enrollId);
+check(!G('grade', { workId: w1, rows: [{ enrollId: ids[0], score: 21 }] }).ok, 'คะแนนเกินเต็มไม่ได้');
+check(!G('grade', { workId: w1, rows: [{ enrollId: ids[0], decision: 'returned', feedback: ' ' }] }).ok, 'ส่งคืนต้องมีข้อความ');
+check(G('grade', { workId: w1, rows: [{ enrollId: ids[0], decision: 'returned', feedback: 'ถ่ายใหม่' }] }).ok, 'ส่งคืน');
+check(K(0, 'submit', { workId: w1, photos: [jpg] }).ok && files.f0.trashed && !files.f2.trashed, 'ส่งใหม่ ภาพเก่าลงถังขยะ');
+check(G('grade', { workId: w1, rows: [{ enrollId: ids[0], score: 16, feedback: 'ดี' }, { enrollId: ids[1], score: 10 }] }).ok, 'ให้คะแนน');
+check(!K(0, 'submit', { workId: w1, photos: [jpg] }).ok, 'ตรวจแล้วส่งซ้ำไม่ได้');
+check(!G('saveWork', { workId: w1, title: 'ใบงาน', maxScore: 12, categoryId: c1, published: true }).ok, 'ลดคะแนนเต็มต่ำกว่าที่ให้แล้วไม่ได้');
+// ระหว่างเทอม: มีเฉพาะหมวดเก็บ 16/20 = 80 -> เกรด 4 ; คนที่สอง 10/20 = 50 -> 1
+let book = G('gradeBook').rows;
+check(book[0].total === 80 && book[0].result === '4' && book[1].total === 50 && book[1].result === '1', 'คะแนนระหว่างเทอม');
+// ตัดเกรด: 80*0.7 = 56 -> 1.5 ; 50*0.7 = 35 -> 0
+book = G('gradeBook', { final: true }).rows;
+check(book[0].total === 56 && book[0].result === '1.5' && book[1].total === 35 && book[1].result === '0', 'ตัดเกรดนับงานที่ขาดเป็นศูนย์');
+G('grade', { workId: w2, rows: [{ enrollId: ids[0], score: 40 }] });
+// 80*0.7 + 80*0.3 = 80
+check(G('gradeBook', { final: true }).rows[0].result === '4', 'รวมสองหมวด');
+check(K(0, 'myWorks').grade === undefined && K(0, 'myWorks').earned === 56, 'ไม่เห็นเกรดจนกว่าครูเปิด');
+G('saveGradeConfig', { config: { categories: G('gradeBook').config.categories, mins: mins, passMin: 50, showGrade: true } });
+check(K(0, 'myWorks').grade.result === '4', 'เปิดให้เห็นเกรด');
+check(!G('setOverride', { enrollId: ids[0], override: 'A' }).ok && G('setOverride', { enrollId: ids[0], override: 'ร' }).ok && G('gradeBook').rows[0].result === 'ร', 'ผล ร');
+G('grade', { workId: w2, rows: [{ enrollId: ids[0], score: '' }] });
+check(G('workDetail', { workId: w2 }).students[0].sub.score === '', 'ล้างคะแนน');
+check(!post('deleteWork', { token: t2.token, courseId: g, workId: w1 }).ok, 'ครูอื่นลบงานไม่ได้');
+check(G('deleteWork', { workId: w1 }).ok && files.f2.trashed && K(0, 'myWorks').works.length === 1, 'ลบงานพร้อมภาพ');
 console.log('ผ่าน ' + n + ' ข้อ');

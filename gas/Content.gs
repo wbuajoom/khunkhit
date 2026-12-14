@@ -9,6 +9,12 @@ function content_url_(v) {
   const s = String(v || '').trim();
   return s.length <= 500 && /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
 }
+// 'YYYY-MM-DD HH:mm' ที่เป็นวันจริง ไม่ใช่คืนค่าว่าง
+function content_when_(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d$/);
+  const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d && d.getUTCDate() === +m[3] && d.getUTCMonth() === +m[2] - 1 ? m[0] : '';
+}
 function content_nextOrder_(rows) { return rows.reduce((m, r) => Math.max(m, Number(r.order) || 0), 0) + 1; }
 
 function content_item_(i) {
@@ -90,10 +96,8 @@ function content_saveItem_(body, user) {
   if (['video', 'reading', 'link'].indexOf(kind) >= 0 && !url) return { ok: false, error: 'ใส่ลิงก์ที่ขึ้นต้นด้วย https://' };
   if (kind === 'note' && !note) return { ok: false, error: 'ใส่ข้อความ' };
   if (kind === 'live') {
-    const m = String(body.liveAt || '').match(/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d$/);
-    const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-    if (!d || d.getUTCDate() !== +m[3] || d.getUTCMonth() !== +m[2] - 1) return { ok: false, error: 'เลือกวันและเวลาเรียนสดให้ถูกต้อง' };
-    liveAt = m[0];
+    liveAt = content_when_(body.liveAt);
+    if (!liveAt) return { ok: false, error: 'เลือกวันและเวลาเรียนสดให้ถูกต้อง' };
   }
   return content_edit_(body, user, c => {
     const now = Date.now();
