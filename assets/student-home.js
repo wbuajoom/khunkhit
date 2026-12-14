@@ -3,10 +3,7 @@
   var $ = khit.$, el = khit.el, link = khit.link;
   var LAST = 'khit_last';
   var ICONS = {
-    home: ['หน้าแรก', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
-    join: ['ลงทะเบียน', 'M12 5v14M5 12h14'],
-    works: ['งานของฉัน', 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h6'],
-    scores: ['ผลการเรียน', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
+    home: ['หน้าแรก', 'house'], join: ['ลงทะเบียน', 'user-plus'], works: ['งานของฉัน', 'clipboard-list'], scores: ['ผลการเรียน', 'chart-column']
   };
 
   khit.lastCourse = function (id) {
@@ -21,9 +18,7 @@
     var keys = Object.keys(ICONS).filter(function (k) { return courseId || k === 'home' || k === 'join'; });
     box.replaceChildren.apply(box, keys.map(function (k) {
       var a = link('', '', k === 'home' ? '#' : k === 'join' ? '#join' : '#' + k + '/' + courseId);
-      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[k][1]); svg.append(p);
-      a.append(svg, document.createTextNode(ICONS[k][0]));
+      a.append(khit.icon(ICONS[k][1]), document.createTextNode(ICONS[k][0]));
       if (k === current) a.setAttribute('aria-current', 'page');
       return a;
     }));
@@ -59,7 +54,7 @@
   };
   khit.itemRow = function (courseId, it) {
     var row = link('row item', '', khit.itemHref(courseId, it)), who = el('span', 'who', khit.kindLabel(it) + ': ' + it.title);
-    row.append(who, khit.chip(khit.itemState(it)));
+    row.append(khit.kindIcon(it), who, khit.chip(khit.itemState(it)));
     return row;
   };
 

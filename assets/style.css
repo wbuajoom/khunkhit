@@ -355,3 +355,18 @@ fieldset.q legend+*{clear:both}
 .card.course{border-left:1px solid var(--line);align-items:stretch;min-height:120px}
 .card.course>h2:first-child{background:var(--c,var(--teal));min-height:76px;display:flex;align-items:center;font-size:17px}
 .card.course>.chip{align-self:flex-start}
+
+/* ไอคอนหน้าเมนูและหัวข้อ */
+svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1.has-ic,h2.has-ic{display:flex;align-items:center;gap:10px}
+h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
+.hero h1.has-ic svg.ic{color:inherit}
+.page h1.has-ic::before,.page h2.has-ic::before,.tpage h1.has-ic::before{display:none!important}
+.tabs a.has-ic{gap:7px}
+.tabs a svg.ic{width:18px;height:18px}
+.stat .mut.has-ic{display:flex;align-items:center;gap:8px}
+.chip.kind{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.chip.kind svg.ic{width:15px;height:15px}
+.bottomnav svg.ic{width:22px;height:22px}
+.row>svg.ic{color:var(--deep)}
+.tl-item>.who{min-width:0}

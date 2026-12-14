@@ -64,6 +64,7 @@
     Object.keys(khit.kinds).forEach(function (k) {
       var b = button('btn small', khit.kinds[k], function () { kind.value = k; sync(); });
       b.dataset.kind = k;
+      b.prepend(khit.kindIcon({ kind: k }));
       if (item && item.kind === 'work') b.disabled = true;
       pills.append(b);
     });
@@ -166,7 +167,9 @@
 
   function itemRow(u, it, n) {
     var row = el('div', 'row wrap item'), who = el('div', 'who');
-    who.append(el('span', 'chip', khit.kindLabel(it)), el('b', '', it.title));
+    var chip = el('span', 'chip kind', khit.kindLabel(it));
+    chip.prepend(khit.kindIcon(it));
+    who.append(chip, el('b', '', it.title));
     var meta = [khit.thaiWhen(it.liveAt), it.maxScore ? it.maxScore + ' คะแนน' : '', it.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(it.dueAt) : '',
       it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ');
     var acts = el('div', 'acts');
