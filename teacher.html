@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คุณคิด | ครู</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="loading" class="center"><div class="box" aria-busy="true" aria-label="กำลังโหลด"><div class="sk"></div><div class="sk"></div></div></div>
+<main id="login" class="center" hidden>
+  <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
+  <div class="card box">
+    <h1>ห้องทำงานของครู</h1>
+    <p class="mut">เข้าได้เฉพาะอีเมลที่ผู้ดูแลเชิญไว้แล้ว</p>
+    <div id="gbtn"></div>
+    <a class="btn line" href="index.html">กลับหน้าแรก</a>
+  </div>
+</main>
+<div id="app" hidden>
+  <header class="bar">
+    <img src="assets/logo-mark.png" alt=""><span class="name">คุณ<em>คิด</em></span>
+    <button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button>
+  </header>
+  <main class="page">
+    <h1 id="hello"></h1>
+    <section id="denied" class="card" hidden><h2>อีเมลนี้ยังไม่ได้รับเชิญเป็นครู</h2><p class="mut" id="deniedEmail"></p><p class="mut">ติดต่อผู้ดูแลระบบ หรือ<a href="student.html">เข้าห้องนักเรียน</a></p></section>
+    <section id="courses" class="card" hidden><h2>วิชาของฉัน</h2><p class="mut">การสร้างวิชาจะเปิดให้ใช้ในรอบพัฒนาถัดไป</p></section>
+    <section id="admin" class="card" hidden>
+      <h2>ครูที่ใช้คุณคิด</h2>
+      <form id="invite" class="formrow">
+        <label class="field">อีเมลโรงเรียนของครู<input name="email" type="email" required placeholder="name@bp-school.ac.th"></label>
+        <label class="field">ชื่อที่แสดง<input name="name" maxlength="120"></label>
+        <button class="btn" type="submit">เชิญครู</button>
+      </form>
+      <div id="teachers" style="margin-top:14px"></div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+var me;
+khit.start(function (user) {
+  me = user;
+  khit.$('hello').textContent = 'สวัสดี ' + user.name;
+  khit.$('denied').hidden = user.isTeacher;
+  khit.$('deniedEmail').textContent = user.email;
+  khit.$('courses').hidden = !user.isTeacher;
+  khit.$('admin').hidden = !user.isAdmin;
+  if (user.isAdmin) loadTeachers();
+});
+
+function loadTeachers() {
+  var box = khit.$('teachers');
+  if (!box.children.length) box.replaceChildren(khit.el('div', 'sk'));
+  khit.api('listTeachers').then(function (r) {
+    if (!r.ok) { box.replaceChildren(); return khit.toast(r.error, true); }
+    box.replaceChildren.apply(box, r.teachers.map(teacherRow));
+  });
+}
+
+function teacherRow(t) {
+  var row = khit.el('div', 'row');
+  var who = khit.el('div', 'who');
+  who.append(khit.el('b', '', t.name || t.email), khit.el('p', 'mut', t.email));
+  var label = !t.active ? 'ปิดสิทธิ์' : t.role === 'admin' ? 'ผู้ดูแล' : 'ครู';
+  row.append(who, khit.el('span', 'chip ' + (!t.active ? 'off' : t.role === 'admin' ? '' : 'ok'), label));
+  if (t.email !== me.email) {
+    var b = khit.el('button', 'btn line', t.active ? 'ปิดสิทธิ์' : 'เปิดสิทธิ์');
+    b.type = 'button';
+    b.onclick = function () {
+      b.disabled = true;
+      khit.api('setTeacherActive', { memberId: t.memberId, active: !t.active }).then(function (r) {
+        if (!r.ok) { b.disabled = false; return khit.toast(r.error, true); }
+        khit.toast('บันทึกแล้ว'); loadTeachers();
+      });
+    };
+    row.append(b);
+  }
+  return row;
+}
+
+khit.$('invite').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var f = ev.target, b = f.querySelector('button');
+  b.disabled = true;
+  khit.api('inviteTeacher', { email: f.email.value, name: f.name.value }).then(function (r) {
+    b.disabled = false;
+    if (!r.ok) return khit.toast(r.error, true);
+    f.reset(); khit.toast('เชิญแล้ว แจ้งครูให้เข้าที่หน้าครูได้เลย'); loadTeachers();
+  });
+});
+</script>
+</body>
+</html>

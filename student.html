@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คุณคิด | นักเรียน</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="loading" class="center"><div class="box" aria-busy="true" aria-label="กำลังโหลด"><div class="sk"></div><div class="sk"></div></div></div>
+<main id="login" class="center" hidden>
+  <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
+  <div class="card box">
+    <h1>ห้องเรียนของนักเรียน</h1>
+    <p class="mut">เข้าด้วยอีเมลโรงเรียนของคุณ</p>
+    <div id="gbtn"></div>
+    <a class="btn line" href="index.html">กลับหน้าแรก</a>
+  </div>
+</main>
+<div id="app" hidden>
+  <header class="bar">
+    <img src="assets/logo-mark.png" alt=""><span class="name">คุณ<em>คิด</em></span>
+    <button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button>
+  </header>
+  <main class="page">
+    <h1 id="hello"></h1>
+    <section class="card"><h2>วิชาของฉัน</h2><p class="mut">ยังไม่มีวิชา การเข้าร่วมด้วยรหัสห้องจะเปิดให้ใช้เร็ว ๆ นี้</p></section>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+khit.start(function (user) {
+  khit.$('hello').textContent = 'สวัสดี ' + user.name;
+});
+</script>
+</body>
+</html>

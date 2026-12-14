@@ -1,0 +1,71 @@
+// คุณคิด — ส่วนที่ใช้ร่วมกัน: เรียกหลังบ้าน, เข้าสู่ระบบ Google, ข้อความแจ้งเตือน
+(function () {
+  var KEY = 'khit_token';   // โดเมน github.io ใช้ร่วมกับคุณคาบ จึงต้องใช้ชื่อคีย์แยก
+  var cfg = window.KHIT;
+  var store = {
+    get: function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } },
+    set: function (v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function api(action, body) {
+    return fetch(cfg.API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(Object.assign({ action: action, token: store.get() }, body || {}))
+    }).then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' }; });
+  }
+
+  function toast(msg, isError) {
+    var t = $('toast');
+    t.textContent = msg; t.className = 'toast' + (isError ? ' err' : ''); t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 3500);
+  }
+
+  // สร้าง element โดยใส่ข้อความด้วย textContent เท่านั้น
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function show(id) {
+    ['loading', 'login', 'app'].forEach(function (k) { $(k).hidden = k !== id; });
+  }
+
+  function googleButton(onUser) {
+    if (!window.google || !google.accounts) { return setTimeout(function () { googleButton(onUser); }, 300); }
+    google.accounts.id.initialize({
+      client_id: cfg.CLIENT_ID, ux_mode: 'popup',
+      callback: function (resp) {
+        show('loading');
+        api('login', { idToken: resp.credential }).then(function (r) {
+          if (!r.ok) { show('login'); return toast(r.error, true); }
+          store.set(r.token); show('app'); onUser(r.user);
+        });
+      }
+    });
+    google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'th', width: 280 });
+  }
+
+  // เปิดหน้า: มี session ใช้ต่อ ไม่มีให้แสดงปุ่มล็อกอิน
+  function start(onUser) {
+    var login = function () { show('login'); googleButton(onUser); };
+    if (!cfg.API_URL) { show('login'); $('gbtn').textContent = 'ยังไม่ได้ตั้งค่าระบบ (assets/config.js)'; return; }
+    if (!store.get()) return login();
+    show('loading');
+    api('me').then(function (r) {
+      if (r.ok) { show('app'); return onUser(r.user); }
+      if (r.error === 'Unauthorized') store.set(null); else toast(r.error, true);
+      login();
+    });
+  }
+
+  function logout() {
+    api('logout').then(function () { store.set(null); location.href = 'index.html'; });
+  }
+
+  window.khit = { api: api, toast: toast, el: el, start: start, logout: logout, $: $ };
+})();
