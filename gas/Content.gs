@@ -240,8 +240,7 @@ function content_enrolled_(courseId, user) {
 function content_path_(c, email) {
   const done = {}, opened = {};
   db_rows_('Progress').filter(p => String(p.email) === email && p.courseId === c.courseId).forEach(p => {
-    if (content_true_(p.done)) done[p.itemId] = true;
-    opened[p.itemId] = true;
+    done[p.itemId] = opened[p.itemId] = true; // เปิดบทเรียนแล้ว = เรียนแล้ว ; ใบงานคิดจากการส่งด้านล่าง
   });
   const works = {}, subs = {};
   work_list_(c.courseId).forEach(w => { works[w.workId] = w; });
@@ -294,7 +293,7 @@ function content_myPath_(body, user) {
   return Object.assign({ ok: true, course: course_view_(c), mine: work_mine_(body, user) }, content_path_(c, user.email));
 }
 
-// done: true/false = ติ๊กเรียนแล้ว ; ไม่ส่ง = บันทึกว่าเปิดดู
+// นักเรียนเปิดบทเรียน: บันทึกครั้งแรกครั้งเดียว และนับว่าเรียนแล้ว ไม่มีการติ๊กหรือยกเลิกเอง
 // ตรวจสิทธิ์ก่อนเข้าคิว แล้วถือคิวเฉพาะช่วงเขียนความคืบหน้า
 function content_mark_(body, user) {
   const c = content_enrolled_(body.courseId, user);
@@ -303,17 +302,8 @@ function content_mark_(body, user) {
   if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
   return db_lock_(() => {
     const now = Date.now();
-    const row = db_rows_('Progress').find(p => String(p.email) === user.email && p.itemId === body.itemId);
-    if (row) {
-      if (typeof body.done === 'boolean') {
-        row.done = body.done; row.doneAt = body.done ? now : '';
-        db_update_('Progress', row._row, row);
-      }
-    } else {
-      db_insert_('Progress', {
-        email: user.email, courseId: c.courseId, itemId: body.itemId, done: body.done === true,
-        openedAt: now, doneAt: body.done === true ? now : ''
-      });
+    if (!db_rows_('Progress').some(p => String(p.email) === user.email && p.itemId === body.itemId)) {
+      db_insert_('Progress', { email: user.email, courseId: c.courseId, itemId: body.itemId, done: true, openedAt: now, doneAt: now });
     }
     return { ok: true };
   });

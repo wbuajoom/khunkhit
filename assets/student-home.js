@@ -54,7 +54,7 @@
       if ((!s || s === 'none') && it.dueAt) return [khit.dueText(it.dueAt), daysTo(it.dueAt) < 0 ? 'back' : 'wait'];
       return khit.subLabel(it.sub);
     }
-    return it.done ? ['เสร็จ', 'ok'] : it.opened ? ['เปิดแล้ว', ''] : ['ยังไม่เรียน', 'off'];
+    return it.done ? ['เรียนแล้ว', 'ok'] : ['ยังไม่เรียน', 'off'];
   };
   khit.itemRow = function (courseId, it) {
     var row = link('row item', '', khit.itemHref(courseId, it)), who = el('span', 'who', khit.kinds[it.kind].split('/')[0] + ': ' + it.title);

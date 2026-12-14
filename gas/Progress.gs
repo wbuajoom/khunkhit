@@ -32,7 +32,7 @@ function progress_get_(body, user) {
       let done = 0, touched = 0, req = 0, reqDone = 0, overdue = false;
       u.items.forEach(i => {
         const isWork = i.kind === 'work';
-        const ok = isWork ? sent(works[i.refId]) : !!p[i.itemId] && content_true_(p[i.itemId].done);
+        const ok = isWork ? sent(works[i.refId]) : !!p[i.itemId];
         if (ok) done++;
         if (ok || (isWork ? !!s[i.refId] : !!p[i.itemId])) touched++;
         if (content_true_(i.required)) { req++; if (ok) reqDone++; }

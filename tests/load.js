@@ -31,7 +31,7 @@ measure('login', () => login('k0@bp-school.ac.th'));
 measure('myCourses', () => K('myCourses'));
 measure('myPath', () => K('myPath'));
 measure('myWorks', () => K('myWorks'));
-measure('mark', () => K('mark', { itemId: item, done: true }));
+measure('mark', () => K('mark', { itemId: item }));
 measure('submit', () => K('submit', { workId: work, photos: [jpg] }));
 measure('gradeBook', () => T('gradeBook'));
 `;

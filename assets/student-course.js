@@ -58,22 +58,29 @@
       open.target = '_blank'; open.rel = 'noopener noreferrer';
       box.append(open);
     }
-    var tick = el('label', 'card tick'), input = el('input');
-    input.type = 'checkbox'; input.checked = !!it.done;
-    tick.append(input, document.createTextNode('เรียนจบแล้ว'));
-    input.onchange = function () {
-      input.disabled = true;
-      khit.api('mark', { courseId: id, itemId: itemId, done: input.checked }).then(function (r) {
-        input.disabled = false;
-        if (!r.ok) { input.checked = !input.checked; return khit.toast(r.error, true); }
-        khit.toast('บันทึกแล้ว'); delete cache[id]; khit.showCourse(id, itemId);
-      });
-    };
-    box.append(tick);
-    var next = all[at + 1];
-    if (next) box.append(link('btn', 'ไปต่อ: ' + next.item.title, khit.itemHref(id, next.item)));
+    // ไม่ต้องติ๊กเอง: เปิดหน้านี้แล้วนับว่าเรียน ; ปุ่มไปต่อเติมทีหลังโดยไม่วาดหน้าใหม่ วิดีโอจึงไม่เริ่มใหม่
+    var foot = el('div', 'stack');
+    function drawFoot(p, saved) {
+      var list = flat(p), next = list[list.findIndex(function (x) { return x.item.itemId === itemId; }) + 1];
+      var nodes = saved ? [khit.chip(['บันทึกว่าเรียนแล้ว', 'ok'])] : [];
+      if (next) nodes.push(link('btn', 'ไปต่อ: ' + next.item.title, khit.itemHref(id, next.item)));
+      foot.replaceChildren.apply(foot, nodes);
+    }
+    drawFoot(path, it.done);
+    box.append(foot);
     $('course').replaceChildren(box);
-    if (!it.opened) { it.opened = true; khit.api('mark', { courseId: id, itemId: itemId }); }
+    if (it.done) return;
+    var want = location.hash;
+    khit.api('mark', { courseId: id, itemId: itemId }).then(function (r) {
+      if (!r.ok) return khit.toast(r.error, true);
+      // โหลดใหม่ เพราะการเปิดครั้งนี้อาจปลดล็อกหน่วยถัดไป
+      delete cache[id];
+      khit.api('myPath', { courseId: id }).then(function (p) {
+        if (!p.ok) return;
+        cache[id] = p;
+        if (location.hash === want) drawFoot(p, true);
+      });
+    });
   }
 
   khit.showCourse = function (id, itemId) {
