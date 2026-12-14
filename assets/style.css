@@ -335,3 +335,15 @@ fieldset.q legend+*{clear:both}
 .tl-list .row.tl-item{flex-wrap:wrap}
 .tl-list .row.tl-item>.who{flex:1 1 160px}
 .tl-list .row.tl-item>.acts{margin-left:auto}
+
+/* ส่งแล้ว รอครูตรวจ */
+.tick.waiting{background:#F6C23E}
+.tick.waiting svg{stroke:#2E2100;stroke-width:2.2}
+.tl-unit.checking::before{background:#F6C23E}
+.tl-unit.checking>summary .who{border-left-color:#F6C23E}
+.card.pendingcheck{flex-direction:row;align-items:center;background:#FDECC0;color:#5C4100}
+
+/* ข้อมูลรายวิชา */
+.facts{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px;overflow-wrap:anywhere}
+.facts dt{color:var(--mut)}
+.facts dd{margin:0;font-weight:600}

@@ -43,7 +43,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -480,5 +480,38 @@ check(card.percent === 0 && !card.complete, 'ยังไม่ครบ');
 K('mark', { itemId: K('myPath').units[0].items[0].itemId });
 card = post('myCourses', { token: kid.token }).enrollments[0].progress;
 check(card.percent === 100 && card.complete && K('myPath').complete, 'เรียนครบ');
+}
+{
+const t1 = login('owner@gmail.com', { hd: undefined }), t2 = login('t2@bp-school.ac.th');
+const cid = post('createCourse', { token: t1.token, title: 'ข้อมูลวิชา', description: 'คำอธิบายเดิม' }).courseId;
+const I = (a, b = {}) => post(a, { token: t1.token, courseId: cid, ...b });
+check(I('courseInfo').info.about === 'คำอธิบายเดิม', 'คำอธิบายเดิมขึ้นในข้อมูลรายวิชา');
+const full = { title: 'งานอาชีพ', code: 'ง22101', learningArea: 'การงานอาชีพ', credits: '0.5', hours: '20', about: 'บรรทัด 1\nบรรทัด 2', outcomes: 'ก\nข' };
+check(I('saveCourseInfo', { info: full }).course.code === 'ง22101', 'บันทึกข้อมูลรายวิชา');
+const got = I('courseInfo').info;
+check(got.credits === 0.5 && got.hours === 20 && got.about === full.about && got.learningArea === 'การงานอาชีพ', 'อ่านกลับได้ครบ');
+check(!I('saveCourseInfo', { info: { ...full, credits: 'abc' } }).ok && !I('saveCourseInfo', { info: { ...full, title: '' } }).ok, 'ตรวจค่าที่ผิด');
+I('saveCourseInfo', { info: { ...full, about: '' } });
+check(I('courseInfo').info.about === '', 'ล้างคำอธิบายแล้วไม่กลับมา');
+check(!post('courseInfo', { token: t2.token, courseId: cid }).ok && !post('saveCourseInfo', { token: t2.token, courseId: cid, info: full }).ok, 'ครูคนอื่นอ่านหรือแก้ไม่ได้');
+const kid = login('i1@bp-school.ac.th');
+check(!post('saveCourseInfo', { token: kid.token, courseId: cid, info: full }).ok, 'นักเรียนแก้ไม่ได้');
+const code = I('courseRoom').course.joinCode;
+post('join', { token: kid.token, code, studentId: '81001', name: 'ก ข', classRoom: 'ม.2/1', number: '1' });
+I('decide', { enrollId: I('courseRoom').students[0].enrollId, decision: 'approved' });
+const K = (a, b = {}) => post(a, { token: kid.token, courseId: cid, ...b });
+check(K('myPath').info.credits === 0.5, 'นักเรียนในวิชาอ่านได้');
+const unit = I('saveUnit', { title: 'u', published: true }).unitId;
+const work = I('saveWork', { title: 'w', detail: 'd', maxScore: 10, mode: 'submit', published: true, blocks: [{ type: 'essay', text: 'ตอบ' }] });
+check(work.ok, 'สร้างใบงาน');
+I('saveItem', { unitId: unit, kind: 'work', refId: work.workId, required: true });
+const w = K('myPath').units[0].items[0];
+const answers = {}; answers[K('myWorks', { workId: w.refId }).works[0].blocks[0].id] = 'คำตอบ';
+check(K('submit', { workId: w.refId, answers }).ok, 'ส่งงาน');
+let p = post('myCourses', { token: kid.token }).enrollments[0].progress;
+check(p.complete && p.waiting, 'ส่งแล้วรอตรวจ');
+I('grade', { workId: w.refId, rows: [{ enrollId: I('workDetail', { workId: w.refId }).students[0].enrollId, score: 8 }] });
+p = post('myCourses', { token: kid.token }).enrollments[0].progress;
+check(p.complete && !p.waiting, 'ตรวจแล้วไม่ค้าง');
 }
 console.log('ทั้งหมด ' + n + ' ข้อ');

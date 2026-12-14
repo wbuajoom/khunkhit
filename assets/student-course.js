@@ -15,27 +15,30 @@
     var now = khit.currentUnit(path);
     var nodes = [khit.hero(path.course.color, path.course.title, path.course.teacherName + ' · เรียนแล้ว ' + path.percent + '%')];
     (path.news || []).forEach(function (a) { nodes.push(khit.newsCard(a, 'ประกาศในวิชา')); });
+    nodes.push(link('btn line', 'ข้อมูลรายวิชา', '#info/' + id));
+    var waiting = path.units.some(function (u) { return u.items.some(khit.isWaiting); });
     if (path.complete) {
-      var all = el('section', 'card done');
-      all.append(khit.tick('big'), el('b', '', 'เรียนครบแล้ว'));
+      var all = el('section', 'card ' + (waiting ? 'pendingcheck' : 'done'));
+      all.append(waiting ? khit.hourglass('big') : khit.tick('big'), el('b', '', waiting ? 'ส่งครบแล้ว รอครูตรวจ' : 'เรียนครบแล้ว'));
       nodes.push(all);
     }
     var line = el('div', 'timeline');
     path.units.forEach(function (u, n) {
-      var box = el('details', 'tl-unit' + (u.complete ? ' passed' : '') + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
+      var waits = u.complete && u.items.some(khit.isWaiting);
+      var box = el('details', 'tl-unit' + (waits ? ' checking' : u.complete ? ' passed' : '') + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
       var current = !!now && now.unit === u;
       box.open = current;
       var meta = u.locked ? 'เปิดเมื่อเรียนหน่วยก่อนหน้าครบ' : !u.count ? 'ยังไม่มีรายการ'
-        : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
+        : waits ? 'ส่งครบแล้ว รอครูตรวจ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
       if (u.due && !u.complete) meta += ' · ส่งภายใน ' + khit.thaiDate(u.due) + (u.late ? ' (เกินกำหนดแล้ว)' : '');
       who.append(el('b', '', u.title), el('p', 'mut', meta));
-      top.append(u.complete ? khit.tick() : el('span', 'num ' + (current ? 'now' : ''), String(n + 1)), who);
+      top.append(waits ? khit.hourglass() : u.complete ? khit.tick() : el('span', 'num ' + (current ? 'now' : ''), String(n + 1)), who);
       box.append(top);
       var list = el('div', 'list');
       u.items.forEach(function (it) {
         var row = khit.itemRow(id, it);
         row.classList.add('tl-item');
-        row.prepend(it.done ? khit.tick('mini') : el('span', 'dot'));
+        row.prepend(khit.isWaiting(it) ? khit.hourglass('mini') : it.done ? khit.tick('mini') : el('span', 'dot'));
         list.append(row);
       });
       box.append(list);

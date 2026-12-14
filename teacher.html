@@ -48,7 +48,7 @@
         <label class="field">รหัสวิชา<input name="code" maxlength="20" placeholder="เช่น ง22101"></label>
         <label class="field">ภาคเรียน/ปีการศึกษา<input name="term" maxlength="20" placeholder="2/2569"></label>
         <label class="field">ห้องที่เรียน<input name="rooms" maxlength="80" placeholder="ม.2/1, ม.2/2"></label>
-        <label class="field wide">คำอธิบายให้นักเรียน<textarea name="description" rows="3" maxlength="500"></textarea></label>
+        <label class="field wide">คำอธิบายรายวิชา<textarea name="description" rows="3" maxlength="500"></textarea></label>
         <fieldset class="field wide"><legend>สีประจำวิชา</legend><div class="swatches">
           <label><input type="radio" name="color" value="#0F766E" checked aria-label="เขียวน้ำทะเล"><span style="background:#0F766E"></span></label>
           <label><input type="radio" name="color" value="#0369A1" aria-label="ฟ้า"><span style="background:#0369A1"></span></label>
@@ -62,6 +62,7 @@
     </div>
     <div id="room" hidden></div>
     <div id="news" class="stack" hidden></div>
+    <div id="info" class="stack" hidden></div>
     <div id="content" hidden></div>
     <section id="admin" class="card" hidden>
       <h1>จัดการผู้ใช้งาน</h1>
@@ -83,6 +84,7 @@
 <script src="assets/news.js"></script>
 <script src="assets/teacher-news.js"></script>
 <script src="assets/teacher-blocks.js"></script>
+<script src="assets/teacher-info.js"></script>
 <script src="assets/teacher-content.js"></script>
 <script src="assets/teacher-work.js"></script>
 <script src="assets/teacher-progress.js"></script>

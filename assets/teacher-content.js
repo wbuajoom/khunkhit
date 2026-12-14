@@ -215,7 +215,7 @@
     var head = el('div', 'head'), btns = el('div', 'btns');
     btns.append(khit.link('btn line', 'คลังใบงาน/แบบทดสอบ', '#works/' + courseId),
       button('btn', 'เพิ่มหน่วย', function () { adding = true; render(); $('content').querySelector('.newunit input').focus(); }));
-    head.append(el('h1', '', 'เนื้อหา'), btns);
+    head.append(el('h1', '', 'โครงสร้างรายวิชา'), btns);
     var seq = check('ต้องเรียนตามลำดับหน่วย', data.course.sequential);
     seq.input.onchange = function () { send('setSequential', { sequential: seq.input.checked }, seq.input, 'บันทึกแล้ว'); };
     var nodes = [head, seq.box].concat(data.units.map(unitCard));

@@ -20,12 +20,19 @@
     return box;
   };
 
-  // วงกลมเขียวพร้อมเครื่องหมายถูก (เรียนครบ)
-  khit.tick = function (cls) {
-    var box = el('span', 'tick' + (cls ? ' ' + cls : ''));
-    box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'เรียนครบแล้ว');
+  function mark(cls, label, path) {
+    var box = el('span', cls);
+    box.setAttribute('role', 'img'); box.setAttribute('aria-label', label);
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', 'M5 13l4 4 10-10'); svg.append(p); box.append(svg);
+    svg.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', path); svg.append(p); box.append(svg);
     return box;
+  }
+  // วงกลมเขียวพร้อมเครื่องหมายถูก (เรียนครบ)
+  khit.tick = function (cls) { return mark('tick' + (cls ? ' ' + cls : ''), 'เรียนครบแล้ว', 'M5 13l4 4 10-10'); };
+  // วงกลมเหลืองพร้อมนาฬิกาทราย (ส่งแล้ว รอครูตรวจ)
+  khit.hourglass = function (cls) {
+    return mark('tick waiting' + (cls ? ' ' + cls : ''), 'รอครูตรวจ',
+      'M6 3h12M6 21h12M7 3v3c0 3 5 4 5 6s-5 3-5 6v3M17 3v3c0 3-5 4-5 6s5 3 5 6v3');
   };
+  khit.isWaiting = function (it) { return !!it.sub && it.sub.status === 'submitted'; };
 })();

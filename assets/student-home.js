@@ -131,14 +131,15 @@
     var today = khit.today();
     path.units.forEach(function (u, i) {
       var box = link('card unit', '', '#course/' + id), who = el('div', 'who');
-      var state = u.complete ? ['จบแล้ว', 'ok'] : u.late ? ['เกินกำหนด', 'back'] : u.locked ? ['ยังไม่เปิด', 'off']
+      var waits = u.complete && u.items.some(khit.isWaiting);
+      var state = waits ? ['รอตรวจ', 'wait'] : u.complete ? ['จบแล้ว', 'ok'] : u.late ? ['เกินกำหนด', 'back'] : u.locked ? ['ยังไม่เปิด', 'off']
         : u.start && u.start > today ? ['ยังไม่ถึงช่วง', 'off'] : ['กำลังเรียน', ''];
       var bits = [];
       if (u.fromWeek) bits.push('สัปดาห์ ' + u.fromWeek + (u.toWeek > u.fromWeek ? '-' + u.toWeek : ''));
       if (u.hours) bits.push(u.hours + ' ชั่วโมง');
       if (u.due && !u.complete) bits.push('ส่งภายใน ' + khit.thaiDate(u.due));
       who.append(el('b', '', u.title), el('p', 'mut', bits.join(' · ')));
-      box.append(u.complete ? khit.tick() : el('span', 'num ' + (state[1] === '' ? 'now' : ''), String(i + 1)), who, khit.chip(state));
+      box.append(waits ? khit.hourglass() : u.complete ? khit.tick() : el('span', 'num ' + (state[1] === '' ? 'now' : ''), String(i + 1)), who, khit.chip(state));
       nodes.push(box);
     });
     if (!path.units.length) nodes.push(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
@@ -172,14 +173,52 @@
     return nodes;
   }
 
-  // #plan/<id> #works/<id> #scores/<id>
+  // ข้อมูลรายวิชา: แสดงเฉพาะช่องที่ครูกรอก
+  function renderInfo(path) {
+    var c = path.course, info = path.info;
+    var nodes = [khit.hero(c.color, 'ข้อมูลรายวิชา', c.title, '#course/' + c.courseId)];
+    if (!info) return nodes.concat(el('p', 'mut', 'หลังบ้านยังไม่ได้อัปเดต'));
+    function card(title) {
+      var box = el('section', 'card');
+      box.append(el('h2', '', title));
+      nodes.push(box);
+      return box;
+    }
+    var general = card('ข้อมูลทั่วไป'), list = el('dl', 'facts');
+    [['กลุ่มสาระการเรียนรู้', info.learningArea], ['รหัสวิชา', c.code], ['ชื่อวิชา', c.title], ['ประเภทรายวิชา', info.courseType],
+      ['ระดับชั้น', info.level], ['ภาคเรียน/ปีการศึกษา', c.term], ['หน่วยกิต', info.credits], ['ชั่วโมงทั้งรายวิชา', info.hours], ['ครูผู้สอน', c.teacherName]].forEach(function (x) {
+      if (x[1] !== '') list.append(el('dt', '', x[0]), el('dd', '', String(x[1])));
+    });
+    general.append(list);
+    if (info.about) card('คำอธิบายรายวิชา').append(el('p', 'note', info.about));
+    if (info.outcomes) {
+      var ul = el('ul', 'rules');
+      info.outcomes.split('\n').forEach(function (line) { if (line.trim()) ul.append(el('li', '', line.trim())); });
+      card('ตัวชี้วัดหรือผลการเรียนรู้').append(ul);
+    }
+    if (info.assessment || info.weights.length) {
+      var score = card('คะแนนและการวัดผล');
+      info.weights.forEach(function (w) {
+        var row = el('div', 'row');
+        row.append(el('span', 'who', w.name), el('b', '', w.weight + '%'));
+        score.append(row);
+      });
+      if (info.assessment) score.append(el('p', 'note', info.assessment));
+    }
+    [['สมรรถนะและคุณลักษณะอันพึงประสงค์', info.competencies], ['สื่อและอุปกรณ์ที่ต้องเตรียม', info.materials], ['ติดต่อครู', info.contact]].forEach(function (x) {
+      if (x[1]) card(x[0]).append(el('p', 'note', x[1]));
+    });
+    return nodes;
+  }
+
+  // #plan/<id> #works/<id> #scores/<id> #info/<id>
   khit.showSection = function (name, id) {
     var want = location.hash;
     $('course').replaceChildren(el('div', 'sk'));
     khit.api('myPath', { courseId: id }).then(function (r) {
       if (location.hash !== want) return;
       if (!r.ok) return $('course').replaceChildren(link('btn line', 'กลับไปหน้าแรก', '#'), el('p', 'mut', r.error));
-      var nodes = name === 'plan' ? renderPlan(r, id) : name === 'scores' ? renderScores(r, id) : khit.workList(id, r.mine);
+      var nodes = name === 'info' ? renderInfo(r) : name === 'plan' ? renderPlan(r, id) : name === 'scores' ? renderScores(r, id) : khit.workList(id, r.mine);
       $('course').replaceChildren.apply($('course'), nodes);
     });
   };

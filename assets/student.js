@@ -32,9 +32,9 @@
       c.onclick = function () { khit.lastCourse(e.course.courseId); };
       var p = e.progress;
       if (p) {
-        top.append(p.complete ? khit.tick() : el('span', 'pct', p.percent + '%'));
+        top.append(p.complete ? (p.waiting ? khit.hourglass() : khit.tick()) : el('span', 'pct', p.percent + '%'));
         c.append(khit.bar(p.percent, e.course.color));
-        if (p.complete) c.append(khit.chip(['เรียนครบแล้ว', 'ok']));
+        if (p.complete) c.append(khit.chip(p.waiting ? ['ส่งครบแล้ว รอครูตรวจ', 'wait'] : ['เรียนครบแล้ว', 'ok']));
         else if (p.late) c.append(khit.chip(['ช้ากว่าแผน', 'back']));
       }
       c.append(el('p', 'mut next', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')));
@@ -122,8 +122,8 @@
     });
   });
 
-  // #course/<id> #lesson/<id>/<itemId> #work/<id>/<workId> #plan|works|scores/<id>
-  var SECTIONS = { course: 'home', lesson: 'home', work: 'works', plan: 'plan', works: 'works', scores: 'scores' };
+  // #course/<id> #lesson/<id>/<itemId> #work/<id>/<workId> #plan|works|scores|info/<id>
+  var SECTIONS = { course: 'home', lesson: 'home', work: 'works', plan: 'plan', works: 'works', scores: 'scores', info: 'home' };
   function route() {
     var part = location.hash.slice(1).split('/');
     var inCourse = !!SECTIONS[part[0]] && !!part[1];

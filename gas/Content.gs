@@ -290,7 +290,7 @@ function content_path_(c, email) {
 function content_myPath_(body, user) {
   const c = content_enrolled_(body.courseId, user);
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
-  return Object.assign({ ok: true, course: course_view_(c), news: news_course_(c.courseId), mine: work_mine_(body, user) }, content_path_(c, user.email));
+  return Object.assign({ ok: true, course: course_view_(c), news: news_course_(c.courseId), info: info_view_(c), mine: work_mine_(body, user) }, content_path_(c, user.email));
 }
 
 // นักเรียนเปิดบทเรียน: บันทึกครั้งแรกครั้งเดียว และนับว่าเรียนแล้ว ไม่มีการติ๊กหรือยกเลิกเอง

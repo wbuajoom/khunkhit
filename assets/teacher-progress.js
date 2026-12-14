@@ -18,8 +18,8 @@
 
   function stats(r, courseId) {
     var box = el('div', 'stats');
-    [[r.students.length, 'นักเรียนในวิชา', '#room/', ''], [r.students.filter(behind).length, 'ช้ากว่าแผน', '', 'red'],
-      [r.waiting || 0, 'งานรอตรวจ', '#works/', 'amber'], [r.pending || 0, 'รออนุมัติ', '#room/', 'green']].forEach(function (x) {
+    [[r.students.length, 'นักเรียนในวิชา', '#room/', 'green'], [r.students.filter(behind).length, 'ช้ากว่าแผน', '', 'red'],
+      [r.waiting || 0, 'งานรอตรวจ', '#works/', 'amber'], [r.pending || 0, 'รออนุมัติ', '#room/', '']].forEach(function (x) {
       var card = el(x[2] ? 'a' : 'div', 'card stat ' + x[3]);
       if (x[2]) card.href = x[2] + courseId;
       card.append(el('b', '', String(x[0])), el('p', 'mut', x[1]));

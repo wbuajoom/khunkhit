@@ -145,7 +145,9 @@ function course_mine_(user) {
 // ความก้าวหน้าของนักเรียนในวิชาหนึ่ง สำหรับการ์ดหน้าแรก
 function course_progress_(c, email) {
   const p = content_path_(c, email);
-  return { percent: p.percent, complete: p.complete, late: p.units.some(u => u.late) };
+  // waiting: มีใบงานที่ส่งแล้วแต่ครูยังไม่ตรวจ
+  const waiting = p.units.some(u => u.items.some(i => !!i.sub && i.sub.status === 'submitted'));
+  return { percent: p.percent, complete: p.complete, waiting: waiting, late: p.units.some(u => u.late) };
 }
 
 function course_join_(body, user) {

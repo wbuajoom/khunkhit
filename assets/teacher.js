@@ -3,7 +3,7 @@
   var $ = khit.$, el = khit.el, me, courses = {}, current = '';
 
   // ---------- หัวเรื่อง ----------
-  var TABS = [['progress', 'ภาพรวม'], ['news', 'ประกาศ'], ['room', 'จัดการห้องเรียน'], ['content', 'เนื้อหา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'คะแนน']];
+  var TABS = [['progress', 'ภาพรวม'], ['news', 'ประกาศ'], ['room', 'จัดการห้องเรียน'], ['info', 'ข้อมูลรายวิชา'], ['content', 'โครงสร้างรายวิชา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'คะแนน']];
   function drawTabs(current, courseId) {
     var box = $('tabs');
     box.hidden = !courseId;
@@ -31,12 +31,13 @@
   function route() {
     if (!me || !me.isTeacher) return;
     var hash = location.hash.slice(1), part = hash.split('/');
-    var sub = ['room', 'content', 'works', 'work', 'grades', 'progress', 'news'].indexOf(part[0]) >= 0 && !!part[1];
+    var sub = ['room', 'info', 'content', 'works', 'work', 'grades', 'progress', 'news'].indexOf(part[0]) >= 0 && !!part[1];
     current = sub ? part[1] : '';
     header();
     drawTabs(sub ? (part[0] === 'work' ? 'works' : part[0]) : '', current);
     $('room').hidden = !(sub && part[0] === 'room');
-    $('content').hidden = !(sub && part[0] !== 'room' && part[0] !== 'news');
+    $('content').hidden = !(sub && part[0] !== 'room' && part[0] !== 'news' && part[0] !== 'info');
+    $('info').hidden = !(sub && part[0] === 'info');
     $('news').hidden = !(part[0] === 'news');
     $('courses').hidden = !!hash;
     $('newCourse').hidden = hash !== 'new';
@@ -47,6 +48,7 @@
     if (hash === 'news') khit.showNews('');
     if (sub) {
       if (part[0] === 'room') khit.showRoom(part[1], part[2] || '');
+      else if (part[0] === 'info') khit.showInfo(part[1]);
       else if (part[0] === 'content') khit.showContent(part[1]);
       else if (part[0] === 'progress') khit.showProgress(part[1]);
       else if (part[0] === 'news') khit.showNews(part[1]);

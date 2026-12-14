@@ -73,6 +73,8 @@ function route_(action, body) {
     newsDecide: () => news_decide_(body, user),
     newsDelete: () => news_delete_(body, user),
     createCourse: () => course_create_(body, user),
+    courseInfo: () => info_get_(body, user),
+    saveCourseInfo: () => info_save_(body, user),
     courseRoom: () => course_room_(body, user),
     setRoom: () => course_setRoom_(body, user),
     decide: () => course_decide_(body, user)
