@@ -350,3 +350,8 @@ fieldset.q legend+*{clear:both}
 
 /* การ์ดรอตรวจใช้สีเดียวกับสถิติงานรอตรวจ */
 .card.queue>h2:first-child{background:#F6C23E;color:#2E2100}
+
+/* การ์ดวิชาหน้าแรกครู: แถบหัวเดียวตามสีประจำวิชา */
+.card.course{border-left:1px solid var(--line);align-items:stretch;min-height:120px}
+.card.course>h2:first-child{background:var(--c,var(--teal));min-height:76px;display:flex;align-items:center;font-size:17px}
+.card.course>.chip{align-self:flex-start}
