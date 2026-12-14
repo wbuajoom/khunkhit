@@ -31,6 +31,20 @@
     return n;
   }
 
+  // ข้อความสถานะใต้ปุ่มล็อกอิน (ค้างไว้ ไม่หายเองแบบ toast)
+  function status(msg, isError) {
+    var n = $('status');
+    if (!n) { n = el('p', 'mut'); n.id = 'status'; n.setAttribute('role', 'status'); $('gbtn').after(n); }
+    n.textContent = msg; n.style.color = isError ? '#B91C1C' : '';
+  }
+
+  // ตรวจว่าเรียกหลังบ้านได้จริง ก่อนผู้ใช้กดปุ่ม
+  function checkBackend() {
+    fetch(cfg.API_URL).then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error(); if (!$('status')) status('เชื่อมต่อระบบแล้ว'); })
+      .catch(function () { status('เชื่อมต่อหลังบ้านไม่ได้ (ตรวจว่า Deploy ตั้ง Who has access เป็น Anyone)', true); });
+  }
+
   function show(id) {
     ['loading', 'login', 'app'].forEach(function (k) { $(k).hidden = k !== id; });
   }
@@ -42,7 +56,7 @@
       callback: function (resp) {
         show('loading');
         api('login', { idToken: resp.credential }).then(function (r) {
-          if (!r.ok) { show('login'); return toast(r.error, true); }
+          if (!r.ok) { show('login'); return status('เข้าสู่ระบบไม่สำเร็จ: ' + r.error, true); }
           store.set(r.token); show('app'); onUser(r.user);
         });
       }
@@ -52,7 +66,7 @@
 
   // เปิดหน้า: มี session ใช้ต่อ ไม่มีให้แสดงปุ่มล็อกอิน
   function start(onUser) {
-    var login = function () { show('login'); googleButton(onUser); };
+    var login = function () { show('login'); googleButton(onUser); checkBackend(); };
     if (!cfg.API_URL) { show('login'); $('gbtn').textContent = 'ยังไม่ได้ตั้งค่าระบบ (assets/config.js)'; return; }
     if (!store.get()) return login();
     show('loading');
