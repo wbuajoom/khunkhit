@@ -46,12 +46,11 @@
   // การ์ด "วันนี้" ของวิชาที่เปิดล่าสุด
   function today(list) {
     var box = $('today');
-    $('joinbox').open = !list.length || !!inviteCode && !!form.elements.code.value;
-    if (!list.length) { box.replaceChildren(); return khit.nav('', ''); }
+    if (!list.length) { box.replaceChildren(); return khit.nav(location.hash === '#join' ? 'join' : 'home', ''); }
     var last = khit.lastCourse(), found = list.filter(function (e) { return e.course.courseId === last; })[0] || list[0];
     var id = found.course.courseId;
     khit.lastCourse(id);
-    khit.nav('home', id);
+    khit.nav(location.hash === '#join' ? 'join' : 'home', id);
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     khit.api('myPath', { courseId: id }).then(function (r) {
       if (location.hash.slice(1)) return;
@@ -66,7 +65,7 @@
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     khit.api('myCourses').then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
-      if (!r.enrollments.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา ขอรหัสห้องจากครูแล้วกรอกด้านล่าง')); today([]); return; }
+      if (!r.enrollments.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา ขอรหัสห้องจากครูแล้วลงทะเบียน'), khit.link('btn', 'ลงทะเบียนเรียน', '#join')); today([]); return; }
       box.replaceChildren.apply(box, r.enrollments.map(card));
       today(r.enrollments.filter(function (e) { return e.status === 'approved'; }));
       var last = r.enrollments[r.enrollments.length - 1];
@@ -89,7 +88,7 @@
       if (!r.ok) return khit.toast(r.error, true);
       khit.toast(r.status === 'approved' ? 'เข้าห้องเรียบร้อย' : 'ส่งคำขอแล้ว รอครูอนุมัติ');
       form.elements.code.value = '';
-      load();
+      location.hash = '';
     });
   });
 
@@ -98,11 +97,14 @@
   function route() {
     var part = location.hash.slice(1).split('/');
     var inCourse = !!SECTIONS[part[0]] && !!part[1];
-    $('home').hidden = inCourse;
+    var joining = part[0] === 'join';
+    $('joinpage').hidden = !joining;
+    $('home').hidden = inCourse || joining;
     document.body.classList.toggle('sub', inCourse);
     $('course').hidden = !inCourse;
     if (inCourse) { khit.lastCourse(part[1]); khit.nav(SECTIONS[part[0]], part[1]); }
-    if (!inCourse) { $('course').replaceChildren(); load(); }
+    if (joining) { $('course').replaceChildren(); khit.nav('join', khit.lastCourse()); load(); }
+    else if (!inCourse) { $('course').replaceChildren(); khit.nav('home', khit.lastCourse()); load(); }
     else if (part[0] === 'work') khit.showStudentWork(part[1], part[2]);
     else if (part[0] === 'course' || part[0] === 'lesson') khit.showCourse(part[1], part[0] === 'lesson' ? part[2] : '');
     else khit.showSection(part[0], part[1]);
@@ -124,6 +126,7 @@
     $('hello').textContent = 'สวัสดี ' + user.name;
     khit.account(user);
     if (!form.elements.name.value) form.elements.name.value = user.name;
+    if (inviteCode && !location.hash) history.replaceState(null, '', '#join');
     route();
   });
 })();

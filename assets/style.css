@@ -223,6 +223,8 @@ input.score{width:84px;min-height:40px;border:1px solid var(--edge);border-radiu
 @media (max-width:699px){
   .thead .top{padding:12px 16px 8px}
   .thead .brand span{display:none}
+  .thead .me{margin-left:auto}
+  .thead .ctitle{order:5;flex-basis:100%}
   .tabs{padding:0 8px}
   .tpage{padding:14px 14px 32px}
   .thead .invitebtn{display:none}

@@ -22,6 +22,7 @@
   };
   function header() {
     var c = courses[current];
+    $('backLink').hidden = !location.hash;
     $('hello').textContent = current ? (c ? c.title : '') : 'สวัสดี ' + me.name;
     $('subtitle').textContent = current ? (c ? [c.term ? 'ภาคเรียนที่ ' + c.term : '', c.rooms].filter(Boolean).join(' · ') : '') : 'ห้องทำงานของครู';
     $('inviteLink').hidden = !current;
@@ -40,7 +41,9 @@
     $('content').hidden = !(sub && part[0] !== 'room');
     $('courses').hidden = !!hash;
     $('newCourse').hidden = hash !== 'new';
-    $('admin').hidden = !(!hash && me.isAdmin);
+    $('admin').hidden = !(hash === 'teachers' && me.isAdmin);
+    document.querySelector('.me').open = false;
+    if (hash === 'teachers' && me.isAdmin) loadTeachers();
     if (!hash) loadCourses();
     if (sub) {
       if (part[0] === 'room') khit.showRoom(part[1], part[2] || '');
@@ -128,7 +131,7 @@
     header();
     $('denied').hidden = user.isTeacher;
     $('deniedEmail').textContent = user.email;
+    $('adminLink').hidden = !user.isAdmin;
     route();
-    if (user.isAdmin) loadTeachers();
   });
 })();

@@ -4,6 +4,7 @@
   var LAST = 'khit_last';
   var ICONS = {
     home: ['หน้าแรก', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
+    join: ['ลงทะเบียน', 'M12 5v14M5 12h14'],
     works: ['งานของฉัน', 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h6'],
     scores: ['ผลการเรียน', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
   };
@@ -12,14 +13,14 @@
     try { if (id) localStorage.setItem(LAST, id); return localStorage.getItem(LAST) || ''; } catch (e) { return id || ''; }
   };
 
-  // เมนูชี้ไปวิชาที่เปิดล่าสุด ; ยังไม่มีวิชาไม่ต้องแสดง
+  // งานและผลการเรียนชี้ไปวิชาที่เปิดล่าสุด ; ยังไม่มีวิชาแสดงแค่หน้าแรกกับลงทะเบียน
   khit.nav = function (current, courseId) {
     var box = $('nav');
-    box.hidden = !courseId;
-    document.body.classList.toggle('navgap', !!courseId);
-    if (!courseId) return box.replaceChildren();
-    box.replaceChildren.apply(box, Object.keys(ICONS).map(function (k) {
-      var a = link('', '', k === 'home' ? '#' : '#' + k + '/' + courseId);
+    box.hidden = false;
+    document.body.classList.add('navgap');
+    var keys = Object.keys(ICONS).filter(function (k) { return courseId || k === 'home' || k === 'join'; });
+    box.replaceChildren.apply(box, keys.map(function (k) {
+      var a = link('', '', k === 'home' ? '#' : k === 'join' ? '#join' : '#' + k + '/' + courseId);
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[k][1]); svg.append(p);
       a.append(svg, document.createTextNode(ICONS[k][0]));
