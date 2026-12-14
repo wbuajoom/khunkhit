@@ -43,7 +43,7 @@
   }
 
   function followUp(r, courseId) {
-    var box = el('section', 'card');
+    var box = el('section', 'card follow');
     box.append(el('h2', '', 'ต้องตามก่อน'));
     var list = r.students.filter(function (s) { return behind(s) || s.overdue.length || s.daysAway < 0 || s.daysAway >= AWAY_DAYS; });
     if (!list.length) { box.append(el('p', 'mut', 'ไม่มีใครช้ากว่าแผน ค้างงานเลยกำหนด หรือหายไปเกิน ' + AWAY_DAYS + ' วัน')); return box; }

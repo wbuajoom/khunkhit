@@ -370,3 +370,6 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .bottomnav svg.ic{width:22px;height:22px}
 .row>svg.ic{color:var(--deep)}
 .tl-item>.who{min-width:0}
+
+/* การ์ดต้องตามก่อนใช้สีเดียวกับสถิติช้ากว่าแผน */
+.card.follow>h2:first-child{background:#BE185D;color:#fff}
