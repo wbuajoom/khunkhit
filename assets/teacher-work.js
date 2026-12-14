@@ -122,7 +122,10 @@
   }
 
   var newKind = 'submit';
+  // target = {unitId} เมื่อกดมาจากหน้าเนื้อหา: สร้างเสร็จแล้วใส่ในหน่วยนั้นให้เลย
+  var target = null;
   function drawWorks(r) {
+    var into = target;
     var list = el('section', 'card list');
     list.append(el('h2', '', 'งานที่มอบหมาย'));
     if (!r.works.length) list.append(el('p', 'mut', 'ยังไม่มีงาน สร้างงานแรกด้านล่าง'));
@@ -137,7 +140,10 @@
       list.append(row);
     });
     var pills = el('div', 'pills'), holder = el('div', 'stack');
-    var done = function () { load('works', {}, drawWorks); };
+    var done = function (res) {
+      if (!into) return load('works', {}, drawWorks);
+      send('saveItem', { unitId: into.unitId, kind: 'work', refId: res.workId, required: true }, null, 'ใส่ในหน่วยแล้ว', function () { location.hash = 'content/' + courseId; });
+    };
     function pick(kind) {
       newKind = kind;
       Array.prototype.forEach.call(pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); });
@@ -147,7 +153,12 @@
       var b = button('btn small', k[1], function () { pick(k[0]); }); b.dataset.kind = k[0]; pills.append(b);
     });
     pick(newKind);
-    show([title('งาน'), list, pills, holder]);
+    var head = title('คลังใบงานและแบบทดสอบ');
+    if (!into) return show([head, list, pills, holder]);
+    // มาจากหน้าเนื้อหา: แสดงฟอร์มสร้างก่อน
+    var note = el('div', 'warn', 'สร้างเสร็จแล้วจะใส่ใน' + (khit.pendingUnit || 'หน่วยที่เลือก') + ' ให้อัตโนมัติ ');
+    note.append(link('', 'ยกเลิก', '#content/' + courseId));
+    show([head, note, pills, holder]);
   }
 
   // ---------- งานหนึ่งชิ้น: ตรวจและให้คะแนน ----------
@@ -344,6 +355,8 @@
     if (courseId !== part[1]) finalMode = false;
     courseId = part[1];
     $('content').replaceChildren(el('div', 'sk'));
+    target = part[0] === 'works' && part[2] ? { unitId: part[2] } : null;
+    if (target) newKind = part[3] === 'quiz' ? 'quiz' : 'submit';
     if (part[0] === 'works') load('works', {}, drawWorks);
     else if (part[0] === 'work') drawWork(part[2], part[3]);
     else drawGrades();

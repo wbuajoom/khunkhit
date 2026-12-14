@@ -35,6 +35,7 @@ function route_(action, body) {
   }
   if (action === 'myCourses') return course_mine_(user);
   if (action === 'join') return course_join_(body, user);
+  if (action === 'myNews') return news_mine_(user);
 
   if (action === 'myPath') return content_myPath_(body, user);
   if (action === 'mark') return content_mark_(body, user);
@@ -67,6 +68,10 @@ function route_(action, body) {
     deleteContent: () => content_delete_(body, user),
     moveContent: () => content_move_(body, user),
     teacherCourses: () => course_teacherList_(user),
+    newsList: () => news_list_(body, user),
+    newsSave: () => news_save_(body, user),
+    newsDecide: () => news_decide_(body, user),
+    newsDelete: () => news_delete_(body, user),
     createCourse: () => course_create_(body, user),
     courseRoom: () => course_room_(body, user),
     setRoom: () => course_setRoom_(body, user),

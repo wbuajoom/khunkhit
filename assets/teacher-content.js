@@ -74,33 +74,29 @@
     var live = khit.whenPicker('วันและเวลาเรียนสด', item && item.liveAt, 19, 0);
     var urlField = field('', url, true), noteField = field('', note, true);
     var req = check('ต้องเรียนจึงจะจบหน่วย', item ? item.required : true);
-    // ส่วนของใบงาน/ภาระงาน
-    var pick = select([['', 'สร้างงานใหม่']].concat((data.freeWorks || []).map(function (w) { return [w.workId, w.title]; })), '');
-    var wName = input('', 160), wDetail = el('textarea'); wDetail.rows = 4; wDetail.maxLength = 3000;
-    var wMax = input('10', 7); wMax.inputMode = 'decimal';
-    var wMode = select([['submit', 'นักเรียนส่งในระบบ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], 'submit');
-    var cats = data.categories || [];
-    var wCat = select([['', 'ไม่ระบุ']].concat(cats.map(function (c) { return [c.id, c.name]; })), cats.length ? cats[0].id : '');
-    var wHasDue = check('มีกำหนดส่ง', false);
-    var wDue = khit.whenPicker('กำหนดส่ง', '', 23, 59);
+    // ส่วนของใบงาน/แบบทดสอบ: เลือกจากคลัง หรือไปสร้างใหม่
+    var free = data.freeWorks || [];
+    var pick = select([['', free.length ? 'เลือกใบงาน/แบบทดสอบ' : 'คลังไม่มีงานที่ยังไม่ได้ใช้']].concat(free.map(function (w) {
+      return [w.workId, (w.mode === 'quiz' ? 'แบบทดสอบ: ' : 'ใบงาน: ') + w.title];
+    })), '');
     var linked = item && item.kind === 'work';
-    var pickField = field('เลือกงาน', pick, true), newWork = el('div', 'formrow wide');
-    var catField = field('หมวดคะแนน', wCat);
-    catField.hidden = !cats.length;
-    newWork.append(field('ชื่องาน', wName, true), field('คำสั่งงาน', wDetail, true), field('คะแนนเต็ม', wMax),
-      field('วิธีรับงาน', wMode), catField, wHasDue.box, wDue.box);
-    var openWork = el('a', 'btn line', 'แก้ไขรายละเอียดงาน / ตรวจงาน');
+    var pickField = field('เลือกจากคลัง', pick, true), create = el('div', 'acts wide');
+    [['submit', 'สร้างใบงานใหม่'], ['quiz', 'สร้างแบบทดสอบใหม่']].forEach(function (k) {
+      create.append(button('btn tonal', k[1], function () {
+        khit.pendingUnit = 'หน่วย ' + (data.units.indexOf(unit) + 1) + ': ' + unit.title;
+        editing = null;
+        location.hash = 'works/' + courseId + '/' + unit.unitId + '/' + k[0];
+      }));
+    });
+    var openWork = el('a', 'btn line', 'แก้ไขรายละเอียด / ตรวจ');
     if (linked) openWork.href = '#work/' + courseId + '/' + item.refId;
-    pick.onchange = wHasDue.input.onchange = function () { sync(); };
     var titleField = field('ชื่อรายการ', title);
     function sync() {
       var k = kind.value, isWork = k === 'work';
       Array.prototype.forEach.call(pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === k)); });
       title.required = !isWork;
       titleField.hidden = isWork;
-      pickField.hidden = !isWork || linked;
-      newWork.hidden = !isWork || linked || !!pick.value;
-      wDue.box.hidden = !wHasDue.input.checked;
+      pickField.hidden = create.hidden = !isWork || linked;
       openWork.hidden = !(isWork && linked);
       urlField.firstChild.textContent = k === 'video' ? 'ลิงก์วิดีโอ' : k === 'live' ? 'ลิงก์ห้องเรียนสด (ใส่ภายหลังได้)' : 'ลิงก์';
       urlField.hidden = k === 'note' || isWork;
@@ -113,18 +109,14 @@
     if (item) foot.append(remover('item', item.itemId));
     foot.append(button('btn line', 'ยกเลิก', function () { editing = null; render(); }), save);
     f.append(el('h2', '', (item ? 'แก้ไขรายการในหน่วย ' : 'เพิ่มรายการในหน่วย ') + (data.units.indexOf(unit) + 1)),
-      pills, titleField, pickField, newWork, openWork, urlField, live.box, noteField, req.box, foot);
+      pills, titleField, pickField, create, openWork, urlField, live.box, noteField, req.box, foot);
     sync();
     f.onsubmit = function (ev) {
       ev.preventDefault();
       if (kind.value === 'work') {
+        if (!linked && !pick.value) return khit.toast('เลือกจากคลัง หรือกดสร้างใหม่', true);
         return send('saveItem', {
-          unitId: unit.unitId, itemId: item ? item.itemId : '', kind: 'work', refId: linked ? item.refId : pick.value,
-          work: linked || pick.value ? null : {
-            title: wName.value, detail: wDetail.value, maxScore: wMax.value.trim(), mode: wMode.value, categoryId: wCat.value,
-            dueAt: wHasDue.input.checked ? wDue.value() : ''
-          },
-          required: req.input.checked
+          unitId: unit.unitId, itemId: item ? item.itemId : '', kind: 'work', refId: linked ? item.refId : pick.value, required: req.input.checked
         }, save, 'บันทึกแล้ว', function () { editing = null; });
       }
       send('saveItem', {
@@ -219,7 +211,7 @@
 
   function render() {
     var head = el('div', 'head'), btns = el('div', 'btns');
-    btns.append(khit.link('btn line', 'สร้างใบงาน', '#works/' + courseId),
+    btns.append(khit.link('btn line', 'คลังใบงาน/แบบทดสอบ', '#works/' + courseId),
       button('btn', 'เพิ่มหน่วย', function () { adding = true; render(); $('content').querySelector('.newunit input').focus(); }));
     head.append(el('h1', '', 'เนื้อหา'), btns);
     var seq = check('ต้องเรียนตามลำดับหน่วย', data.course.sequential);

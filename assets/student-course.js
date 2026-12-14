@@ -14,6 +14,12 @@
   function renderCourse(path, id) {
     var now = khit.currentUnit(path);
     var nodes = [khit.hero(path.course.color, path.course.title, path.course.teacherName + ' · เรียนแล้ว ' + path.percent + '%')];
+    (path.news || []).forEach(function (a) { nodes.push(khit.newsCard(a, 'ประกาศในวิชา')); });
+    if (path.complete) {
+      var all = el('section', 'card done');
+      all.append(khit.tick('big'), el('b', '', 'เรียนครบแล้ว'));
+      nodes.push(all);
+    }
     path.units.forEach(function (u, n) {
       var box = el('details', 'card' + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
       var current = !!now && now.unit === u;
@@ -22,7 +28,7 @@
         : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
       if (u.due && !u.complete) meta += ' · ส่งภายใน ' + khit.thaiDate(u.due) + (u.late ? ' (เกินกำหนดแล้ว)' : '');
       who.append(el('b', '', u.title), el('p', 'mut', meta));
-      top.append(el('span', 'num ' + (u.complete ? 'done' : current ? 'now' : ''), String(n + 1)), who);
+      top.append(u.complete ? khit.tick() : el('span', 'num ' + (current ? 'now' : ''), String(n + 1)), who);
       box.append(top);
       var list = el('div', 'list');
       u.items.forEach(function (it) { list.append(khit.itemRow(id, it)); });

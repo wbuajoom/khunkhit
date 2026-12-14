@@ -27,14 +27,18 @@
       <a class="btn line small" id="backLink" href="#" hidden>← วิชาของฉัน</a>
       <div class="ctitle"><b id="hello"></b><p class="mut" id="subtitle"></p></div>
       <a class="btn line small invitebtn" id="inviteLink" href="#" hidden>ลิงก์เชิญ</a>
-      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการครู</a><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
+      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการผู้ใช้งาน</a><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
     </div>
     <nav id="tabs" class="tabs" aria-label="เมนูวิชา" hidden></nav>
   </header>
   <main class="tpage">
     <section id="denied" class="card" hidden><h2>อีเมลนี้ยังไม่ได้รับเชิญเป็นครู</h2><p class="mut" id="deniedEmail"></p><p class="mut">ติดต่อผู้ดูแลระบบ หรือ<a href="student.html">เข้าห้องนักเรียน</a></p></section>
     <div id="courses" class="stack" hidden>
-      <div class="head"><h1>วิชาของฉัน</h1><a class="btn" href="#new">สร้างวิชาใหม่</a></div>
+      <div class="head"><h1>วิชาของฉัน</h1><div class="btns">
+        <a class="btn line" href="#news">ประกาศหน้าแรก<span class="chip wait" id="newsCount" hidden></span></a>
+        <a class="btn line" id="usersButton" href="#teachers" hidden>จัดการผู้ใช้งาน</a>
+        <a class="btn" href="#new">สร้างวิชาใหม่</a>
+      </div></div>
       <div id="courseList" class="cgrid"></div>
     </div>
     <div id="newCourse" class="stack" hidden>
@@ -58,9 +62,11 @@
       </div>
     </div>
     <div id="room" hidden></div>
+    <div id="news" class="stack" hidden></div>
     <div id="content" hidden></div>
     <section id="admin" class="card" hidden>
-      <h1>จัดการครู</h1>
+      <h1>จัดการผู้ใช้งาน</h1>
+      <p class="mut">ให้สิทธิ์ครูคนอื่นใช้คุณคิด หรือปิดสิทธิ์</p>
       <form id="invite" class="formrow">
         <label class="field">อีเมลโรงเรียนของครู<input name="email" type="email" required placeholder="name@bp-school.ac.th"></label>
         <label class="field">ชื่อที่แสดง<input name="name" maxlength="120"></label>
@@ -75,6 +81,8 @@
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/answers.js"></script>
+<script src="assets/news.js"></script>
+<script src="assets/teacher-news.js"></script>
 <script src="assets/teacher-blocks.js"></script>
 <script src="assets/teacher-content.js"></script>
 <script src="assets/teacher-work.js"></script>

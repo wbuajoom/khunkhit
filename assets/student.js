@@ -29,6 +29,13 @@
     if (approved) {
       c.href = '#course/' + e.course.courseId;
       c.onclick = function () { khit.lastCourse(e.course.courseId); };
+      var p = e.progress;
+      if (p) {
+        top.append(p.complete ? khit.tick() : el('span', 'pct', p.percent + '%'));
+        c.append(khit.bar(p.percent, e.course.color));
+        if (p.complete) c.append(khit.chip(['เรียนครบแล้ว', 'ok']));
+        else if (p.late) c.append(khit.chip(['ช้ากว่าแผน', 'back']));
+      }
       c.append(el('p', 'mut next', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')));
       return c;
     }
@@ -60,7 +67,15 @@
     });
   }
 
+  function loadNews() {
+    khit.api('myNews').then(function (r) {
+      if (!r.ok) return $('news').replaceChildren();
+      $('news').replaceChildren.apply($('news'), r.news.map(function (a) { return khit.newsCard(a); }));
+    });
+  }
+
   function load() {
+    loadNews();
     var box = $('mine');
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     khit.api('myCourses').then(function (r) {

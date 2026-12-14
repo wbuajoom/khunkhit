@@ -119,11 +119,8 @@
   // เติมความก้าวหน้าลงการ์ดวิชาที่โหลดข้อมูลแล้ว
   khit.courseProgress = function (list, path, courseId) {
     var card = list.querySelector('[data-course="' + courseId + '"]');
-    if (!card || card.querySelector('.pct')) return;
     var next = khit.currentUnit(path);
-    card.querySelector('.line2').append(el('span', 'pct', path.percent + '%'));
-    card.querySelector('.line2').after(khit.bar(path.percent, path.course.color));
-    if (next) card.querySelector('.next').textContent = 'ถัดไป: ' + next.item.title;
+    if (card && next) card.querySelector('.next').textContent = 'ถัดไป: ' + next.item.title;
   };
 
   function renderPlan(path, id) {
@@ -141,7 +138,7 @@
       if (u.hours) bits.push(u.hours + ' ชั่วโมง');
       if (u.due && !u.complete) bits.push('ส่งภายใน ' + khit.thaiDate(u.due));
       who.append(el('b', '', u.title), el('p', 'mut', bits.join(' · ')));
-      box.append(el('span', 'num ' + (u.complete ? 'done' : state[1] === '' ? 'now' : ''), String(i + 1)), who, khit.chip(state));
+      box.append(u.complete ? khit.tick() : el('span', 'num ' + (state[1] === '' ? 'now' : ''), String(i + 1)), who, khit.chip(state));
       nodes.push(box);
     });
     if (!path.units.length) nodes.push(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));

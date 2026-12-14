@@ -43,7 +43,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -448,3 +448,37 @@ Q('deleteWork', { workId: sw });
 check(files[cur].trashed, 'ลบงาน ลบไฟล์แนบด้วย');
 }
 console.log('รวม ' + n + ' ข้อ');
+
+// ---------- ประกาศ และความก้าวหน้าบนการ์ดวิชา ----------
+{
+const nc = post('createCourse', { token: t1.token, title: 'ประกาศ' }).courseId;
+const N = (a, b = {}) => post(a, { token: t1.token, courseId: nc, ...b });
+const ncode = N('courseRoom').course.joinCode;
+const kid = login('n1@bp-school.ac.th'), other = login('n2@bp-school.ac.th');
+post('join', { ...form, code: ncode, token: kid.token, studentId: '80001', number: '1' });
+N('decide', { enrollId: N('courseRoom').students[0].enrollId, decision: 'approved' });
+const K = (a, b = {}) => post(a, { token: kid.token, courseId: nc, ...b });
+check(!K('newsSave', { title: 'x' }).ok && !post('newsSave', { token: t2.token, courseId: nc, title: 'x' }).ok, 'นักเรียนและครูคนอื่นประกาศในวิชาไม่ได้');
+check(N('newsSave', { title: 'เตรียมอุปกรณ์', body: 'พรุ่งนี้' }).status === 'published', 'ครูประกาศในวิชาได้ทันที');
+check(K('myPath').news[0].title === 'เตรียมอุปกรณ์' && !K('myNews').news.some(a => a.title === 'เตรียมอุปกรณ์'), 'ประกาศวิชาอยู่หน้าวิชา ไม่ใช่หน้าแรก');
+const req = post('newsSave', { token: t1.token, title: 'ขอประกาศ', target: nc });
+check(req.status === 'pending' && !K('myNews').news.some(a => a.title === 'ขอประกาศ'), 'ครูขอประกาศหน้าแรก ยังไม่แสดง');
+const list = post('newsList', { token: admin.token });
+const ann = list.news.find(a => a.title === 'ขอประกาศ');
+check(list.admin && ann.targetName === 'นักเรียนวิชา ประกาศ' && post('teacherCourses', { token: admin.token }).pendingNews === 1, 'ผู้ดูแลเห็นคำขอ');
+check(!post('newsDecide', { token: t1.token, annId: ann.annId, approve: true }).ok, 'ครูอนุมัติเองไม่ได้');
+check(!post('newsList', { token: t2.token }).news.some(a => a.title === 'ขอประกาศ'), 'ครูคนอื่นไม่เห็นคำขอ');
+check(post('newsDecide', { token: admin.token, annId: ann.annId, approve: true }).ok, 'อนุมัติ');
+check(K('myNews').news[0].title === 'ขอประกาศ' && !post('myNews', { token: other.token }).news.length, 'เห็นเฉพาะผู้รับ');
+check(post('newsSave', { token: admin.token, title: 'ถึงทุกคน', target: 'all' }).status === 'published' && post('myNews', { token: other.token }).news[0].title === 'ถึงทุกคน', 'ผู้ดูแลประกาศถึงทุกคน');
+check(!post('newsSave', { token: t2.token, title: 'x', target: nc }).ok, 'ครูเลือกวิชาคนอื่นเป็นผู้รับไม่ได้');
+check(!post('newsDelete', { token: t2.token, annId: ann.annId }).ok && post('newsDelete', { token: t1.token, annId: ann.annId }).ok, 'ลบได้เฉพาะผู้เขียนหรือผู้ดูแล');
+const u = N('saveUnit', { title: 'u', published: true }).unitId;
+N('saveItem', { unitId: u, kind: 'note', title: 'n', note: 'n', required: true });
+let card = post('myCourses', { token: kid.token }).enrollments[0].progress;
+check(card.percent === 0 && !card.complete, 'ยังไม่ครบ');
+K('mark', { itemId: K('myPath').units[0].items[0].itemId });
+card = post('myCourses', { token: kid.token }).enrollments[0].progress;
+check(card.percent === 100 && card.complete && K('myPath').complete, 'เรียนครบ');
+}
+console.log('ทั้งหมด ' + n + ' ข้อ');

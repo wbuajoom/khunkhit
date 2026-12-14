@@ -269,3 +269,12 @@ fieldset.q legend+*{clear:both}
 .away{position:fixed;inset:0;z-index:3;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .away b{font-size:22px}
 .examining .toast{z-index:45}
+
+/* ---------- ประกาศ และเครื่องหมายเรียนครบ ---------- */
+.news{border-left:4px solid var(--pri);text-align:left}
+.tick{width:30px;height:30px;flex:none;border-radius:50%;background:var(--teal);display:inline-flex;align-items:center;justify-content:center}
+.tick svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tick.big{width:48px;height:48px}
+.tick.big svg{width:30px;height:30px}
+.card.done{flex-direction:row;align-items:center;background:#D7F2EC;color:#0B5D56}
+.head .btns .chip{margin-left:2px}

@@ -52,6 +52,7 @@ function course_teacherList_(user) {
   const all = db_rows_('Enrollments');
   return {
     ok: true,
+    pendingNews: user.isAdmin ? db_rows_('Announcements').filter(a => a.scope === 'system' && a.status === 'pending').length : 0,
     courses: db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email).map(c => {
       const mine = all.filter(e => e.courseId === c.courseId);
       return Object.assign(course_view_(c), {
@@ -133,11 +134,18 @@ function course_mine_(user) {
       .map(e => {
         const c = courses.find(r => r.courseId === e.courseId);
         return c && {
+          progress: e.status === 'approved' ? course_progress_(c, user.email) : null,
           status: String(e.status), studentId: String(e.studentId), name: String(e.name),
           classRoom: String(e.classRoom), number: String(e.number), course: course_view_(c)
         };
       }).filter(Boolean)
   };
+}
+
+// ความก้าวหน้าของนักเรียนในวิชาหนึ่ง สำหรับการ์ดหน้าแรก
+function course_progress_(c, email) {
+  const p = content_path_(c, email);
+  return { percent: p.percent, complete: p.complete, late: p.units.some(u => u.late) };
 }
 
 function course_join_(body, user) {

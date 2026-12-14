@@ -67,7 +67,7 @@ function content_get_(body, user) {
     ok: true,
     course: Object.assign(course_view_(c), { sequential: content_true_(c.sequential) }),
     categories: grade_config_(c).categories,
-    freeWorks: works.filter(w => !used[w.workId]).map(w => ({ workId: w.workId, title: String(w.title) })),
+    freeWorks: works.filter(w => !used[w.workId]).map(w => ({ workId: w.workId, title: String(w.title), mode: String(w.mode) })),
     units: content_units_(c.courseId).map(u => ({
       unitId: u.unitId, title: String(u.title), published: content_true_(u.published),
       weeks: plan_int_(u.weeks, 52) || '', hours: Number(u.hours) || '',
@@ -282,7 +282,7 @@ function content_path_(c, email) {
     };
   });
   return {
-    units: units, percent: total ? Math.round(got * 100 / total) : 0,
+    units: units, percent: total ? Math.round(got * 100 / total) : 0, complete: total > 0 && got === total,
     plan: plan ? { startDate: plan.startDate, endDate: plan.endDate, week: plan.week, weeks: plan.weeks, hours: plan.hours } : null
   };
 }
@@ -290,7 +290,7 @@ function content_path_(c, email) {
 function content_myPath_(body, user) {
   const c = content_enrolled_(body.courseId, user);
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
-  return Object.assign({ ok: true, course: course_view_(c), mine: work_mine_(body, user) }, content_path_(c, user.email));
+  return Object.assign({ ok: true, course: course_view_(c), news: news_course_(c.courseId), mine: work_mine_(body, user) }, content_path_(c, user.email));
 }
 
 // นักเรียนเปิดบทเรียน: บันทึกครั้งแรกครั้งเดียว และนับว่าเรียนแล้ว ไม่มีการติ๊กหรือยกเลิกเอง
