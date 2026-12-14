@@ -67,7 +67,7 @@
   }
 
   function queueCard(r, courseId) {
-    var box = el('section', 'card list');
+    var box = el('section', 'card list queue');
     box.append(el('h2', '', 'รอตรวจ'));
     var list = r.queue || [];
     if (!list.length) box.append(el('p', 'mut', r.waiting ? 'ดูได้ที่แท็บงาน' : 'ไม่มีงานรอตรวจ'));

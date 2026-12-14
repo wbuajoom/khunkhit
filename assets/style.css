@@ -347,3 +347,6 @@ fieldset.q legend+*{clear:both}
 .facts{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px;overflow-wrap:anywhere}
 .facts dt{color:var(--mut)}
 .facts dd{margin:0;font-weight:600}
+
+/* การ์ดรอตรวจใช้สีเดียวกับสถิติงานรอตรวจ */
+.card.queue>h2:first-child{background:#F6C23E;color:#2E2100}
