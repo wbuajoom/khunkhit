@@ -52,6 +52,10 @@
     var noteField = el('label', 'field wide'); noteField.append(document.createTextNode('ข้อความถึงครู (ไม่บังคับ)'), note);
     var send = el('button', 'btn teal', 'ส่งงาน'); send.type = 'button'; send.disabled = true;
 
+    // ข้อความผิดพลาดค้างไว้ใต้ปุ่ม ไม่หายเองแบบ toast
+    var msg = el('p', 'warn wide'); msg.hidden = true; msg.setAttribute('role', 'alert');
+    function fail(text) { msg.textContent = text; msg.hidden = false; }
+
     function redraw() {
       send.disabled = !chosen.length;
       preview.replaceChildren.apply(preview, chosen.map(function (data, i) {
@@ -68,20 +72,20 @@
       if (chosen.length + files.length > MAX) khit.toast('แนบได้ไม่เกิน ' + MAX + ' ภาพ', true);
       files.slice(0, MAX - chosen.length).reduce(function (p, f) {
         return p.then(function () {
-          return shrink(f).then(function (d) { chosen.push(d); redraw(); }, function () { khit.toast('เปิดไฟล์ภาพนี้ไม่ได้ ลองใช้ภาพ JPG หรือ PNG', true); });
+          return shrink(f).then(function (d) { chosen.push(d); redraw(); }, function () { fail('เปิดไฟล์ภาพนี้ไม่ได้ (' + f.name + ') ลองใช้ภาพ JPG หรือ PNG'); });
         });
       }, Promise.resolve());
     };
     send.onclick = function () {
-      send.disabled = true; send.textContent = 'กำลังส่ง...';
+      send.disabled = true; send.textContent = 'กำลังส่ง...'; msg.hidden = true;
       khit.api('submit', { courseId: courseId, workId: w.workId, photos: chosen, note: note.value }).then(function (r) {
         send.textContent = 'ส่งงาน';
-        if (!r.ok) { send.disabled = false; return khit.toast(r.error, true); }
+        if (!r.ok) { send.disabled = false; return fail('ส่งงานไม่สำเร็จ: ' + r.error); }
         khit.toast('ส่งงานแล้ว'); khit.showStudentWork(courseId, w.workId);
       });
     };
     box.append(el('h2', 'wide', w.sub && w.sub.photoCount ? 'ส่งใหม่ (แทนภาพเดิม)' : 'ส่งงาน'),
-      el('p', 'mut wide', 'แนบภาพ 1 ถึง ' + MAX + ' ภาพ'), pickLabel, preview, noteField, send);
+      el('p', 'mut wide', 'แนบภาพ 1 ถึง ' + MAX + ' ภาพ'), pickLabel, preview, noteField, send, msg);
     return box;
   }
 
