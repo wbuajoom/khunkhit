@@ -143,11 +143,15 @@
     var box = el('section', 'card');
     var head = el('form', 'formrow');
     var title = input(u.title, 120); title.required = true;
-    var save = el('button', 'btn line', 'บันทึกชื่อ'); save.type = 'submit';
-    head.append(field('หน่วยที่ ' + (index + 1), title), save);
+    var weeks = input(String(u.weeks || ''), 2); weeks.inputMode = 'numeric';
+    var hours = input(String(u.hours || ''), 5); hours.inputMode = 'decimal';
+    var save = el('button', 'btn line', 'บันทึกหน่วย'); save.type = 'submit';
+    var wf = field('ใช้เวลา (สัปดาห์)', weeks), hf = field('ชั่วโมงเรียน', hours);
+    wf.classList.add('num'); hf.classList.add('num');
+    head.append(field('หน่วยที่ ' + (index + 1), title), wf, hf, save);
     head.onsubmit = function (ev) {
       ev.preventDefault();
-      send('saveUnit', { unitId: u.unitId, title: title.value, published: u.published }, save, 'บันทึกแล้ว');
+      send('saveUnit', { unitId: u.unitId, title: title.value, published: u.published, weeks: weeks.value.trim(), hours: hours.value.trim() }, save, 'บันทึกแล้ว');
     };
     var tools = el('div', 'tools');
     tools.append(el('span', 'chip ' + (u.published ? 'ok' : 'off'), u.published ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'),
@@ -182,13 +186,12 @@
   }
 
   function render() {
-    var back = el('a', 'btn line', 'กลับไปตั้งค่าห้อง');
-    back.href = '#room/' + courseId;
     var head = el('section', 'card course');
     head.style.borderLeftColor = data.course.color;
     var seq = check('ต้องเรียนตามลำดับหน่วย', data.course.sequential);
     seq.input.onchange = function () { send('setSequential', { sequential: seq.input.checked }, seq.input, 'บันทึกแล้ว'); };
-    head.append(el('h2', '', 'เนื้อหา · ' + data.course.title), seq.box);
+    head.append(el('h2', '', 'เนื้อหา · ' + data.course.title),
+      el('p', 'mut', 'จำนวนสัปดาห์ใช้คิดกำหนดส่งของนักเรียนที่มีแผนรายคน'), seq.box);
     var add = el('form', 'card formrow');
     var title = input('', 120, 'เช่น อาหารจานเดียว'); title.required = true;
     var btn = el('button', 'btn', 'เพิ่มหน่วย'); btn.type = 'submit';
@@ -198,7 +201,7 @@
       send('saveUnit', { title: title.value, published: false }, btn, 'เพิ่มหน่วยแล้ว (ฉบับร่าง)');
     };
     var box = $('content');
-    box.replaceChildren.apply(box, [back, head].concat(data.units.map(unitCard), [add]));
+    box.replaceChildren.apply(box, [head].concat(data.units.map(unitCard), [add]));
   }
 
   khit.showContent = function (id) {

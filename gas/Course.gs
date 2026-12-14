@@ -90,6 +90,7 @@ function course_room_(body, user) {
     students: list.map(e => ({
       enrollId: e.enrollId, email: String(e.email), studentId: String(e.studentId), name: String(e.name),
       classRoom: String(e.classRoom), number: String(e.number), status: String(e.status),
+      startDate: plan_date_(e.startDate), endDate: plan_date_(e.endDate),
       duplicate: list.some(o => o.enrollId !== e.enrollId && String(o.studentId) === String(e.studentId))
     }))
   };
@@ -160,6 +161,8 @@ function course_join_(body, user) {
     const seenBefore = old && old.status !== 'pending';
     const status = c.approval === 'auto' && !taken && !seenBefore ? 'approved' : 'pending';
     const now = Date.now();
+    // คนที่เคยถูกนำออกแล้วสมัครใหม่ ต้องให้ครูกำหนดแผนใหม่
+    if (old && old.status !== 'pending') { old.startDate = ''; old.endDate = ''; }
     const data = {
       courseId: c.courseId, email: user.email, studentId: studentId, name: name, classRoom: classRoom,
       number: number, status: status, updatedAt: now, decidedBy: status === 'approved' ? 'auto' : ''

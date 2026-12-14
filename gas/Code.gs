@@ -44,6 +44,7 @@ function route_(action, body) {
 
   const teach = {
     progress: () => progress_get_(body, user),
+    setPlan: () => plan_set_(body, user),
     works: () => work_teacherList_(body, user),
     saveWork: () => work_save_(body, user),
     deleteWork: () => work_delete_(body, user),

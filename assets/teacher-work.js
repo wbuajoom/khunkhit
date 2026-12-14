@@ -105,7 +105,7 @@
       if (!w.published) row.append(el('span', 'chip off', 'ฉบับร่าง'));
       list.append(row);
     });
-    show([link('btn line', 'กลับไปตั้งค่าห้อง', '#room/' + courseId), title(r.course, 'งาน'), list,
+    show([title(r.course, 'งาน'), list,
       workForm(r.categories, null, function () { load('works', {}, drawWorks); })]);
   }
 
@@ -247,7 +247,7 @@
     load('gradeBook', { final: finalMode }, function (r) {
       var open = !!$('content').querySelector('details[open]');
       var set = settings(r); set.open = open;
-      show([link('btn line', 'กลับไปตั้งค่าห้อง', '#room/' + courseId), title(r.course, 'สมุดคะแนน'), gradeTable(r), set]);
+      show([title(r.course, 'สมุดคะแนน'), gradeTable(r), set]);
     });
   }
 

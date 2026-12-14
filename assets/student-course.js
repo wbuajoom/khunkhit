@@ -26,6 +26,7 @@
     var units = path.units.map(function (u, n) {
       var box = el('section', 'card' + (u.locked ? ' locked' : ''));
       box.append(el('h2', '', 'หน่วย ' + (n + 1) + ': ' + u.title),
+        el('p', 'mut', u.due ? 'ส่งภายใน ' + khit.thaiDate(u.due) + (u.late ? ' (เกินกำหนดแล้ว)' : '') : ''),
         el('p', 'mut', u.locked ? 'เปิดเมื่อเรียนหน่วยก่อนหน้าครบ' : !u.count ? 'ยังไม่มีรายการ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ'));
       u.items.forEach(function (it) {
         var row = link('row item', '', itemHref(id, it)), who = el('div', 'who');

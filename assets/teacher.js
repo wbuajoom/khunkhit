@@ -17,6 +17,7 @@
     var part = hash.split('/');
     var sub = ['content', 'works', 'work', 'grades', 'progress'].indexOf(part[0]) >= 0 && !!part[1];
     $('content').hidden = !sub;
+    drawTabs(roomId ? 'room' : sub ? part[0] : '', roomId || (sub ? part[1] : ''));
     if (sub) { if (part[0] === 'content') khit.showContent(part[1]); else if (part[0] === 'progress') khit.showProgress(part[1]); else khit.showWork(part); }
     $('courses').hidden = !(!hash);
     $('newCourse').hidden = hash !== 'new';
@@ -24,6 +25,22 @@
     $('admin').hidden = !(!hash && me.isAdmin);
     if (!hash) loadCourses();
     if (roomId) { $('room').replaceChildren(el('div', 'sk')); loadRoom(roomId); }
+  }
+
+  var TABS = [['progress', 'ภาพรวม'], ['room', 'นักเรียน'], ['content', 'เนื้อหา'], ['works', 'งาน'], ['grades', 'คะแนน']];
+  function drawTabs(current, courseId) {
+    var box = $('tabs');
+    box.hidden = !courseId;
+    if (!courseId) return box.replaceChildren();
+    var back = el('a', 'back', 'วิชาของฉัน'), nav = el('nav', 'tabs');
+    back.href = '#';
+    TABS.forEach(function (t) {
+      var a = el('a', '', t[1]);
+      a.href = '#' + t[0] + '/' + courseId;
+      if (t[0] === current || (current === 'work' && t[0] === 'works')) a.setAttribute('aria-current', 'page');
+      nav.append(a);
+    });
+    box.replaceChildren(back, nav);
   }
 
   function loadCourses() {
@@ -34,7 +51,7 @@
       if (!r.courses.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา กด "สร้างวิชาใหม่" เพื่อเริ่ม')); return; }
       box.replaceChildren.apply(box, r.courses.map(function (c) {
         var a = el('a', 'course');
-        a.href = '#room/' + c.courseId;
+        a.href = '#progress/' + c.courseId;
         a.style.borderLeftColor = c.color;
         a.append(el('b', '', c.title), el('p', 'mut', [c.term, c.rooms, c.students + ' คน'].filter(Boolean).join(' · ')));
         if (c.pending) a.append(el('span', 'chip wait', 'รออนุมัติ ' + c.pending + ' คน'));
@@ -59,23 +76,13 @@
   function loadRoom(courseId) {
     khit.api('courseRoom', { courseId: courseId }).then(function (r) {
       if (location.hash !== '#room/' + courseId) return;
-      var back = el('a', 'btn line', 'กลับไปวิชาของฉัน');
-      back.href = '#';
-      if (!r.ok) return $('room').replaceChildren(el('p', 'mut', r.error), back);
+      if (!r.ok) return $('room').replaceChildren(el('p', 'mut', r.error));
       var head = el('section', 'card course');
       head.style.borderLeftColor = r.course.color;
       head.append(el('h2', '', r.course.title), el('p', 'mut', [r.course.code, r.course.term, r.course.rooms].filter(Boolean).join(' · ')));
       var pending = r.students.filter(function (s) { return s.status === 'pending'; });
       var inRoom = r.students.filter(function (s) { return s.status === 'approved'; });
-      var edit = el('a', 'btn', 'จัดเนื้อหา');
-      edit.href = '#content/' + courseId;
-      var bar = el('div', 'tools'), works = el('a', 'btn teal', 'งานและตรวจงาน'), grades = el('a', 'btn line', 'สมุดคะแนน');
-      works.href = '#works/' + courseId; grades.href = '#grades/' + courseId;
-      var prog = el('a', 'btn line', 'ความคืบหน้า');
-      prog.href = '#progress/' + courseId;
-      bar.append(edit, works, prog, grades);
-      head.append(bar);
-      $('room').replaceChildren(back, head,
+      $('room').replaceChildren(head,
         inviteCard(r.course),
         studentCard('รออนุมัติ ' + pending.length + ' คน', pending, courseId, 'ไม่มีคำขอค้าง'),
         studentCard('นักเรียนในห้อง ' + inRoom.length + ' คน', inRoom, courseId, 'ยังไม่มีนักเรียน ส่งรหัสห้องหรือลิงก์เชิญให้นักเรียน'));
@@ -126,6 +133,7 @@
       who.append(el('b', '', s.name), el('p', 'mut', s.studentId + ' · ' + s.classRoom + ' เลขที่ ' + s.number), el('p', 'mut', s.email));
       if (s.duplicate) who.append(el('span', 'chip wait', 'เลขประจำตัวซ้ำกับคนอื่น'));
       row.append(who);
+      var panel = s.status === 'approved' ? planPanel(s, courseId, who) : null;
       var decide = function (decision, done) {
         return function (b) { act('decide', { courseId: courseId, enrollId: s.enrollId, decision: decision }, b, done); };
       };
@@ -133,11 +141,39 @@
         row.append(button('btn teal', 'อนุมัติ', decide('approved', 'อนุมัติแล้ว')),
           khit.confirmButton('ปฏิเสธ', 'ยืนยันปฏิเสธ', decide('rejected', 'ปฏิเสธแล้ว')));
       } else {
-        row.append(khit.confirmButton('นำออก', 'ยืนยันนำออก', decide('removed', 'นำออกแล้ว')));
+        row.append(panel.toggle, khit.confirmButton('นำออก', 'ยืนยันนำออก', decide('removed', 'นำออกแล้ว')));
       }
       box.append(row);
+      if (panel) box.append(panel.form);
     });
     return box;
+  }
+
+  // ---------- แผนรายคน ----------
+  function planPanel(s, courseId, who) {
+    who.append(el('p', 'mut plan', s.startDate
+      ? 'แผน: เริ่ม ' + khit.thaiDate(s.startDate) + (s.endDate ? ' ถึง ' + khit.thaiDate(s.endDate) : '')
+      : 'ยังไม่กำหนดแผน'));
+    var form = el('form', 'formrow planform');
+    form.hidden = true;
+    var start = khit.datePicker('วันเริ่ม', s.startDate || khit.today());
+    var hasEnd = el('label', 'check'), tick = el('input');
+    tick.type = 'checkbox'; tick.checked = !!s.endDate;
+    hasEnd.append(tick, document.createTextNode('กำหนดวันสิ้นสุด (ไม่กำหนด = คิดจากจำนวนสัปดาห์ของหน่วย)'));
+    var end = khit.datePicker('วันสิ้นสุด', s.endDate || khit.today());
+    end.box.hidden = !tick.checked;
+    tick.onchange = function () { end.box.hidden = !tick.checked; };
+    var save = el('button', 'btn teal', 'บันทึกแผน'); save.type = 'submit';
+    form.append(start.box, hasEnd, end.box, save);
+    if (s.startDate) form.append(khit.confirmButton('ลบแผน', 'ยืนยันลบแผน', function (b) {
+      act('setPlan', { courseId: courseId, enrollId: s.enrollId, startDate: '' }, b, 'ลบแผนแล้ว');
+    }));
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      act('setPlan', { courseId: courseId, enrollId: s.enrollId, startDate: start.value(), endDate: tick.checked ? end.value() : '' }, save, 'บันทึกแผนแล้ว');
+    };
+    var toggle = button('btn line', s.startDate ? 'แก้แผน' : 'ตั้งแผน', function () { form.hidden = !form.hidden; });
+    return { form: form, toggle: toggle };
   }
 
   // ---------- ผู้ดูแล ----------

@@ -11,7 +11,7 @@
   // คำสั่งที่ส่งซ้ำได้โดยไม่สร้างข้อมูลซ้ำ ใช้ลองใหม่เมื่อไม่ได้คำตอบ
   var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
     'teacherCourses', 'courseRoom', 'setRoom', 'content', 'setSequential', 'works', 'workDetail', 'grade',
-    'gradeBook', 'progress', 'saveGradeConfig', 'setOverride', 'listTeachers'];
+    'gradeBook', 'progress', 'setPlan', 'saveGradeConfig', 'setOverride', 'listTeachers'];
   var TRIES = 3;
 
   function api(action, body, attempt) {
@@ -148,6 +148,21 @@ khit.whenPicker = function (label, value, hour, minute) {
   box.append(line);
   return { box: box, value: function () { return yr.value + '-' + pad(mo.value) + '-' + pad(d.value) + ' ' + pad(h.value) + ':' + pad(mi.value); } };
 };
+
+// '2026-11-01' -> '1 พ.ย. 2569'
+khit.thaiDate = function (s) {
+  var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || '');
+  return m ? +m[3] + ' ' + khit.months[m[2] - 1] + ' ' + (+m[1] + 543) : '';
+};
+// เลือกเฉพาะวันที่ คืน {box, value()} ; value เป็น 'YYYY-MM-DD'
+khit.datePicker = function (label, value) {
+  var p = khit.whenPicker(label, value ? value + ' 00:00' : '', 0, 0);
+  var s = p.box.querySelectorAll('select');
+  s[3].hidden = true; s[4].hidden = true;
+  return { box: p.box, value: function () { return p.value().slice(0, 10); } };
+};
+// วันนี้ตามเวลาไทย 'YYYY-MM-DD'
+khit.today = function () { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); };
 
 khit.subLabel = function (sub) {
   if (!sub || sub.status === 'none') return ['ยังไม่ส่ง', 'off'];

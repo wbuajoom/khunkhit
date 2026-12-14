@@ -160,12 +160,15 @@ function work_mine_(body, user) {
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
   const subs = db_rows_('Submissions').filter(s => s.courseId === c.courseId && String(s.email) === user.email);
   const hidden = content_hiddenWorks_(c, user.email);
+  const dues = plan_workDues_(c.courseId, user.email);
   const works = work_list_(c.courseId).filter(w => content_true_(w.published) && !hidden[w.workId]);
   let earned = 0, max = 0;
   const out = works.map(w => {
     const s = subs.find(x => x.workId === w.workId);
     if (work_hasScore_(s)) { earned += Number(s.score); max += Number(w.maxScore); }
-    return Object.assign(work_view_(w), { sub: work_sub_(s) });
+    const view = Object.assign(work_view_(w), { sub: work_sub_(s) });
+    if (dues[w.workId]) view.dueAt = dues[w.workId];
+    return view;
   });
   const res = { ok: true, works: out, earned: work_round_(earned), max: work_round_(max) };
   const cfg = grade_config_(c);
@@ -216,7 +219,7 @@ function work_submit_(body, user) {
     const old = find();
     if (work_hasScore_(old)) return done;
     const now = Date.now();
-    const due = String(w.dueAt);
+    const due = plan_workDues_(c.courseId, user.email)[w.workId] || String(w.dueAt);
     const data = {
       status: 'submitted', note: String(body.note || '').trim().slice(0, 500), photos: JSON.stringify(ids), score: '',
       submittedAt: now, updatedAt: now,

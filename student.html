@@ -30,9 +30,10 @@
     <h1 id="hello"></h1>
     <div id="course" class="stack" hidden></div>
     <div id="home" class="stack">
+    <div id="today" class="stack"></div>
     <section class="card"><h2>วิชาของฉัน</h2><div id="mine"></div></section>
-    <section class="card">
-      <h2>เข้าร่วมวิชาด้วยรหัสห้อง</h2>
+    <details class="card" id="joinbox" open>
+      <summary>เข้าร่วมวิชาด้วยรหัสห้อง</summary>
       <p class="mut" id="who"></p>
       <form id="join" class="formrow" style="margin-top:12px">
         <label class="field">รหัสห้องจากครู<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off"></label>
@@ -42,16 +43,18 @@
         <label class="field">เลขที่<input name="number" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3"></label>
         <button class="btn teal" type="submit">ส่งคำขอเข้าเรียน</button>
       </form>
-    </section>
+    </details>
     </div>
   </main>
 </div>
+<nav id="nav" class="bottomnav" aria-label="เมนูนักเรียน" hidden></nav>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/student-course.js"></script>
 <script src="assets/student-work.js"></script>
+<script src="assets/student-home.js"></script>
 <script src="assets/student.js"></script>
 </body>
 </html>

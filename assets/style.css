@@ -98,3 +98,31 @@ td select{min-height:44px;border:1px solid #CFCDE0;border-radius:10px;font-famil
 .warn{background:#FDF0C8;color:#6B4E00;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
 th:first-child,td:first-child{white-space:normal;min-width:120px;max-width:150px;overflow-wrap:anywhere}
 @media (min-width:700px){.narrow{display:none}}
+/* แท็บครู เมนูล่างนักเรียน และแผนรายคน */
+.page.wide{max-width:1040px}
+#tabs{display:flex;flex-direction:column;gap:6px}
+#tabs .back{align-self:flex-start;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{flex:1 0 auto;min-height:48px;display:flex;align-items:center;justify-content:center;padding:0 10px;text-decoration:none;color:var(--mut);font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:var(--pri);border-bottom-color:var(--pri)}
+.stats{display:flex;flex-wrap:wrap;gap:12px}
+.stat{flex:1 1 150px;text-decoration:none;color:var(--ink);padding:14px 16px}
+.stat b{font-size:28px}
+.planform{padding:12px 0;border-top:1px dashed #CFCDE0}
+.field.num{flex:1 1 110px}
+.field.num input{width:100%;min-width:0}
+.field input{font-family:inherit}
+.navgap{padding-bottom:76px}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.bottomnav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:600}
+.bottomnav a[aria-current]{color:var(--pri)}
+.bottomnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.resume{background:var(--pri);color:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.resume p{margin:0}
+.resume b{font-size:20px}
+.btn.gold,a.btn.gold{background:#F6C23E;color:#2E2100}
+.line2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.navgap .toast{bottom:92px}
+a.planbox{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink)}
+p.mut:empty{display:none}
+#joinbox form{margin-top:12px}
