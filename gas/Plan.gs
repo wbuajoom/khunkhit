@@ -6,6 +6,11 @@ function plan_ms_(d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.sl
 function plan_addDays_(d, n) { return new Date(plan_ms_(d) + n * DAY_MS).toISOString().slice(0, 10); }
 function plan_today_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // เวลาไทย
 function plan_min_(d, cap) { return cap && d > cap ? cap : d; }
+// ช่วงพักแผนของนักเรียน {start, end, days} หรือ null
+function plan_pauseOf_(enrollment) {
+  const start = enrollment ? plan_date_(enrollment.pauseStart) : '', end = enrollment ? plan_date_(enrollment.pauseEnd) : '';
+  return start && end && end >= start ? { start: start, end: end, days: (plan_ms_(end) - plan_ms_(start)) / DAY_MS + 1 } : null;
+}
 function plan_int_(v, max) {
   const n = Number(v);
   return v !== '' && v !== null && isFinite(n) && n > 0 && n <= max ? Math.round(n) : 0;
@@ -19,7 +24,10 @@ function plan_for_(enrollment, units) {
   // กำหนดส่งและวันสิ้นสุดไม่เกินวันจบภาคเรียนของวิชา
   const term = term_ofCourse_(enrollment.courseId);
   const cap = term && start <= term.end ? term.end : '';
+  // พักแผน: ทุกอย่างตั้งแต่วันเริ่มพักเลื่อนไปเท่าจำนวนวันที่พัก
+  const pause = plan_pauseOf_(enrollment), shift = d => pause && d >= pause.start ? plan_addDays_(d, pause.days) : d;
   let end = plan_date_(enrollment.endDate);
+  if (end) end = shift(end);
   if (cap && end > cap) end = cap;
   const map = {};
   let used = 0, hours = 0;
@@ -27,8 +35,8 @@ function plan_for_(enrollment, units) {
     hours += Number(u.hours) || 0;
     const weeks = plan_int_(u.weeks, 52);
     if (!weeks) return;
-    const from = plan_addDays_(start, used * 7);
-    let due = plan_addDays_(start, (used + weeks) * 7 - 1);
+    const from = shift(plan_addDays_(start, used * 7));
+    let due = shift(plan_addDays_(start, (used + weeks) * 7 - 1));
     if (end && due > end) due = end;
     if (cap && due > cap) due = cap;
     map[u.unitId] = { start: from, due: due, fromWeek: used + 1, toWeek: used + weeks };
@@ -37,7 +45,7 @@ function plan_for_(enrollment, units) {
   const total = end ? Math.max(1, Math.ceil((plan_ms_(end) - plan_ms_(start) + DAY_MS) / (7 * DAY_MS))) : used;
   const week = Math.floor((plan_ms_(plan_today_()) - plan_ms_(start)) / (7 * DAY_MS)) + 1;
   return {
-    startDate: start, endDate: end || (used ? plan_min_(plan_addDays_(start, used * 7 - 1), cap) : ''),
+    startDate: start, pause: pause, endDate: end || (used ? plan_min_(shift(plan_addDays_(start, used * 7 - 1)), cap) : ''),
     week: Math.max(0, total ? Math.min(week, total) : week), weeks: total, hours: hours, units: map
   };
 }
@@ -55,8 +63,30 @@ function plan_enrollment_(courseId, email) {
   return db_rows_('Enrollments').find(e => e.courseId === courseId && String(e.email) === email && e.status === 'approved');
 }
 
+// กำหนดส่งจริงของนักเรียนทุกงานที่มีกำหนด: จากแผนหรือกำหนดของงาน + พักแผน + วันที่ครูอนุมัติให้เลื่อน
+// exts: {workId: 'YYYY-MM-DD'} ของนักเรียนคนนี้ (ไม่ส่ง = หาเอง)
+function plan_finalDues_(courseId, enrollment, plan, items, exts) {
+  const base = plan_dues_(plan, items), pause = plan_pauseOf_(enrollment);
+  const mine = exts || (enrollment ? extend_map_(courseId)[String(enrollment.email)] : null) || {};
+  const out = {};
+  work_list_(courseId).forEach(w => {
+    let due = base[w.workId];
+    if (!due && w.dueAt) {
+      due = String(w.dueAt);
+      // กำหนดของงานโดยตรง (ไม่ได้อยู่ในช่วงของแผน) ก็เลื่อนตามการพัก
+      if (pause && due.slice(0, 10) >= pause.start) due = plan_addDays_(due.slice(0, 10), pause.days) + due.slice(10);
+    }
+    if (!due) return;
+    const ext = mine[w.workId];
+    if (ext && ext > due.slice(0, 10)) due = ext + ' 23:59';
+    out[w.workId] = due;
+  });
+  return out;
+}
+
 function plan_workDues_(courseId, email) {
-  return plan_dues_(plan_for_(plan_enrollment_(courseId, email), content_units_(courseId)), content_items_(courseId));
+  const e = plan_enrollment_(courseId, email);
+  return plan_finalDues_(courseId, e, plan_for_(e, content_units_(courseId)), content_items_(courseId));
 }
 
 // ครูกำหนดแผน: ส่งวันเริ่มว่าง = ลบแผน

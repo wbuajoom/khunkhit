@@ -19,7 +19,7 @@ function home_meets_(items, tag) {
 
 function home_teacher_(user) {
   const now = Date.now();
-  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [], meets: [] };
+  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [], meets: [], ext: [] };
   db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c)).forEach(c => {
     const p = progress_get_({ courseId: c.courseId }, user);
     if (!p.ok) return;
@@ -49,6 +49,7 @@ function home_teacher_(user) {
     });
   });
   // คนที่ค้างหนักสุดขึ้นก่อน
+  out.ext = extend_pending_(db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c)));
   const weight = f => f.overdue * 2 + f.behind * 2 + (f.daysAway >= HOME_DAY_AWAY ? 1 : 0);
   out.follow.sort((a, b) => weight(b) - weight(a));
   out.follow = out.follow.slice(0, HOME_LIMIT);

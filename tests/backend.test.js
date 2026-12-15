@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -680,6 +680,7 @@ const mkWork = (course, title, due) => {
   post('saveItem', { token: t.token, courseId: course, unitId: unit, kind: 'work', refId: w, required: true });
   return w;
 };
+const ans2 = w => { ctx.db_reset_(); const b = ctx.work_blocks_(ctx.work_list_(A).find(x => x.workId === w))[0].id; return { [b]: 'ok' }; };
 const soon = mkWork(A, 'ใกล้ส่ง', day(2) + ' 23:00'), far = mkWork(A, 'ไกล', day(30) + ' 23:00'), late = mkWork(B, 'เลยแล้ว', day(-2) + ' 23:00');
 let h = post('myHome', { token: kid.token });
 check(h.ok && h.todoTotal === 3, 'งานที่ต้องทำรวมทุกวิชา ' + h.todoTotal);
@@ -709,6 +710,50 @@ check(meet({ title: 'นัดพบสัปดาห์หน้า', liveAt: 
 h = post('myHome', { token: kid.token });
 check(h.meets.length === 1 && h.meets[0].title === 'นัดพบสัปดาห์หน้า' && h.meets[0].note === 'กลุ่มไลน์ ม.2', 'นักเรียนเห็นนัดหมายที่จะถึงเท่านั้น');
 check(post('teacherHome', { token: t.token }).meets.some(m => m.title === 'นัดพบสัปดาห์หน้า'), 'ครูเห็นนัดหมายที่จะถึง');
+// ---- ขอเลื่อนกำหนดส่งและพักแผน ----
+const dueOf = (u, course, w) => post('myWorks', { token: u.token, courseId: course }).works.find(x => x.workId === w).dueAt;
+check(dueOf(kid2, A, far) === day(30) + ' 23:00', 'กำหนดเดิมของงานไกล');
+const rq = (u, b) => post('requestExtension', { token: u.token, courseId: A, workId: far, ...b });
+check(!rq(kid2, { newDue: day(31), reason: '' }).ok, 'ต้องมีเหตุผล');
+check(!rq(kid2, { newDue: day(29), reason: 'ป่วย' }).ok, 'ขอเลื่อนไปก่อนกำหนดเดิมไม่ได้');
+check(!rq(kid, { newDue: day(31), reason: 'x'.repeat(201) }).ok, 'เหตุผลยาวเกิน');
+check(!post('requestExtension', { token: login('out1@bp-school.ac.th').token, courseId: A, workId: far, newDue: day(31), reason: 'ป่วย' }).ok, 'คนนอกห้องขอไม่ได้');
+const first = rq(kid2, { newDue: day(35), reason: 'ไปแข่งกีฬา' });
+check(first.ok && first.ext.status === 'pending', 'ขอเลื่อน');
+check(!rq(kid2, { newDue: day(36), reason: 'อีกครั้ง' }).ok, 'ขอซ้อนระหว่างรอไม่ได้');
+check(dueOf(kid2, A, far) === day(30) + ' 23:00', 'ยังไม่อนุมัติ กำหนดเดิม');
+check(post('myWorks', { token: kid2.token, courseId: A }).works.find(x => x.workId === far).ext.status === 'pending', 'นักเรียนเห็นสถานะคำขอ');
+let tb = post('teacherHome', { token: t.token });
+check(tb.ext.length === 1 && tb.ext[0].title === 'ไกล' && tb.ext[0].newDue === day(35) && tb.ext[0].oldDue === day(30) && tb.ext[0].reason === 'ไปแข่งกีฬา', 'ครูเห็นคำขอ');
+check(post('courseTeacherList' in {} ? '' : 'teacherCourses', { token: t.token }).courses.find(c => c.courseId === A).extPending === 1, 'การ์ดวิชามีจำนวนคำขอ');
+check(!post('decideExtension', { token: t2.token, courseId: A, extId: first.ext.extId, approve: true }).ok, 'ครูอื่นอนุมัติไม่ได้');
+check(!post('decideExtension', { token: kid2.token, courseId: A, extId: first.ext.extId, approve: true }).ok, 'นักเรียนอนุมัติเองไม่ได้');
+check(post('decideExtension', { token: t.token, courseId: A, extId: first.ext.extId, approve: false }).ok, 'ไม่อนุมัติ');
+check(dueOf(kid2, A, far) === day(30) + ' 23:00' && post('teacherHome', { token: t.token }).ext.length === 0, 'ไม่อนุมัติ กำหนดเดิม');
+check(!post('decideExtension', { token: t.token, courseId: A, extId: first.ext.extId, approve: true }).ok, 'ตอบซ้ำไม่ได้');
+const second = rq(kid2, { newDue: day(35), reason: 'ขอใหม่' });
+check(second.ok && post('decideExtension', { token: t.token, courseId: A, extId: second.ext.extId, approve: true }).ok, 'ขอใหม่และอนุมัติ');
+check(dueOf(kid2, A, far) === day(35) + ' 23:59' && dueOf(kid, A, far) === day(30) + ' 23:00', 'เลื่อนเฉพาะคนที่ได้รับอนุมัติ');
+check(dueOf(kid2, A, far) !== undefined && post('progress', { token: t.token, courseId: A }).ok, 'หน้าครูยังทำงาน');
+// ส่งหลังกำหนดเดิมแต่ไม่เลยกำหนดใหม่ ไม่นับว่าส่งช้า : จำลองกำหนดเดิมที่ผ่านไปแล้ว
+const lateWork = mkWork(A, 'ช้าได้', day(-1) + ' 10:00');
+check(post('submit', { token: kid.token, courseId: A, workId: lateWork, answers: ans2(lateWork) }).ok, 'ส่งงานเลยกำหนด');
+check(post('myWorks', { token: kid.token, courseId: A }).works.find(x => x.workId === lateWork).sub.isLate === true, 'ส่งช้าถูกบันทึก');
+const rq2 = post('requestExtension', { token: kid2.token, courseId: A, workId: lateWork, newDue: day(3), reason: 'ขอเลื่อน' });
+check(rq2.ok && post('decideExtension', { token: t.token, courseId: A, extId: rq2.ext.extId, approve: true }).ok, 'ขอเลื่อนงานที่เลยกำหนด');
+check(post('submit', { token: kid2.token, courseId: A, workId: lateWork, answers: ans2(lateWork) }).ok && post('myWorks', { token: kid2.token, courseId: A }).works.find(x => x.workId === lateWork).sub.isLate === false, 'ส่งในกำหนดใหม่ ไม่นับว่าช้า');
+// พักแผน
+const en2 = post('courseRoom', { token: t.token, courseId: A }).students.find(s => s.studentId === '92002').enrollId;
+check(!post('setPause', { token: t2.token, courseId: A, enrollId: en2, pauseStart: day(1), pauseEnd: day(10) }).ok, 'ครูอื่นพักแผนไม่ได้');
+check(!post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: day(10), pauseEnd: day(1) }).ok, 'วันสิ้นสุดก่อนวันเริ่ม');
+check(!post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: day(1) }).ok, 'ต้องมีวันสิ้นสุด');
+check(!post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: day(1), pauseEnd: day(400) }).ok, 'พักเกิน 180 วัน');
+const before = dueOf(kid2, A, soon);
+check(post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: day(1), pauseEnd: day(10) }).ok, 'พักแผน 10 วัน');
+check(dueOf(kid2, A, soon) === ctx.plan_addDays_(before.slice(0, 10), 10) + before.slice(10), 'กำหนดส่งหลังวันพักเลื่อน 10 วัน');
+check(dueOf(kid, A, soon) === before, 'คนอื่นไม่ถูกเลื่อน');
+check(dueOf(kid2, A, far) === day(40) + ' 23:00', 'พักแผนแล้วกำหนดเดิมเลื่อนเลยวันที่ขอ ใช้วันที่ไกลกว่า');
+check(post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: '' }).ok && dueOf(kid2, A, soon) === before, 'ยกเลิกพักแผน');
 post('closeCourse', { token: t.token, courseId: B, closed: true });
 check(post('myHome', { token: kid.token }).todoTotal === 1 && post('teacherHome', { token: t.token }).follow.length === 0, 'วิชาที่ปิดแล้วไม่นับ');
 }

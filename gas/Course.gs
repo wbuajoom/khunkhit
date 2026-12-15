@@ -67,7 +67,8 @@ function course_teacherList_(user) {
       const mine = all.filter(e => e.courseId === c.courseId);
       return Object.assign(course_view_(c), {
         students: mine.filter(e => e.status === 'approved').length,
-        pending: mine.filter(e => e.status === 'pending').length
+        pending: mine.filter(e => e.status === 'pending').length,
+        extPending: db_rows_('Extensions').filter(x => x.courseId === c.courseId && x.status === 'pending').length
       });
     })
   };
@@ -112,7 +113,7 @@ function course_room_(body, user) {
     students: list.map(e => ({
       enrollId: e.enrollId, email: String(e.email), studentId: String(e.studentId), name: String(e.name),
       classRoom: String(e.classRoom), number: String(e.number), status: String(e.status),
-      startDate: plan_date_(e.startDate), endDate: plan_date_(e.endDate),
+      startDate: plan_date_(e.startDate), endDate: plan_date_(e.endDate), pauseStart: plan_date_(e.pauseStart), pauseEnd: plan_date_(e.pauseEnd),
       late: !!term && !!term.regEnd && e.status === 'pending' && new Date(Number(e.updatedAt) + 7 * 3600000).toISOString().slice(0, 10) > term.regEnd,
       duplicate: list.some(o => o.enrollId !== e.enrollId && String(o.studentId) === String(e.studentId))
     }))

@@ -105,6 +105,23 @@
   }
 
   // ---------- แผนรายคน ----------
+  // พักแผน: กำหนดส่งหลังวันเริ่มพักเลื่อนตามจำนวนวันที่พัก ไม่เก็บเหตุผล
+  function pauseCard(s) {
+    var form = el('form', 'card');
+    form.append(el('h2', '', 'พักแผน'), el('p', 'mut', 'ใช้เมื่อนักเรียนป่วย แข่งขัน หรือไปต่างประเทศ ระบบเลื่อนกำหนดส่งตามจำนวนวันที่พัก ไม่ต้องบันทึกเหตุผล'));
+    var from = khit.datePicker('เริ่มพัก', s.pauseStart || khit.today()), to = khit.datePicker('สิ้นสุดการพัก', s.pauseEnd || khit.today());
+    var save = el('button', 'btn full', 'บันทึกการพัก'); save.type = 'submit';
+    form.append(from.box, to.box, save);
+    if (s.pauseStart) form.append(khit.confirmButton('ยกเลิกการพัก', 'ยืนยันยกเลิกการพัก', function (b) {
+      act('setPause', { enrollId: s.enrollId, pauseStart: '' }, b, 'ยกเลิกการพักแล้ว');
+    }));
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      act('setPause', { enrollId: s.enrollId, pauseStart: from.value(), pauseEnd: to.value() }, save, 'บันทึกการพักแล้ว');
+    };
+    return form;
+  }
+
   function planCard(s) {
     var form = el('form', 'card');
     form.append(el('h2', '', s.name + ' · ' + s.classRoom), el('p', 'mut', 'เลขประจำตัว ' + s.studentId));
@@ -159,7 +176,9 @@
     if (!s) return show([head, el('p', 'mut', 'ไม่พบนักเรียนคนนี้ในห้อง')]);
     var row = p.ok && p.students.filter(function (x) { return x.enrollId === enrollId; })[0];
     var grid = el('div', 'cols narrow-left');
-    grid.append(planCard(s), scheduleCard(p, row));
+    var left = el('div', 'stack');
+    left.append(planCard(s), pauseCard(s));
+    grid.append(left, scheduleCard(p, row));
     show([head, grid]);
   }
 

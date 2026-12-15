@@ -21,12 +21,13 @@ function progress_get_(body, user) {
   db_rows_('Submissions').filter(s => s.courseId === c.courseId).forEach(s => { (subs[s.email] = subs[s.email] || {})[s.workId] = s; });
   db_rows_('Sessions').forEach(s => { seen[s.email] = Math.max(seen[s.email] || 0, Number(s.lastUsedAt) || 0); });
 
+  const exts = extend_map_(c.courseId);
   const students = work_roster_(c.courseId).map(e => {
     const email = String(e.email), p = prog[email] || {}, s = subs[email] || {};
     const sent = w => !!s[w.workId] && (s[w.workId].status === 'submitted' || work_hasScore_(s[w.workId]));
     let total = 0, got = 0, expected = 0;
     const plan = plan_for_(e, allUnits);
-    const dues = plan_dues_(plan, items), dueOf = w => dues[w.workId] || String(w.dueAt);
+    const dues = plan_finalDues_(c.courseId, e, plan, items, exts[email] || {}), dueOf = w => dues[w.workId] || String(w.dueAt);
     const behind = [];
     const cells = units.map(u => {
       let done = 0, touched = 0, req = 0, reqDone = 0, overdue = false;

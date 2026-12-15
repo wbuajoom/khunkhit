@@ -129,6 +129,7 @@
         a.style.setProperty('--c', c.color);
         a.append(el('h2', '', c.title), el('p', 'mut', [c.term, c.rooms, c.students + ' คน'].filter(Boolean).join(' · ')));
         if (c.pending) a.append(el('span', 'chip wait', 'รออนุมัติ ' + c.pending + ' คน'));
+        if (c.extPending) a.append(el('span', 'chip wait', 'ขอเลื่อน ' + c.extPending + ' คำขอ'));
         if (c.closed) { a.classList.add('closed'); a.append(el('span', 'chip off', 'ปิดวิชาแล้ว')); }
         else if (c.termEnded) a.append(el('span', 'chip wait', 'จบภาคเรียนแล้ว ควรปิดวิชา'));
         return a;

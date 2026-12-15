@@ -37,6 +37,7 @@ function route_(action, body) {
   if (action === 'join') return course_join_(body, user);
   if (action === 'myNews') return news_mine_(user);
   if (action === 'myHome') return home_student_(user);
+  if (action === 'requestExtension') return extend_request_(body, user);
 
   if (action === 'myPath') return content_myPath_(body, user);
   if (action === 'mark') return content_mark_(body, user);
@@ -74,6 +75,8 @@ function route_(action, body) {
     newsDecide: () => news_decide_(body, user),
     newsDelete: () => news_delete_(body, user),
     teacherHome: () => home_teacher_(user),
+    decideExtension: () => extend_decide_(body, user),
+    setPause: () => plan_pause_(body, user),
     terms: () => term_list_(user),
     saveTerm: () => term_save_(body, user),
     addYear: () => term_addYear_(body, user),

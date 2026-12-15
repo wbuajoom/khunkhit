@@ -2,6 +2,11 @@
 (function () {
   var $ = khit.$, el = khit.el, link = khit.link;
 
+  // 'ส่งในอีก n วัน' นับตามวันไทย (teacher ไม่ได้โหลดไฟล์ของนักเรียน)
+  function dueText(dueAt) {
+    var n = Math.round((Date.parse(String(dueAt).slice(0, 10)) - Date.parse(khit.today())) / 86400000);
+    return n < 0 ? 'เลยกำหนด' : n === 0 ? 'ส่งวันนี้' : n === 1 ? 'ส่งพรุ่งนี้' : 'ส่งใน ' + n + ' วัน';
+  }
   function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
   function card(cls, title) { var b = el('section', 'card list ' + cls); b.append(el('h2', '', title)); return b; }
   function line(who, sub, color) {
@@ -48,7 +53,30 @@
     var box = card('', 'งานใกล้ครบกำหนด');
     r.soon.forEach(function (s) {
       var row = line(s.title, s.courseTitle + ' · ยังไม่ส่ง ' + s.missing + ' คน', s.color);
-      row.append(khit.chip([khit.dueText(s.dueAt), 'wait']));
+      row.append(khit.chip([dueText(s.dueAt), 'wait']));
+      box.append(row);
+    });
+    return box;
+  }
+
+  function extensions(r, reload) {
+    var box = card('', 'คำขอเลื่อนกำหนดส่ง');
+    r.ext.forEach(function (x) {
+      var row = line(x.name + ' · ' + x.title, x.courseTitle + ' · เดิม ' + khit.thaiDate(x.oldDue) + ' ขอเลื่อนเป็น ' + khit.thaiDate(x.newDue) + ' · เหตุผล: ' + x.reason, x.color);
+      var acts = el('div', 'acts');
+      [['อนุมัติ', true, 'btn small'], ['ไม่อนุมัติ', false, 'btn line small']].forEach(function (a) {
+        var b = el('button', a[2], a[0]); b.type = 'button';
+        b.onclick = function () {
+          b.disabled = true;
+          khit.api('decideExtension', { courseId: x.courseId, extId: x.extId, approve: a[1] }).then(function (res) {
+            if (!res.ok) { b.disabled = false; return khit.toast(res.error, true); }
+            khit.toast(a[1] ? 'อนุมัติแล้ว' : 'ตอบแล้ว');
+            reload();
+          });
+        };
+        acts.append(b);
+      });
+      row.append(acts);
       box.append(row);
     });
     return box;
@@ -69,6 +97,7 @@
     khit.api('teacherHome').then(function (r) {
       if (!r.ok) { box.replaceChildren(); return; }
       var cards = [];
+      if (r.ext && r.ext.length) cards.push(extensions(r, khit.showBoard));
       if (r.queue.length) cards.push(queue(r));
       if (r.follow.length) cards.push(follow(r));
       if (r.pending.length) cards.push(pending(r));

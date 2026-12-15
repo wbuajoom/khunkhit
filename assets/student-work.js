@@ -113,6 +113,37 @@
     return { nodes: nodes, answers: read, files: files };
   }
 
+  // ขอเลื่อนกำหนดส่ง: นักเรียนขอเอง ครูเป็นคนตอบ
+  function extensionCard(courseId, w, again) {
+    if (!w.dueAt) return null;
+    var box = el('section', 'card'), x = w.ext;
+    box.append(el('h2', '', 'ขอเลื่อนกำหนดส่ง'));
+    if (x && x.status === 'pending') {
+      box.append(el('p', 'note', 'ขอเลื่อนเป็น ' + khit.thaiDate(x.newDue) + ' รอครูตอบ'), khit.chip(['รอครูตอบ', 'wait']));
+      return box;
+    }
+    if (x && x.status === 'approved') box.append(khit.chip(['ครูอนุมัติให้เลื่อนแล้ว', 'ok']));
+    if (x && x.status === 'rejected') box.append(khit.chip(['ครั้งก่อนครูไม่อนุมัติ', 'back']));
+    var f = el('form', 'stack'), why = el('textarea'), ms = Date.parse(w.dueAt.slice(0, 10)) + 3 * 86400000;
+    var day = khit.datePicker('ขอเลื่อนเป็นวันที่', new Date(ms).toISOString().slice(0, 10));
+    why.rows = 2; why.maxLength = 200; why.required = true; why.placeholder = 'เหตุผลสั้น ๆ ไม่ต้องบอกเรื่องส่วนตัว';
+    var lab = el('label', 'field', 'เหตุผล'); lab.append(why);
+    var go = el('button', 'btn line', 'ส่งคำขอ'); go.type = 'submit';
+    f.append(day.box, lab, go);
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      go.disabled = true;
+      khit.api('requestExtension', { courseId: courseId, workId: w.workId, newDue: day.value(), reason: why.value }).then(function (r) {
+        go.disabled = false;
+        if (!r.ok) return khit.toast(r.error, true);
+        khit.toast('ส่งคำขอแล้ว รอครูตอบ');
+        again();
+      });
+    };
+    box.append(f);
+    return box;
+  }
+
   function submitForm(courseId, w) {
     var box = el('div', 'stack'), chosen = [];
     var blocks = w.blocks || [];
@@ -216,7 +247,11 @@
       }
       if (w.sub && w.sub.photoCount) nodes.push(el('h2', '', 'รูปที่ส่งไว้'), khit.photos(w.sub));
       if (w.mode === 'manual') { if (status !== 'graded') nodes.push(el('p', 'mut', 'งานนี้ครูให้คะแนนโดยตรง ไม่ต้องส่งในระบบ')); }
-      else if (status !== 'graded') nodes.push(submitForm(courseId, w));
+      else if (status !== 'graded') {
+        var ask = extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId); });
+        if (ask) nodes.push(ask);
+        nodes.push(submitForm(courseId, w));
+      }
       $('course').replaceChildren.apply($('course'), nodes);
     });
   };

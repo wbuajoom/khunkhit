@@ -249,7 +249,7 @@ function content_path_(c, email) {
   const items = content_items_(c.courseId).filter(i => i.kind !== 'work' || (works[i.refId] && content_true_(works[i.refId].published)));
   const allUnits = content_units_(c.courseId);
   const plan = plan_for_(plan_enrollment_(c.courseId, email), allUnits);
-  const dues = plan_dues_(plan, items), today = plan_today_();
+  const dues = plan_finalDues_(c.courseId, plan_enrollment_(c.courseId, email), plan, items), today = plan_today_();
   items.filter(i => i.kind === 'work').forEach(i => {
     const s = subs[i.refId];
     delete done[i.itemId];
@@ -283,7 +283,7 @@ function content_path_(c, email) {
   });
   return {
     units: units, percent: total ? Math.round(got * 100 / total) : 0, complete: total > 0 && got === total,
-    plan: plan ? { startDate: plan.startDate, endDate: plan.endDate, week: plan.week, weeks: plan.weeks, hours: plan.hours } : null
+    plan: plan ? { startDate: plan.startDate, endDate: plan.endDate, week: plan.week, weeks: plan.weeks, hours: plan.hours, pause: plan.pause } : null
   };
 }
 

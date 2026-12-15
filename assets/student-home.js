@@ -165,6 +165,7 @@
   function renderPlan(path, id) {
     var p = path.plan;
     var nodes = [khit.hero(path.course.color, 'แผนการเรียนของฉัน', path.course.title + (p && p.hours ? ' · ' + p.hours + ' ชั่วโมง' : ''))];
+    if (p && p.pause) nodes.push(el('p', 'note', 'พักแผน ' + khit.thaiDate(p.pause.start) + ' ถึง ' + khit.thaiDate(p.pause.end) + ' (กำหนดส่งหลังจากนี้เลื่อนตามให้แล้ว)'));
     nodes.push(el('p', 'mut', p ? 'กำหนดส่งคิดจากวันเริ่มของคุณ (' + khit.thaiDate(p.startDate) + ') ไม่ใช่วันของห้องปกติ'
       : 'ครูยังไม่ได้กำหนดแผนรายคนให้คุณ ใช้กำหนดส่งของแต่ละงาน'));
     var today = khit.today();

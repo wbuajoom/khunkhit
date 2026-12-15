@@ -11,11 +11,12 @@ const SCHEMA = {
   Members: ['memberId', 'email', 'name', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'],
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
   Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt'],
+  Extensions: ['extId', 'courseId', 'workId', 'email', 'newDue', 'reason', 'status', 'decidedBy', 'createdAt', 'decidedAt'],
   Terms: ['termKey', 'regStart', 'regEnd', 'updatedBy', 'updatedAt', 'start', 'end', 'hidden'],
   Units: ['unitId', 'courseId', 'order', 'title', 'published', 'createdAt', 'updatedAt', 'weeks', 'hours'],
   Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt', 'refId'],
   Progress: ['email', 'courseId', 'itemId', 'done', 'openedAt', 'doneAt'],
-  Enrollments: ['enrollId', 'courseId', 'email', 'studentId', 'name', 'classRoom', 'number', 'status', 'createdAt', 'updatedAt', 'decidedBy', 'override', 'startDate', 'endDate'],
+  Enrollments: ['enrollId', 'courseId', 'email', 'studentId', 'name', 'classRoom', 'number', 'status', 'createdAt', 'updatedAt', 'decidedBy', 'override', 'startDate', 'endDate', 'pauseStart', 'pauseEnd'],
   Works: ['workId', 'courseId', 'title', 'detail', 'maxScore', 'dueAt', 'categoryId', 'mode', 'published', 'createdAt', 'updatedAt', 'blocks', 'settings'],
   Submissions: ['subId', 'workId', 'courseId', 'email', 'status', 'note', 'photos', 'score', 'feedback', 'isLate', 'submittedAt', 'gradedAt', 'updatedAt', 'answers', 'detail'],
   Announcements: ['annId', 'scope', 'courseId', 'target', 'title', 'body', 'status', 'authorEmail', 'authorName', 'note', 'decidedBy', 'createdAt', 'updatedAt']
