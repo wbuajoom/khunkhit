@@ -61,7 +61,8 @@
         take(courseId, w, color, r);
       });
     };
-    show([head, rules, lock, go, msg]);
+    var ask = !doing && khit.extensionCard ? khit.extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId); }) : null;
+    show([head, rules, lock, ask, go, msg].filter(Boolean));
   }
   function exitFull() {
     if (document.fullscreenElement && document.exitFullscreen) { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); }

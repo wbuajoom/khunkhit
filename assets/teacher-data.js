@@ -53,6 +53,19 @@
     box.replaceChildren(head, card, result);
   };
 
+  // สถานะอีเมลแจ้งเตือน (โควตาส่งต่อวันของบัญชีเจ้าของสคริปต์)
+  khit.showMailStatus = function () {
+    var box = $('mailStatus');
+    box.replaceChildren(el('h2', '', 'อีเมลแจ้งเตือน'), el('p', 'mut', 'กำลังโหลด'));
+    khit.api('mailStatus', {}).then(function (r) {
+      if (!r.ok) return box.replaceChildren(el('h2', '', 'อีเมลแจ้งเตือน'), el('p', 'mut', r.error));
+      var low = r.quota < 20 || r.queued > r.quota;
+      box.replaceChildren(el('h2', '', 'อีเมลแจ้งเตือน'),
+        el('p', '', 'โควตาที่ส่งได้อีกวันนี้ ' + r.quota + ' ฉบับ · รอส่ง ' + r.queued + ' ฉบับ · ส่งไม่สำเร็จ ' + r.failed + ' ฉบับ'),
+        el('p', low ? 'warn' : 'mut', low ? 'โควตาใกล้หมดหรือน้อยกว่าที่รอส่ง ฉบับที่เหลือจะถูกส่งในวันถัดไปโดยอัตโนมัติ' : 'ระบบส่งทุก 5 นาที ถ้าโควตาหมดจะรอส่งวันถัดไป'));
+    });
+  };
+
   // การ์ดลบวิชา (หน้าข้อมูลรายวิชา): ต้องปิดวิชาก่อนและพิมพ์ชื่อวิชายืนยัน
   khit.deleteCard = function (id, c) {
     var box = el('section', 'card');

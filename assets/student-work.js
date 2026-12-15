@@ -144,6 +144,8 @@
     return box;
   }
 
+  khit.extensionCard = extensionCard;
+
   function submitForm(courseId, w) {
     var box = el('div', 'stack'), chosen = [];
     var blocks = w.blocks || [];

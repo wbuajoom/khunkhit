@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แนะนำคุณคิด | Think Anywhere, Learn Anytime.</title>
+<link rel="icon" href="assets/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1E1B3A;--mut:#5B5878;--line:#E6E5F0;--bg:#F7F7FB;--pri:#4338CA;--teal:#0F766E;--mag:#BE185D;--amber:#F5B82E;--tint:#E0E7FF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#12102b;font-family:'Noto Sans Thai',system-ui,sans-serif;color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{width:1920px;height:1080px;position:relative;transform-origin:center center;flex:none}
+.slide{position:absolute;inset:0;background:var(--bg);padding:84px 120px;display:none;flex-direction:column;gap:32px}
+.slide.on{display:flex}
+.slide h1{font-size:84px;line-height:1.15;margin:0;font-weight:800}
+.slide h2{font-size:60px;margin:0;font-weight:800;display:flex;align-items:center;gap:20px}
+.slide h2::before{content:"";width:14px;height:56px;border-radius:7px;background:var(--pri)}
+.slide.teal h2::before{background:var(--teal)}
+.slide.mag h2::before{background:var(--mag)}
+.lead{font-size:36px;color:var(--mut);margin:0;line-height:1.5}
+.tag{font-size:26px;font-weight:700;letter-spacing:.02em;color:var(--pri);margin:0}
+.slide.teal .tag{color:var(--teal)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:56px;flex:1;min-height:0;align-items:center}
+.cols.three{grid-template-columns:repeat(3,1fr);align-items:start}
+.card{background:#fff;border:2px solid var(--line);border-radius:28px;padding:36px 40px;box-shadow:0 2px 6px rgba(30,27,58,.05)}
+.card h3{margin:0 0 14px;font-size:42px}
+.card p{margin:0;font-size:34px;color:var(--mut);line-height:1.5}
+.big{font-size:40px;line-height:1.6;margin:0;padding-left:0;list-style:none;display:grid;gap:18px}
+.big li{display:flex;gap:20px;align-items:flex-start}
+.big li b.n{flex:none;width:58px;height:58px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px}
+.teal .big li b.n{background:var(--teal)}
+.big small{display:block;font-size:28px;color:var(--mut);font-weight:400}
+.ico{width:84px;height:84px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:var(--pri);margin-bottom:18px}
+.ico svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.c2{background:var(--teal)}.c3{background:var(--mag)}.c4{background:#C98A00}
+.cover{background:linear-gradient(135deg,#312E81 0,#4338CA 55%,#0F766E 130%);color:#fff;justify-content:center;align-items:flex-start}
+.cover .lead{color:#E0E7FF}
+.cover img{height:230px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25));background:#fff;border-radius:36px;padding:22px 40px}
+.flow{display:flex;gap:18px;align-items:flex-start;flex:1;min-height:0}
+.flow .step{flex:1;background:#fff;border:2px solid var(--line);border-radius:28px;padding:30px 24px;display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center;position:relative}
+.flow .step b{font-size:38px}
+.flow .step span{font-size:30px;color:var(--mut);line-height:1.45}
+.flow .step i{font-style:normal;width:64px;height:64px;border-radius:50%;background:var(--pri);color:#fff;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.flow .step:nth-child(2) i{background:var(--teal)}.flow .step:nth-child(3) i{background:var(--mag)}.flow .step:nth-child(4) i{background:#C98A00}.flow .step:nth-child(5) i{background:#312E81}
+.chip{display:inline-block;border-radius:999px;padding:6px 20px;font-size:24px;font-weight:700}
+.ok{background:#CCFBF1;color:#115E59}.wait{background:#FEF3C7;color:#92400E}.back{background:#FCE7F3;color:#9D174D}.off{background:#EDECF5;color:#5B5878}
+/* โทรศัพท์จำลอง */
+.phone{zoom:.88;width:400px;height:780px;border-radius:56px;background:#1E1B3A;padding:16px;margin:0 auto;box-shadow:0 18px 40px rgba(30,27,58,.3);flex:none}
+.screen{width:100%;height:100%;border-radius:42px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;font-size:21px}
+.screen .top{background:var(--teal);color:#fff;padding:26px 22px 20px}
+.screen .top b{font-size:25px;display:block}.screen .top span{font-size:18px;opacity:.9}
+.screen .body{padding:16px;display:grid;gap:12px;align-content:start;flex:1}
+.mini{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.mini b{display:block;font-size:20px}.mini span{font-size:17px;color:var(--mut)}
+.bar{height:12px;border-radius:6px;background:#E6E5F0;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--teal)}
+.mini.alert{background:var(--mag);border-color:var(--mag);color:#fff}.mini.alert span{color:#fff}
+.mini.go{background:var(--pri);border:0;color:#fff;display:flex;justify-content:space-between;align-items:center}.mini.go u{background:var(--amber);color:#1E1B3A;text-decoration:none;font-weight:700;border-radius:10px;padding:6px 14px;font-size:18px}
+.opt{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff;font-size:19px}.opt.sel{border-color:var(--pri);background:var(--tint);font-weight:700}
+.nav4{display:flex;border-top:1.5px solid var(--line);background:#fff;font-size:15px;text-align:center}.nav4 div{flex:1;padding:12px 0;color:var(--mut)}.nav4 .on{color:var(--pri);font-weight:700}
+/* โน้ตบุ๊กจำลอง */
+.laptop{background:#fff;border:3px solid #1E1B3A;border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(30,27,58,.25);width:100%}
+.laptop .bar2{background:#EDECF5;padding:10px 18px;display:flex;gap:8px}.laptop .bar2 i{width:14px;height:14px;border-radius:50%;background:#CFCDE0}
+.laptop table{width:100%;border-collapse:collapse;font-size:24px}
+.laptop th{background:var(--pri);color:#fff;text-align:left;padding:14px 18px}
+.laptop td{padding:13px 18px;border-bottom:1.5px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}
+.stat{border-radius:16px;color:#fff;padding:14px 16px;font-size:20px}.stat b{display:block;font-size:40px;line-height:1}
+.stat:nth-child(1){background:var(--teal)}.stat:nth-child(2){background:var(--mag)}.stat:nth-child(3){background:#C98A00}.stat:nth-child(4){background:var(--pri)}
+.qr{background:#fff;border-radius:28px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;border:2px solid var(--line)}
+.qr svg{width:380px;height:380px}
+.qr b{font-size:30px;letter-spacing:.2em}
+.url{font-size:34px;font-weight:700;color:var(--pri);word-break:break-all}
+.bottom{margin-top:auto;gap:40px;display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--mut)}
+.cover .bottom{color:#C7D2FE}
+.safe li{font-size:34px}
+#bar{position:fixed;left:0;top:0;height:6px;background:var(--amber);width:0;z-index:5;transition:width .25s}
+#hud{position:fixed;right:18px;bottom:14px;z-index:5;color:#C7D2FE;font-size:15px;opacity:.7;display:flex;gap:14px;align-items:center}
+#hud button{font:inherit;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:8px;padding:5px 12px;cursor:pointer}
+#hint{position:fixed;left:18px;bottom:14px;z-index:5;color:#C7D2FE;font-size:15px;opacity:.6}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;height:auto;background:#fff}
+  #stage{position:static;display:block}#deck{transform:none!important;height:auto;width:1920px}
+  .slide{display:flex!important;position:relative;width:1920px;height:1080px;break-after:page}
+  #bar,#hud,#hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="deck">
+
+<!-- 1 หน้าปก -->
+<section class="slide cover">
+  <img src="assets/logo-lockup.png" alt="คุณคิด">
+  <h1>ห้องเรียนของคุณ</h1>
+  <p class="lead" style="font-size:44px">ระบบเรียนออนไลน์สำหรับนักเรียนที่มาโรงเรียนไม่ได้<br>เรียนตามจังหวะของตัวเอง ครูติดตามได้ ผลการเรียนเป็นทางการ</p>
+  
+  <div class="bottom"><span>แนะนำการใช้งานสำหรับครูและนักเรียน</span><span>Think Anywhere, Learn Anytime.</span></div>
+</section>
+
+<!-- 2 ทำไม -->
+<section class="slide">
+  <p class="tag">ทำไมต้องมีคุณคิด</p>
+  <h2>นักเรียนบางคนมาเรียนไม่ได้ แต่ยังต้องได้เรียน</h2>
+  <div class="cols three">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></div><h3>ป่วย ย้ายที่ ติดภารกิจ</h3><p>นักเรียนที่ไม่ได้อยู่ในห้องเรียนต้องมีทางตามเรียนได้ ไม่ต้องรอให้กลับมา</p></div>
+    <div class="card"><div class="ico c2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>เรียนตามจังหวะตัวเอง</h3><p>เปิดบทเรียน ส่งงาน ทำแบบทดสอบได้ตามเวลาที่สะดวก มีแผนและกำหนดส่งรายคน</p></div>
+    <div class="card"><div class="ico c3"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg></div><h3>ครูตรวจสอบได้จริง</h3><p>มีหลักฐานการเรียน คะแนน และเกณฑ์จบวิชา ให้ผลเป็นทางการผ่านระบบเดียวกัน</p></div>
+  </div>
+</section>
+
+<!-- 3 คืออะไร -->
+<section class="slide">
+  <p class="tag">คุณคิดคืออะไร</p>
+  <h2>ห้องเรียนออนไลน์ที่ใช้ได้ทั้งมือถือและคอม</h2>
+  <div class="cols">
+    <ul class="big">
+      <li><b class="n">1</b><div>เข้าด้วยอีเมลโรงเรียน<small>@bp-school.ac.th เท่านั้น ไม่ต้องจำรหัสผ่านใหม่</small></div></li>
+      <li><b class="n">2</b><div>ไม่ต้องติดตั้งแอป<small>เปิดผ่านเบราว์เซอร์ได้เลย</small></div></li>
+      <li><b class="n">3</b><div>ใบงาน แบบทดสอบ ประกาศ และคะแนน<small>อยู่ที่เดียว ครบตั้งแต่เรียนจนถึงประกาศผล</small></div></li>
+      <li><b class="n">4</b><div>แจ้งผลทางอีเมล<small>ผลการลงทะเบียน คำขอเลื่อนส่ง และผลการเรียน</small></div></li>
+    </ul>
+    <div class="phone"><div class="screen">
+      <div class="top"><b>การงานอาชีพ ม.2</b><span>ภาคเรียนที่ 2/2569 · ม.2/1</span></div>
+      <div class="body">
+        <div class="mini go"><div><b>เรียนต่อ</b><span style="color:#E0E7FF">หน่วย 2 อาหารเพื่อสุขภาพ</span></div><u>เรียนต่อ</u></div>
+        <div class="mini"><b>ความคืบหน้า</b><div class="bar"><i style="width:62%"></i></div><span>เรียนแล้ว 5 จาก 8 บทเรียน</span></div>
+        <div class="mini"><b>ใบงานวางแผนมื้ออาหาร</b><span>ส่งภายใน 20 ธ.ค.</span></div>
+        <div class="mini alert"><b>ประกาศจากครู</b><span>นัดสรุปบทเรียนวันศุกร์</span></div>
+      </div>
+      <div class="nav4"><div class="on">ภาพรวม</div><div>วิชาของฉัน</div><div>งาน</div><div>ผลการเรียน</div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 4 ภาพรวมการทำงาน -->
+<section class="slide">
+  <p class="tag">ภาพรวมการทำงาน</p>
+  <h2>จากครูสร้างวิชา ถึงประกาศผล</h2>
+  <div class="flow">
+    <div class="step"><i>1</i><b>ครูสร้างวิชา</b><span>ตั้งเนื้อหา ใบงาน แบบทดสอบ และเกณฑ์คะแนน</span></div>
+    <div class="step"><i>2</i><b>นักเรียนลงทะเบียน</b><span>ใส่รหัสหรือสแกน QR ครูอนุมัติ</span></div>
+    <div class="step"><i>3</i><b>เรียนและส่งงาน</b><span>เปิดบทเรียน ส่งใบงาน ทำแบบทดสอบ</span></div>
+    <div class="step"><i>4</i><b>ครูตรวจและติดตาม</b><span>ให้คะแนน ดูความคืบหน้ารายคน</span></div>
+    <div class="step"><i>5</i><b>ประกาศผล</b><span>ผ่าน ไม่ผ่าน ร พร้อมอีเมลแจ้งผล</span></div>
+  </div>
+</section>
+
+<!-- นักเรียน -->
+<section class="slide teal" style="background:linear-gradient(135deg,#0F766E,#115E59);color:#fff;justify-content:center">
+  <p class="tag" style="color:#99F6E4">ส่วนที่ 1</p>
+  <h1>สำหรับนักเรียน</h1>
+  <p class="lead" style="color:#CCFBF1">เข้าระบบ ลงทะเบียน เรียน ส่งงาน และติดตามผล</p>
+</section>
+
+<section class="slide teal">
+  <p class="tag">นักเรียน · เริ่มใช้งาน</p>
+  <h2>เข้าระบบและลงทะเบียนวิชา</h2>
+  <div class="cols">
+    <ul class="big">
+      <li><b class="n">1</b><div>เปิดคุณคิด เลือก "นักเรียน"<small>กดเข้าสู่ระบบด้วย Google ใช้อีเมลโรงเรียนเท่านั้น</small></div></li>
+      <li><b class="n">2</b><div>กรอกชื่อ ชั้น เลขที่ เลขประจำตัว<small>ทำครั้งแรกครั้งเดียว ให้ตรงกับทะเบียน</small></div></li>
+      <li><b class="n">3</b><div>ใส่รหัสวิชาหรือสแกน QR จากครู<small>ถ้าครูต้องอนุมัติ จะเห็นสถานะ "รอครูอนุมัติ"</small></div></li>
+      <li><b class="n">4</b><div>รอรับอีเมลแจ้งผลการลงทะเบียน<small>แก้ข้อมูลที่กรอกผิดได้ขณะรออนุมัติ</small></div></li>
+    </ul>
+    <div class="qr" id="qrJoin"><div class="chip wait">ตัวอย่างรหัสเข้าวิชา</div><div id="qrJoinBox"></div><b>3J9NR5NX</b></div>
+  </div>
+</section>
+
+<section class="slide teal">
+  <p class="tag">นักเรียน · หน้าภาพรวม</p>
+  <h2>เห็นทุกอย่างของตัวเองในหน้าเดียว</h2>
+  <div class="cols">
+    <ul class="big">
+      <li><b class="n">!</b><div>เตือนฉัน<small>งานค้าง เลยกำหนด ช้ากว่าแผน ใกล้ส่ง</small></div></li>
+      <li><b class="n">▸</b><div>ไทม์ไลน์ 30 วัน<small>งานและนัดหมายที่กำลังจะมาถึง</small></div></li>
+      <li><b class="n">▪</b><div>ประกาศทั้งหมด<small>จากทุกวิชาที่ลงทะเบียน อ่านอย่างเดียว</small></div></li>
+      <li><b class="n">↻</b><div>วิชาเก่าที่ยังไม่จบ<small>แสดงต่อจนกว่าจะเรียนจบ</small></div></li>
+    </ul>
+    <div class="phone"><div class="screen">
+      <div class="top" style="background:var(--pri)"><b>สวัสดี น้องฝน</b><span>ภาคเรียนที่ 2/2569 · เหลืออีก 106 วัน</span></div>
+      <div class="body">
+        <div class="mini alert"><b>ต้องตามก่อน</b><span>ใบงานวางแผนมื้ออาหาร เลยกำหนด 2 วัน</span></div>
+        <div class="mini"><b>ใกล้ส่ง</b><span>แบบทดสอบย่อย · อีก 3 วัน</span></div>
+        <div class="mini"><b>ผลล่าสุดจากครู</b><span>ทำข้าวผัดที่บ้าน 8.5 / 10</span><br><span>ครู: ดีมาก</span></div>
+        <div class="mini"><b>การงานอาชีพ ม.2</b><div class="bar"><i style="width:62%"></i></div></div>
+      </div>
+      <div class="nav4"><div class="on">ภาพรวม</div><div>วิชาของฉัน</div><div>งาน</div><div>ผลการเรียน</div></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="slide teal">
+  <p class="tag">นักเรียน · เรียนและส่งงาน</p>
+  <h2>ใบงานและแบบทดสอบ</h2>
+  <div class="cols">
+    <div class="phone"><div class="screen">
+      <div class="top"><b>ทำข้าวผัดที่บ้าน</b><span>คะแนนเต็ม 10 · ส่งภายใน 20 ธ.ค.</span></div>
+      <div class="body">
+        <div class="mini"><b>อธิบายเมนูและเหตุผล</b><span>พิมพ์คำตอบของนักเรียน…</span></div>
+        <div class="mini"><b>รูปผลงาน</b><div style="display:flex;gap:8px;margin-top:8px"><div style="width:90px;height:70px;border-radius:10px;background:#E0B084"></div><div style="width:90px;height:70px;border-radius:10px;background:#C98A4A"></div><div style="width:90px;height:70px;border-radius:10px;border:2px dashed #CFCDE0"></div></div></div>
+        <div class="mini"><b>ลิงก์คลิป</b><span>https://youtu.be/…</span></div>
+        <div class="mini go" style="justify-content:center"><b>ส่งงาน</b></div>
+      </div>
+    </div></div>
+    <ul class="big">
+      <li><b class="n">1</b><div>ใบงาน: พิมพ์ กรอกตาราง แนบรูป ไฟล์ หรือลิงก์<small>ส่งแล้วแก้ได้จนกว่าครูจะให้คะแนน</small></div></li>
+      <li><b class="n">2</b><div>แบบทดสอบ: ทำได้ครั้งเดียว<small>ปรนัย ถูกผิด เติมคำ จับคู่ ตรวจให้อัตโนมัติ</small></div></li>
+      <li><b class="n">3</b><div>ออกจากหน้าแบบทดสอบ ระบบนับ<small>ถ้าออกเกินกำหนด ระบบส่งให้เลย ควรล็อกหน้าจอก่อนทำ</small></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide teal">
+  <p class="tag">นักเรียน · ส่งไม่ทัน</p>
+  <h2>ขอเลื่อน และเมื่อได้ ร</h2>
+  <div class="cols three">
+    <div class="card"><div class="ico c2"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>ขอเลื่อนกำหนดส่ง</h3><p>กดขอในหน้างาน เลือกวันใหม่และเขียนเหตุผลสั้น ๆ ครูตอบแล้วมีอีเมลแจ้ง ทั้งใบงานและแบบทดสอบ</p></div>
+    <div class="card"><div class="ico c4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><circle cx="12" cy="16" r=".6"/></svg></div><h3>ถ้าได้ "ร"</h3><p>ยังไม่ผ่านเกณฑ์ ติดต่อครู ส่งงานเพิ่มได้แม้ประกาศผลแล้ว ไม่มีกำหนดวันตายตัว</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></div><h3>อีเมลแจ้งเตือน</h3><p>ผลการลงทะเบียน ผลคำขอเลื่อนส่ง และผลการเรียน ส่งถึงอีเมลโรงเรียนของนักเรียนเอง</p></div>
+  </div>
+</section>
+
+<!-- ครู -->
+<section class="slide" style="background:linear-gradient(135deg,#312E81,#4338CA);color:#fff;justify-content:center">
+  <p class="tag" style="color:#C7D2FE">ส่วนที่ 2</p>
+  <h1>สำหรับครู</h1>
+  <p class="lead" style="color:#E0E7FF">สร้างวิชา ตรวจงาน ติดตามรายคน และประกาศผล</p>
+</section>
+
+<section class="slide">
+  <p class="tag">ครู · เริ่มต้น</p>
+  <h2>สร้างวิชาและเชิญนักเรียน</h2>
+  <div class="cols">
+    <ul class="big">
+      <li><b class="n">1</b><div>ผู้ดูแลเชิญครูด้วยอีเมลโรงเรียน<small>เข้าได้เมื่อได้รับสิทธิ์แล้ว</small></div></li>
+      <li><b class="n">2</b><div>"สร้างวิชา" ตั้งชื่อ ภาคเรียน วิธีรับนักเรียน<small>อนุมัติเอง หรือรับอัตโนมัติ</small></div></li>
+      <li><b class="n">3</b><div>แชร์รหัสหรือ QR ให้นักเรียน<small>คัดลอกวิชาจากเทอมก่อนได้ ไม่ต้องเริ่มใหม่</small></div></li>
+    </ul>
+    <div class="laptop"><div class="bar2"><i></i><i></i><i></i></div>
+      <div class="stats"><div class="stat"><b>32</b>นักเรียนในวิชา</div><div class="stat"><b>3</b>ช้ากว่าแผน</div><div class="stat"><b>5</b>งานรอตรวจ</div><div class="stat"><b>2</b>รออนุมัติ</div></div>
+      <div style="padding:0 16px 22px"><div class="mini" style="font-size:22px"><b>รหัสเข้าวิชา 3J9NR5NX</b><span>แชร์ลิงก์หรือให้นักเรียนสแกน QR</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="tag">ครู · เนื้อหาและงาน</p>
+  <h2>ออกแบบบทเรียน ใบงาน และแบบทดสอบ</h2>
+  <div class="cols three">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg></div><h3>โครงสร้างรายวิชา</h3><p>แบ่งเป็นหน่วย ใส่บทเรียน คลิปวิดีโอ นัดหมาย และผูกงานเข้าหน่วย กำหนดว่างานไหนต้องส่ง</p></div>
+    <div class="card"><div class="ico c2"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg></div><h3>ใบงาน</h3><p>ตอบข้อความ ตาราง รูปผลงาน ลิงก์ ไฟล์ PDF/Word พิมพ์ใบงานเปล่าให้นักเรียนที่ต้องทำบนกระดาษได้</p></div>
+    <div class="card"><div class="ico c3"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M4 12v8h16"/></svg></div><h3>แบบทดสอบ</h3><p>ปรนัย ถูกผิด เติมคำ จับคู่ ระบบตรวจให้ ตั้งเวลา จำกัดการออกจากหน้า และเปิดเฉลยเมื่อพร้อม</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="tag">ครู · คะแนนและเกณฑ์</p>
+  <h2>ครูกำหนดเกณฑ์เอง ระบบคำนวณให้</h2>
+  <div class="cols">
+    <ul class="big">
+      <li><b class="n">1</b><div>กำหนดหมวดคะแนนและสัดส่วน<small>เกณฑ์ตัดเกรดตามวิชาของครู</small></div></li>
+      <li><b class="n">2</b><div>กำหนดเกณฑ์จบวิชา<small>% งานที่ส่ง % คะแนนรวม งานบังคับครบ</small></div></li>
+      <li><b class="n">3</b><div>ตั้ง ร ให้คนที่ยังไม่ผ่าน<small>ส่งออก CSV หรือพิมพ์ตารางคะแนนได้</small></div></li>
+    </ul>
+    <div class="laptop"><div class="bar2"><i></i><i></i><i></i></div>
+      <table><tr><th>นักเรียน</th><th>คะแนน</th><th>ส่งงาน</th><th>ผล</th></tr>
+        <tr><td>เด็กหญิงฝน</td><td>86%</td><td>8/8</td><td><span class="chip ok">ผ่าน</span></td></tr>
+        <tr><td>เด็กชายข้าว</td><td>72%</td><td>7/8</td><td><span class="chip ok">ผ่าน</span></td></tr>
+        <tr><td>เด็กหญิงใบไม้</td><td>41%</td><td>4/8</td><td><span class="chip wait">ร</span></td></tr>
+        <tr><td>เด็กชายภูเขา</td><td>–</td><td>0/8</td><td><span class="chip off">ยังไม่ส่ง</span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="tag">ครู · ติดตามรายคน</p>
+  <h2>รู้ว่าใครต้องการความช่วยเหลือ</h2>
+  <div class="cols three">
+    <div class="card"><div class="ico c3"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/></svg></div><h3>หน้าแรกครู "ต้องทำวันนี้"</h3><p>รวมทุกวิชา: งานรอตรวจ คนที่ต้องตามก่อน คำขอเข้าเรียน คำขอเลื่อนส่ง และงานใกล้ครบกำหนด</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>แผนรายคน</h3><p>ตั้งวันเริ่มและกำหนดส่งรายหน่วย พักแผนช่วงที่นักเรียนติดภารกิจ กำหนดส่งเลื่อนตามให้เอง</p></div>
+    <div class="card"><div class="ico c2"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></div><h3>แฟ้มหลักฐานการเรียน</h3><p>สรุปผลและงานทุกชิ้นของนักเรียนคนเดียว พิมพ์หรือบันทึกเป็น PDF ใช้เป็นหลักฐานได้</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="tag">ครู · ปิดภาคเรียน</p>
+  <h2>ประกาศผล ปิดวิชา และจัดการข้อมูล</h2>
+  <div class="flow">
+    <div class="step"><i>1</i><b>ประกาศผล</b><span>นักเรียนเห็นผลและได้อีเมล คะแนนถูกล็อก</span></div>
+    <div class="step"><i>2</i><b>ปิดรับงาน</b><span>ส่งงานไม่ได้อีก ยกเว้นคนที่ติด ร</span></div>
+    <div class="step"><i>3</i><b>ปิดวิชา</b><span>เก็บเป็นประวัติ ดูย้อนหลังได้</span></div>
+    <div class="step"><i>4</i><b>คัดลอกไปเทอมใหม่</b><span>ใช้โครงสร้างเดิม ไม่เอาคะแนนและนักเรียน</span></div>
+    <div class="step"><i>5</i><b>ลบเมื่อครบกำหนด</b><span>ลบวิชาหรือข้อมูลนักเรียนถาวรตามคำขอ</span></div>
+  </div>
+</section>
+
+<!-- ความปลอดภัย -->
+<section class="slide mag">
+  <p class="tag" style="color:var(--mag)">ข้อมูลและความปลอดภัย</p>
+  <h2>ข้อมูลนักเรียนปลอดภัยและอยู่ในโรงเรียน</h2>
+  <ul class="big safe">
+    <li><b class="n" style="background:var(--mag)">✓</b><div>เข้าได้เฉพาะอีเมลโรงเรียน<small>ตรวจสิทธิ์ที่ระบบหลังบ้านทุกคำสั่ง ครูเห็นเฉพาะวิชาของตัวเอง</small></div></li>
+    <li><b class="n" style="background:var(--mag)">✓</b><div>ภาพและไฟล์เก็บในพื้นที่ส่วนตัว<small>ไม่เปิดเป็นสาธารณะ ดูได้เฉพาะเจ้าของงานและครูผู้สอน</small></div></li>
+    <li><b class="n" style="background:var(--mag)">✓</b><div>สำรองข้อมูลอัตโนมัติ<small>รายวัน 14 ชุด และรายเดือน 6 ชุด</small></div></li>
+    <li><b class="n" style="background:var(--mag)">✓</b><div>ลบข้อมูลได้เมื่อถึงเวลา<small>ผู้ดูแลลบข้อมูลนักเรียนตามคำขอ ครูลบวิชาที่ปิดแล้ว</small></div></li>
+  </ul>
+</section>
+
+<!-- เริ่มใช้ -->
+<section class="slide cover">
+  <p class="tag" style="color:#C7D2FE">เริ่มใช้วันนี้</p>
+  <h1>เปิดห้องเรียนของคุณ</h1>
+  <div class="cols" style="width:100%">
+    <div style="display:grid;gap:22px">
+      <p class="lead" style="font-size:40px">นักเรียน: เข้าด้วยอีเมลโรงเรียน แล้วใส่รหัสวิชาจากครู</p>
+      <p class="lead" style="font-size:40px">ครู: ขอรับสิทธิ์จากผู้ดูแลระบบ แล้วสร้างวิชาแรก</p>
+      <p class="lead" style="font-size:40px">คู่มือฉบับเต็มอยู่ในเมนูบัญชี หรือที่หน้า help</p>
+      <div class="url" style="color:#fff">wbuajoom.github.io/khunkhit</div>
+    </div>
+    <div class="qr" style="justify-self:center"><div id="qrSite"></div><b style="letter-spacing:0;font-size:26px">สแกนเพื่อเปิดคุณคิด</b></div>
+  </div>
+</section>
+
+</div></div>
+<div id="hint">← → เปลี่ยนสไลด์ · F เต็มจอ · Esc ออก</div>
+<div id="hud"><span id="num"></span><button id="full" type="button">เต็มจอ</button></div>
+<script src="assets/qrcode.js"></script>
+<script>
+(function () {
+  function qr(box, text) {
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    box.innerHTML = q.createSvgTag(8, 0);
+    var s = box.querySelector('svg'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'QR');
+  }
+  qr(document.getElementById('qrJoinBox'), 'https://wbuajoom.github.io/khunkhit/student.html#join/3J9NR5NX');
+  qr(document.getElementById('qrSite'), 'https://wbuajoom.github.io/khunkhit/');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide')), deck = document.getElementById('deck'), i = 0;
+  function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = 'scale(' + k + ')'; }
+  function go(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, j) { s.classList.toggle('on', j === i); });
+    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+    document.getElementById('num').textContent = (i + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); go(i + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); go(i - 1); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') full();
+  });
+  document.getElementById('stage').addEventListener('click', function (e) { go(e.clientX < innerWidth * 0.3 ? i - 1 : i + 1); });
+  document.getElementById('full').onclick = function (e) { e.stopPropagation(); full(); };
+  var x0 = null;
+  document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? i + 1 : i - 1); x0 = null; });
+  window.addEventListener('resize', fit); fit();
+  go(parseInt(location.hash.slice(1), 10) - 1 || 0);
+})();
+</script>
+</body>
+</html>

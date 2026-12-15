@@ -988,6 +988,19 @@ const wx = mk(X), wy = mk(Y);
 const sub = (u, id, w) => { ctx.db_reset_(); return post('submit', { token: u.token, courseId: id, workId: w, answers: { [ctx.work_blocks_(ctx.work_list_(id).find(x => x.workId === w))[0].id]: 'ok' } }); };
 check(sub(a, X, wx).ok && sub(b, X, wx).ok && sub(a, Y, wy).ok && sub(b, Y, wy).ok, 'ส่งงานในสองวิชา');
 const count = n => { ctx.db_reset_(); return ctx.db_rows_(n).length; };
+// ขอเลื่อนส่งแบบทดสอบ
+const iso = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const qz = post('saveWork', { token: t.token, courseId: Y, title: 'ควิซเลื่อน', mode: 'quiz', maxScore: 2, published: true, dueAt: iso(3) + ' 23:00',
+  blocks: [{ type: 'tf', text: 'ล้างมือ', points: 2, correct: true }] });
+check(qz.ok, 'สร้างแบบทดสอบมีกำหนดส่ง');
+post('saveItem', { token: t.token, courseId: Y, unitId: post('content', { token: t.token, courseId: Y }).units[0].unitId, kind: 'work', refId: qz.workId, required: true });
+const qext = post('requestExtension', { token: a.token, courseId: Y, workId: qz.workId, newDue: iso(6), reason: 'ไม่มีเน็ต' });
+check(qext.ok, 'ขอเลื่อนส่งแบบทดสอบได้');
+check(post('decideExtension', { token: t.token, courseId: Y, extId: qext.ext.extId, approve: true }).ok, 'ครูอนุมัติเลื่อนแบบทดสอบ');
+check(post('myWorks', { token: a.token, courseId: Y }).works.find(x => x.workId === qz.workId).dueAt === iso(6) + ' 23:59', 'กำหนดแบบทดสอบเลื่อนตามที่อนุมัติ');
+// สถานะอีเมล
+const ms = post('mailStatus', { token: ow.token });
+check(ms.ok && typeof ms.quota === 'number' && typeof ms.queued === 'number' && !post('mailStatus', { token: t.token }).ok, 'ผู้ดูแลดูสถานะอีเมลได้ ครูดูไม่ได้');
 // ลบวิชา
 check(!post('deleteCourse', { token: t.token, courseId: X, confirm: 'วิชาที่จะลบ' }).ok, 'ต้องปิดวิชาก่อนลบ');
 post('closeCourse', { token: t.token, courseId: X, closed: true });
@@ -997,9 +1010,9 @@ const sb = count('Submissions'), eb = count('Enrollments');
 const d1 = post('deleteCourse', { token: t.token, courseId: X, confirm: 'วิชาที่จะลบ' });
 check(d1.ok && d1.files >= 0, 'ลบวิชา');
 check(count('Submissions') === sb - 2 && count('Enrollments') === eb - 2 && !post('courseRoom', { token: t.token, courseId: X }).ok, 'ข้อมูลของวิชาที่ลบหายหมด');
-check(post('courseRoom', { token: t.token, courseId: Y }).students.length === 2 && post('myWorks', { token: a.token, courseId: Y }).works.length === 1, 'วิชาอื่นไม่กระทบ');
+check(post('courseRoom', { token: t.token, courseId: Y }).students.length === 2 && post('myWorks', { token: a.token, courseId: Y }).works.length === 2, 'วิชาอื่นไม่กระทบ');
 const evid = post('evidenceFile', { token: t.token, courseId: Y, enrollId: post('courseRoom', { token: t.token, courseId: Y }).students[0].enrollId });
-check(evid.ok && evid.works.length === 1 && evid.works[0].sub.status === 'submitted' && evid.works[0].blocks.length === 1 && evid.student.studentId && evid.course.title === 'วิชาที่อยู่ต่อ', 'แฟ้มหลักฐาน: ข้อมูลนักเรียน งาน และคำตอบ');
+check(evid.ok && evid.works.length === 2 && evid.works[0].sub.status === 'submitted' && evid.works[0].blocks.length === 1 && evid.student.studentId && evid.course.title === 'วิชาที่อยู่ต่อ', 'แฟ้มหลักฐาน: ข้อมูลนักเรียน งาน และคำตอบ');
 check(!post('evidenceFile', { token: t2.token, courseId: Y, enrollId: evid.ok ? post('courseRoom', { token: t.token, courseId: Y }).students[0].enrollId : '' }).ok && !post('evidenceFile', { token: a.token, courseId: Y, enrollId: 'x' }).ok, 'แฟ้มหลักฐาน: ครูอื่นและนักเรียนดูไม่ได้');
 check(!post('studentData', { token: t.token, email: 'dl-a@bp-school.ac.th' }).ok, 'ครูดูข้อมูลนักเรียนข้ามวิชาไม่ได้ (เฉพาะผู้ดูแล)');
 // ลบนักเรียน

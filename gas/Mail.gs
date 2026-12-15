@@ -101,6 +101,19 @@ function mail_flush_() {
   });
 }
 
+// ผู้ดูแล: ดูสถานะอีเมลที่ส่งแทนระบบ (โควตารายวันของบัญชีเจ้าของสคริปต์)
+function mail_status_(body, user) {
+  if (!user.isAdmin) return { ok: false, error: 'เฉพาะผู้ดูแลระบบ' };
+  const rows = db_rows_('Outbox'), now = Date.now();
+  const queued = rows.filter(m => m.status === 'queued');
+  const old = queued.reduce((a, m) => Math.min(a, Number(m.createdAt) || now), now);
+  return {
+    ok: true, quota: MailApp.getRemainingDailyQuota(), queued: queued.length,
+    failed: rows.filter(m => m.status === 'failed').length, sent: rows.filter(m => m.status === 'sent').length,
+    waitMinutes: queued.length ? Math.round((now - old) / 60000) : 0
+  };
+}
+
 // ลบรายการที่ส่งแล้ว/ล้มเหลวเกิน 7 วัน
 function mail_clean_() {
   return db_lock_(() => {

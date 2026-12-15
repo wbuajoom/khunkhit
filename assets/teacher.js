@@ -97,7 +97,7 @@
     $('termAdmin').hidden = !(hash === 'terms' && me.isAdmin);
     $('dataAdmin').hidden = !(hash === 'data' && me.isAdmin);
     if (hash === 'data' && me.isAdmin) khit.showData();
-    if (hash === 'teachers' && me.isAdmin) loadTeachers();
+    if (hash === 'teachers' && me.isAdmin) { loadTeachers(); khit.showMailStatus(); }
     if (hash === 'terms' && me.isAdmin) khit.showTerms();
     if (hash === 'new') khit.fillTerms($('newTerm'), $('newTerm').value, true);
     if (!hash) loadCourses();
