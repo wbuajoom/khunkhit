@@ -502,3 +502,4 @@ dialog.guidebox{width:min(720px,94vw);max-height:88vh;overflow:auto;border:0;bor
 dialog.guidebox::backdrop{background:rgba(20,20,40,.5)}
 .landing .role{flex:none}
 .landing .lockup{width:min(150px,44vw)}
+@media (min-width:900px){.lgrid{grid-template-columns:1fr 1.1fr}.lgrid .lcol.card{order:-1}}
