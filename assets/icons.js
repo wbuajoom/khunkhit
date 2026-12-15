@@ -23,7 +23,7 @@
   var NAMES = {
     'ภาพรวม': 'layout-dashboard', 'ประกาศ': 'megaphone', 'จัดการห้องเรียน': 'users', 'ข้อมูลรายวิชา': 'book-open-text',
     'โครงสร้างรายวิชา': 'list-tree', 'สร้างใบงาน/แบบทดสอบ': 'file-pen-line', 'คะแนน': 'chart-column',
-    'ประกาศหน้าแรก': 'megaphone', 'ประกาศในวิชา': 'megaphone', 'จัดการผู้ใช้งาน': 'user-cog', 'สร้างวิชาใหม่': 'circle-plus', 'ออกจากระบบ': 'log-out',
+    'ประกาศหน้าแรก': 'megaphone', 'ประกาศในวิชา': 'megaphone', 'จัดการผู้ใช้งาน': 'user-cog', 'ภาคเรียน': 'calendar-days', 'สร้างวิชาใหม่': 'circle-plus', 'ออกจากระบบ': 'log-out',
     'นักเรียนในวิชา': 'users', 'ช้ากว่าแผน': 'clock-alert', 'งานรอตรวจ': 'hourglass', 'รออนุมัติ*': 'user-check', 'รอตรวจ': 'hourglass',
     'ข้อมูลทั่วไป': 'info', 'คำอธิบายรายวิชา': 'book-open', 'ตัวชี้วัดหรือผลการเรียนรู้': 'target', 'คะแนนและการวัดผล': 'chart-pie',
     'อื่น ๆ': 'shapes', 'สมรรถนะและคุณลักษณะอันพึงประสงค์': 'shapes', 'สื่อและอุปกรณ์ที่ต้องเตรียม': 'package', 'ติดต่อครู': 'message-circle',

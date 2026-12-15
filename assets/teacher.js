@@ -52,7 +52,7 @@
     } else {
       list = [item('วิชาของฉัน', 'book-open', '#', !hash), item('ประกาศ', 'megaphone', '#news', hash === 'news')];
       badge(list[1]);
-      if (me.isAdmin) list.push(item('ผู้ใช้งาน', 'user-cog', '#teachers', hash === 'teachers'));
+      if (me.isAdmin) list.push(item('ผู้ใช้งาน', 'user-cog', '#teachers', hash === 'teachers'), item('ภาคเรียน', 'calendar-days', '#terms', hash === 'terms'));
       list.push(item('สร้างวิชา', 'circle-plus', '#new', hash === 'new'));
     }
     box.replaceChildren.apply(box, list);
@@ -92,8 +92,9 @@
     $('newCourse').hidden = hash !== 'new';
     $('admin').hidden = !(hash === 'teachers' && me.isAdmin);
     document.querySelector('.me').open = false;
-    $('termAdmin').hidden = $('admin').hidden;
-    if (hash === 'teachers' && me.isAdmin) { loadTeachers(); khit.showTerms(); }
+    $('termAdmin').hidden = !(hash === 'terms' && me.isAdmin);
+    if (hash === 'teachers' && me.isAdmin) loadTeachers();
+    if (hash === 'terms' && me.isAdmin) khit.showTerms();
     if (hash === 'new') khit.fillTerms($('newTerm'), $('newTerm').value, true);
     if (!hash) loadCourses();
     if (hash === 'news') khit.showNews('');
@@ -194,7 +195,7 @@
     header();
     $('denied').hidden = user.isTeacher;
     $('deniedEmail').textContent = user.email;
-    $('adminLink').hidden = $('usersButton').hidden = !user.isAdmin;
+    $('adminLink').hidden = $('usersButton').hidden = $('termsLink').hidden = $('termsButton').hidden = !user.isAdmin;
     route();
   });
 })();

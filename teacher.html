@@ -26,7 +26,7 @@
       <a class="brand" href="#"><img src="assets/logo-mark.png" alt=""><span>คุณ<em>คิด</em></span></a>
       <a class="btn line small" id="backLink" href="#" hidden>← วิชาของฉัน</a>
       <div class="ctitle"><b id="hello"></b><p class="mut" id="subtitle"></p></div>
-      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการผู้ใช้งาน</a><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
+      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการผู้ใช้งาน</a><a class="btn tonal" id="termsLink" href="#terms" hidden>ภาคเรียน</a><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
     </div>
     <nav id="tabs" class="tabs" aria-label="เมนูวิชา" hidden></nav>
   </header>
@@ -36,6 +36,7 @@
       <div class="head"><h1>วิชาของฉัน</h1><div class="btns">
         <a class="btn line" href="#news">ประกาศหน้าแรก<span class="chip wait" id="newsCount" hidden></span></a>
         <a class="btn line" id="usersButton" href="#teachers" hidden>จัดการผู้ใช้งาน</a>
+        <a class="btn line" id="termsButton" href="#terms" hidden>ภาคเรียน</a>
         <a class="btn" href="#new">สร้างวิชาใหม่</a>
       </div></div>
       <div id="courseList" class="cgrid"></div>
@@ -75,9 +76,10 @@
       <div id="teachers" class="list"></div>
     </section>
     <section id="termAdmin" class="card list" hidden>
-      <h2>ภาคเรียนและช่วงลงทะเบียน</h2>
-      <p class="mut">วันของเทอมกำหนดไว้แล้ว กดที่เทอมเพื่อตั้งช่วงรับลงทะเบียน สมัครหลังปิดรับต้องให้ครูอนุมัติเอง</p>
+      <h1>ภาคเรียน</h1>
+      <p class="mut">ไม่บังคับ ถ้าไม่ตั้ง นักเรียนสมัครได้ตลอดภาคเรียน ตั้งเฉพาะเทอมที่ต้องการจำกัดช่วงรับ สมัครหลังปิดรับต้องให้ครูอนุมัติเอง</p>
       <div id="terms"></div>
+      <label class="field" id="termAddBox" hidden>เพิ่มเทอมอื่น<select id="termAdd"></select></label>
     </section>
   </main>
 </div>

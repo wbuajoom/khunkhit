@@ -1,6 +1,6 @@
 // ภาคเรียน: ช่องเลือกเทอมของวิชา และหน้าตั้งช่วงรับลงทะเบียนของผู้ดูแล
 (function () {
-  var $ = khit.$, el = khit.el, cache = null;
+  var $ = khit.$, el = khit.el, cache = null, extra = {};
 
   function load(fresh) {
     if (cache && !fresh) return Promise.resolve(cache);
@@ -27,6 +27,7 @@
 
   function termRow(t, current, canEdit) {
     var row = el('details', 'term'), sum = el('summary', 'row'), who = el('span', 'who');
+    row.open = !t.regStart;
     who.append(el('b', '', 'ภาคเรียน ' + t.key), el('p', 'mut', day(t.start) + ' ถึง ' + day(t.end)),
       el('p', 'mut', t.regStart ? 'รับลงทะเบียน ' + day(t.regStart) + ' ถึง ' + day(t.regEnd) : 'ยังไม่กำหนดช่วงรับ (รับตลอด)'));
     sum.append(who);
@@ -61,7 +62,17 @@
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     load(true).then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
-      box.replaceChildren.apply(box, r.terms.map(function (t) { return termRow(t, r.current, r.canEdit); }));
+      // แสดงเฉพาะเทอมที่ตั้งช่วงรับไว้ หรือที่เพิ่งเลือกเพิ่ม ; เทอมอื่นเลือกเพิ่มได้จากรายการ
+      var shown = r.terms.filter(function (t) { return t.regStart || extra[t.key]; });
+      var rest = r.terms.filter(function (t) { return shown.indexOf(t) < 0; });
+      box.replaceChildren.apply(box, shown.map(function (t) { return termRow(t, r.current, r.canEdit); }));
+      if (!shown.length) box.append(el('p', 'mut', 'ยังไม่ได้ตั้งช่วงรับลงทะเบียนของเทอมใด ตอนนี้รับสมัครได้ตลอดภาคเรียน'));
+      var add = $('termAdd');
+      $('termAddBox').hidden = !r.canEdit || !rest.length;
+      add.replaceChildren();
+      var first = el('option', '', 'เลือกเทอม'); first.value = ''; add.append(first);
+      rest.forEach(function (t) { var o = el('option', '', t.key + ' (' + day(t.start) + ' ถึง ' + day(t.end) + ')'); o.value = t.key; add.append(o); });
+      add.onchange = function () { if (add.value) { extra[add.value] = true; khit.showTerms(); } };
     });
   };
 })();
