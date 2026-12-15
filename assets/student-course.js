@@ -14,14 +14,15 @@
   function renderCourse(path, id) {
     var now = khit.currentUnit(path);
     var nodes = [khit.hero(path.course.color, path.course.title, path.course.teacherName + ' · เรียนแล้ว ' + path.percent + '%')];
-    (path.news || []).forEach(function (a) { nodes.push(khit.newsCard(a, 'ประกาศในวิชา')); });
-    if (path.course.closed) nodes.push(el('p', 'warn', 'วิชานี้ปิดแล้ว เปิดดูได้ แต่ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)'));
-    nodes.push(link('btn line', 'ข้อมูลรายวิชา', '#info/' + id));
+    var side = [];
+    (path.news || []).forEach(function (a) { side.push(khit.newsCard(a, 'ประกาศในวิชา')); });
+    if (path.course.closed) side.push(el('p', 'warn', 'วิชานี้ปิดแล้ว เปิดดูได้ แต่ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)'));
+    side.push(link('btn line', 'ข้อมูลรายวิชา', '#info/' + id));
     var waiting = path.units.some(function (u) { return u.items.some(khit.isWaiting); });
     if (path.complete) {
       var all = el('section', 'card ' + (waiting ? 'pendingcheck' : 'done'));
       all.append(waiting ? khit.hourglass('big') : khit.tick('big'), el('b', '', waiting ? 'ส่งครบแล้ว รอครูตรวจ' : 'เรียนครบแล้ว'));
-      nodes.push(all);
+      side.push(all);
     }
     var line = el('div', 'timeline');
     path.units.forEach(function (u, n) {
@@ -45,8 +46,12 @@
       box.append(list);
       line.append(box);
     });
-    if (path.units.length) nodes.push(line);
-    if (!path.units.length) nodes.push(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
+    // จอกว้าง: บทเรียนอยู่ซ้าย ประกาศและข้อมูลประกอบอยู่ขวา ; มือถือเรียงประกาศก่อนบทเรียนเหมือนเดิม
+    var grid = el('div', 'coursegrid'), notes = el('div', 'stack side'), main = el('div', 'stack main');
+    notes.append.apply(notes, side);
+    main.append(path.units.length ? line : el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
+    grid.append(notes, main);
+    nodes.push(grid);
     $('course').replaceChildren.apply($('course'), nodes);
   }
 

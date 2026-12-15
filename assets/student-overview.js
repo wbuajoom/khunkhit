@@ -4,6 +4,13 @@
 
   function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
   function section(title, node) { return [el('h2', '', title), node]; }
+  // บล็อกของภาพรวม: order = ลำดับบนมือถือ ; col = คอลัมน์บนจอกว้าง
+  function block(order, col, nodes) {
+    var b = el('div', 'ovblock ' + col);
+    b.style.order = String(order);
+    b.append.apply(b, nodes);
+    return b;
+  }
   function box(cls) { return el('section', 'card ' + (cls || 'list')); }
   function two(title, sub) { var w = el('span', 'who'); w.append(el('b', '', title), el('p', 'mut', sub)); return w; }
   function localDate(ms) {
@@ -50,8 +57,10 @@
     } else {
       top.append(el('b', '', h.courses.length ? 'ไม่มีบทเรียนค้างตอนนี้' : 'ยังไม่มีวิชา'), link('btn gold', h.courses.length ? 'ดูวิชาของฉัน' : 'ลงทะเบียนเรียน', '#courses'));
     }
+    top.classList.add('ovtop');
     out.push(top);
     if (invite) out.push(invite);
+    var main = el('div', 'ovcol'), side = el('div', 'ovcol');
 
     var rem = box();
     if (h.reminders.length) {
@@ -61,18 +70,18 @@
         rem.append(row);
       });
     } else rem.append(el('p', 'mut', 'ตามแผนดีอยู่ ไม่มีเรื่องที่ต้องรีบทำ'));
-    out.push.apply(out, section('เตือนฉัน', rem));
+    main.append(block(0, 'main', section('เตือนฉัน', rem)));
 
     if (h.timeline.length) {
       var tl = box();
       h.timeline.forEach(function (x) { tl.append(timelineRow(x)); });
-      out.push.apply(out, section('ไทม์ไลน์ของฉัน', tl));
+      main.append(block(1, 'main', section('ไทม์ไลน์ของฉัน', tl)));
     }
 
     var nb = el('div', 'stack');
     if (news.length) news.forEach(function (a) { nb.append(khit.newsCard(a, a.courseTitle ? 'วิชา ' + a.courseTitle : 'ประกาศทั่วไป')); });
     else nb.append(el('p', 'mut', 'ยังไม่มีประกาศ'));
-    out.push.apply(out, section('ประกาศ', nb));
+    side.append(block(2, 'side', section('ประกาศ', nb)));
 
     if (h.courses.length) {
       var cb = el('div', 'stack');
@@ -88,7 +97,7 @@
         card.append(el('p', 'mut next', c.next ? 'ถัดไป: ' + c.next.title : c.complete ? 'เรียนครบทุกรายการที่เปิดแล้ว' : 'ครูยังไม่ได้เผยแพร่บทเรียน'));
         cb.append(card);
       });
-      out.push.apply(out, section('ความคืบหน้ารายวิชา', cb));
+      side.append(block(3, 'side', section('ความคืบหน้ารายวิชา', cb)));
     }
 
     var week = el('section', 'week');
@@ -97,7 +106,7 @@
       cell.append(el('b', '', String(x[0])), el('p', '', x[1]));
       week.append(cell);
     });
-    out.push.apply(out, section('สัปดาห์นี้', week));
+    side.append(block(4, 'side', section('สัปดาห์นี้', week)));
 
     if (h.latest.length) {
       var res = box();
@@ -107,8 +116,11 @@
         row.append(dot(w.color), who, el('b', '', w.score + ' / ' + w.maxScore));
         res.append(row);
       });
-      out.push.apply(out, section('ผลล่าสุดจากครู', res));
+      main.append(block(5, 'main', section('ผลล่าสุดจากครู', res)));
     }
+    var grid = el('div', 'ovgrid');
+    grid.append(main, side);
+    out.push(grid);
     return out;
   };
 
@@ -183,7 +195,7 @@
       (groups[key] = groups[key] || []).push(e);
     });
     Object.keys(groups).forEach(function (k) {
-      var stack = el('div', 'stack');
+      var stack = el('div', 'stack cardgrid');
       groups[k].forEach(function (e) { stack.append(regCard(e, reload)); });
       out.push(el('h2', '', k), stack);
     });
@@ -199,6 +211,7 @@
       if (!by[w.courseId]) { by[w.courseId] = { id: w.courseId, title: w.courseTitle, color: w.color, list: [] }; groups.push(by[w.courseId]); }
       by[w.courseId].list.push(w);
     });
+    var wrap = el('div', 'cardgrid');
     groups.forEach(function (g) {
       var b = box();
       g.list.forEach(function (w) {
@@ -209,8 +222,11 @@
       b.append(link('btn line small', 'ดูงานทั้งหมดของวิชานี้', '#works/' + g.id));
       var head = el('h2', '');
       head.append(dot(g.color), document.createTextNode(g.title));
-      out.push(head, b);
+      var one = el('div', 'stack');
+      one.append(head, b);
+      wrap.append(one);
     });
+    out.push(wrap);
     return out;
   };
 
@@ -218,6 +234,7 @@
   khit.allResults = function (r) {
     var out = [el('h1', 'plain', 'ผลการเรียน')];
     if (!r.results.length) return out.concat(el('p', 'mut', 'ยังไม่มีวิชาที่อนุมัติแล้ว'));
+    var rg = el('div', 'cardgrid');
     r.results.forEach(function (x) {
       var card = link('card ccard', '', '#scores/' + x.courseId), top = el('div', 'line2');
       card.style.setProperty('--c', x.color);
@@ -227,8 +244,9 @@
         el('p', '', 'คะแนนที่ตรวจแล้ว ' + x.earned + ' / ' + x.max + ' (' + x.graded + ' จาก ' + x.total + ' งาน)'));
       if (x.grade) card.append(khit.chip([x.grade.announced ? 'ประกาศผลแล้ว' : 'ผลตอนนี้', x.grade.announced ? 'ok' : 'wait']));
       if (x.criteria) card.append(khit.chip(x.criteria.pass ? ['ผ่านเกณฑ์จบวิชา', 'ok'] : ['ยังไม่ถึงเกณฑ์ ' + x.criteria.left + ' ข้อ', 'back']));
-      out.push(card);
+      rg.append(card);
     });
+    out.push(rg);
     return out;
   };
 })();
