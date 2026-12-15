@@ -37,6 +37,7 @@
         if (p.complete) c.append(khit.chip(p.waiting ? ['ส่งครบแล้ว รอครูตรวจ', 'wait'] : ['เรียนครบแล้ว', 'ok']));
         else if (p.late) c.append(khit.chip(['ช้ากว่าแผน', 'back']));
       }
+      if (e.course.closed) c.append(khit.chip(['ปิดวิชาแล้ว', 'off']));
       c.append(el('p', 'mut next', [e.course.teacherName, e.course.term].filter(Boolean).join(' · ')));
       return c;
     }
@@ -116,7 +117,7 @@
     khit.api('join', body).then(function (r) {
       b.disabled = false;
       if (!r.ok) return khit.toast(r.error, true);
-      khit.toast(r.status === 'approved' ? 'เข้าห้องเรียบร้อย' : 'ส่งคำขอแล้ว รอครูอนุมัติ');
+      khit.toast(r.status === 'approved' ? 'เข้าห้องเรียบร้อย' : r.late ? 'เลยช่วงลงทะเบียนแล้ว ส่งคำขอให้ครูพิจารณา' : 'ส่งคำขอแล้ว รอครูอนุมัติ');
       form.elements.code.value = '';
       location.hash = '';
     });

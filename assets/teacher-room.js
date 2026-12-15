@@ -63,6 +63,7 @@
     list.forEach(function (s) {
       var row = el('div', 'row wrap'), who = el('div', 'who'), acts = el('div', 'acts');
       who.append(el('b', '', s.name), el('p', 'mut', s.studentId + ' · ' + s.classRoom + ' เลขที่ ' + s.number + ' · ' + s.email));
+      if (s.late) who.append(el('span', 'chip wait', 'สมัครหลังปิดรับ'));
       if (s.duplicate) who.append(el('span', 'chip wait', 'เลขประจำตัวซ้ำกับคนอื่น'));
       acts.append(button('btn small', 'อนุมัติ', decide(s, 'approved', 'อนุมัติแล้ว')),
         small(khit.confirmButton('ปฏิเสธ', 'ยืนยันปฏิเสธ', decide(s, 'rejected', 'ปฏิเสธแล้ว'))));

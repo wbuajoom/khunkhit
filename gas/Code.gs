@@ -72,6 +72,10 @@ function route_(action, body) {
     newsSave: () => news_save_(body, user),
     newsDecide: () => news_decide_(body, user),
     newsDelete: () => news_delete_(body, user),
+    terms: () => term_list_(user),
+    saveTerm: () => term_save_(body, user),
+    closeCourse: () => course_close_(body, user),
+    regradeQuiz: () => quiz_regrade_(body, user),
     createCourse: () => course_create_(body, user),
     courseInfo: () => info_get_(body, user),
     saveCourseInfo: () => info_save_(body, user),
@@ -108,6 +112,7 @@ function setupKhunKhit() {
       active: true, invitedBy: 'setup', createdAt: now, updatedAt: now
     });
   }
+  backup_install_(); // สำรองชีตทุกวันและล้างรายการเข้าสู่ระบบที่หมดอายุ
   console.log('พร้อมใช้งาน ผู้ดูแล: ' + email);
   console.log('ชีตฐานข้อมูล: ' + db_().getUrl());
 }

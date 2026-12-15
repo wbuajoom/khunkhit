@@ -218,14 +218,61 @@
           all_.style.alignSelf = 'flex-start';
           table.append(all_);
         }
+        var graded = r.students.some(function (s) { return s.sub && s.sub.status === 'graded'; });
+        var regrade = quiz && (r.started || graded) ? regradeForm(w, redraw) : null;
         var del = khit.confirmButton('ลบงานนี้', 'ยืนยันลบงานและคะแนนทั้งหมด', function (b) {
           send('deleteWork', { workId: workId }, b, 'ลบแล้ว', function () { location.hash = 'works/' + courseId; });
         });
         del.style.alignSelf = 'flex-start';
         show([title(quiz ? 'ผลแบบทดสอบ' : 'ตรวจงาน', link('btn line small', 'กลับไปรายการงาน', '#works/' + courseId)), info, table,
-          workForm(all.categories, w, redraw, w.mode, r.started), del]);
+          workForm(all.categories, w, redraw, w.mode, r.started)].concat(regrade || [], del));
       });
     });
+  }
+
+  // แก้เฉลยแล้วตรวจใหม่ทั้งห้อง (แก้ได้เฉพาะเฉลย คำถามคงเดิม)
+  function regradeForm(w, redraw) {
+    var box = el('details', 'card'), f = el('form', 'stack'), read = [];
+    box.append(el('summary', 'text', 'แก้เฉลยแล้วตรวจใหม่'));
+    w.blocks.forEach(function (q, i) {
+      var item = el('div', 'keyrow'), key = null;
+      item.append(el('b', '', (i + 1) + '. ' + q.text));
+      if (q.type === 'mcq') {
+        key = select(q.options.map(function (o, k) { return [String(k), o]; }), String(q.correct));
+        item.append(field('ตัวเลือกที่ถูก', key, true));
+      } else if (q.type === 'tf') {
+        key = select([['true', 'ถูก'], ['false', 'ผิด']], String(q.correct));
+        item.append(field('เฉลย', key, true));
+      } else if (q.type === 'fill') {
+        key = el('textarea'); key.rows = 2; key.value = q.answers.join('\n');
+        item.append(field('คำตอบที่ถูก (บรรทัดละ 1 คำ)', key, true));
+      }
+      var free = check('ให้คะแนนข้อนี้ทุกคน', q.free === true);
+      item.append(free.box);
+      f.append(item);
+      read.push(function (keys) {
+        var k = { free: free.input.checked };
+        if (q.type === 'mcq') k.correct = Number(key.value);
+        if (q.type === 'tf') k.correct = key.value === 'true';
+        if (q.type === 'fill') k.answers = key.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        keys[q.id] = k;
+      });
+    });
+    var go = khit.confirmButton('ตรวจใหม่ทั้งห้อง', 'ยืนยัน คะแนนจะเปลี่ยนตามเฉลยใหม่', function (b) {
+      var keys = {};
+      read.forEach(function (fn) { fn(keys); });
+      b.disabled = true;
+      khit.api('regradeQuiz', { courseId: courseId, workId: w.workId, keys: keys }).then(function (res) {
+        b.disabled = false;
+        if (!res.ok) return khit.toast(res.error, true);
+        khit.toast('ตรวจใหม่แล้ว คะแนนเปลี่ยน ' + res.changed + ' คน' + (res.kept ? ' (ไม่ทับคะแนนที่ครูแก้เอง ' + res.kept + ' คน)' : ''));
+        redraw();
+      });
+    });
+    f.onsubmit = function (ev) { ev.preventDefault(); };
+    f.append(go);
+    box.append(f);
+    return box;
   }
 
   function drawAnswers(r, s, workId) {

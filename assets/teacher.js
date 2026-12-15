@@ -92,7 +92,9 @@
     $('newCourse').hidden = hash !== 'new';
     $('admin').hidden = !(hash === 'teachers' && me.isAdmin);
     document.querySelector('.me').open = false;
-    if (hash === 'teachers' && me.isAdmin) loadTeachers();
+    $('termAdmin').hidden = $('admin').hidden;
+    if (hash === 'teachers' && me.isAdmin) { loadTeachers(); khit.showTerms(); }
+    if (hash === 'new') khit.fillTerms($('newTerm'), $('newTerm').value, true);
     if (!hash) loadCourses();
     if (hash === 'news') khit.showNews('');
     if (sub) {
@@ -117,12 +119,16 @@
       if (news) badge(news);
       $('newsCount').textContent = 'รออนุมัติ ' + r.pendingNews;
       if (!r.courses.length) { box.replaceChildren(el('p', 'mut', 'ยังไม่มีวิชา กด "สร้างวิชาใหม่" เพื่อเริ่ม')); return; }
-      box.replaceChildren.apply(box, r.courses.map(function (c) {
+      // วิชาที่ปิดแล้วเรียงไว้ท้าย
+      var list = r.courses.slice().sort(function (a, b) { return Number(a.closed) - Number(b.closed); });
+      box.replaceChildren.apply(box, list.map(function (c) {
         courses[c.courseId] = c;
         var a = khit.link('card course', '', '#progress/' + c.courseId);
         a.style.setProperty('--c', c.color);
         a.append(el('h2', '', c.title), el('p', 'mut', [c.term, c.rooms, c.students + ' คน'].filter(Boolean).join(' · ')));
         if (c.pending) a.append(el('span', 'chip wait', 'รออนุมัติ ' + c.pending + ' คน'));
+        if (c.closed) { a.classList.add('closed'); a.append(el('span', 'chip off', 'ปิดวิชาแล้ว')); }
+        else if (c.termEnded) a.append(el('span', 'chip wait', 'จบภาคเรียนแล้ว ควรปิดวิชา'));
         return a;
       }));
     });

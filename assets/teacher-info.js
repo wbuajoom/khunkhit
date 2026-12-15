@@ -33,11 +33,12 @@
       card.append(el('h2', '', g[0]));
       g[1].forEach(function (f) {
         var label = el('label', 'field' + (f[3] || WIDE.indexOf(f[0]) >= 0 ? ' wide' : ''));
-        var input = el(f[3] ? 'textarea' : 'input');
+        var input = el(f[0] === 'term' ? 'select' : f[3] ? 'textarea' : 'input');
         if (f[3]) input.rows = f[3];
         var from = f[0] === 'title' || f[0] === 'code' || f[0] === 'term' || f[0] === 'rooms' ? r.course : r.info;
-        input.value = String(from[f[0]] === undefined ? '' : from[f[0]]);
-        input.maxLength = f[2]; input.placeholder = f[4];
+        var value = String(from[f[0]] === undefined ? '' : from[f[0]]);
+        if (f[0] === 'term') khit.fillTerms(input, value, false);
+        else { input.value = value; input.maxLength = f[2]; input.placeholder = f[4]; }
         if (f[0] === 'credits' || f[0] === 'hours') input.inputMode = 'decimal';
         if (f[0] === 'title') input.required = true;
         inputs[f[0]] = input;
@@ -67,7 +68,28 @@
         khit.toast('บันทึกแล้ว');
       });
     };
-    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), form);
+    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), form, closing(id, r.course));
+  }
+
+  // ปิดวิชาเมื่อจบเทอม: ข้อมูลยังอยู่ครบ เปิดกลับได้
+  function closing(id, c) {
+    var box = el('section', 'card');
+    box.append(el('h2', '', c.closed ? 'วิชานี้ปิดแล้ว' : 'ปิดวิชา'));
+    if (c.termEnded && !c.closed) box.append(el('p', 'warn', 'เลยวันจบภาคเรียนแล้ว'));
+    box.append(el('p', 'mut', 'เมื่อปิด นักเรียนยังเปิดดูได้ แต่ส่งงาน ทำแบบทดสอบ และลงทะเบียนไม่ได้ คะแนนแก้ได้เฉพาะคนที่ติด ร (ตั้ง ร ในหน้าคะแนน)'));
+    function set(closed, b) {
+      b.disabled = true;
+      khit.api('closeCourse', { courseId: id, closed: closed }).then(function (res) {
+        if (!res.ok) { b.disabled = false; return khit.toast(res.error, true); }
+        khit.setCourse(res.course);
+        khit.toast(closed ? 'ปิดวิชาแล้ว' : 'เปิดวิชาแล้ว');
+        khit.showInfo(id);
+      });
+    }
+    var b = c.closed ? el('button', 'btn line', 'เปิดวิชาอีกครั้ง') : khit.confirmButton('ปิดวิชา', 'ยืนยันปิดวิชา', function (x) { set(true, x); });
+    if (c.closed) { b.type = 'button'; b.onclick = function () { set(false, b); }; }
+    box.append(b);
+    return box;
   }
 
   khit.showInfo = function (id) {

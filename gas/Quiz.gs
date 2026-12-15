@@ -42,6 +42,7 @@ function quiz_blocks_(list) {
       b.pairs = (Array.isArray(q.pairs) ? q.pairs : []).map(p => ({ left: clean(p && p.left), right: clean(p && p.right) })).filter(p => p.left || p.right);
       if (b.pairs.length < 2 || b.pairs.length > 10 || b.pairs.some(p => !p.left || !p.right)) return { error: at + 'ใส่คู่ที่ครบ 2 ถึง 10 คู่' };
     }
+    if (q.free === true) b.free = true; // ครูให้คะแนนข้อนี้ทุกคน (ตั้งตอนตรวจใหม่)
     max += points;
     out.push(b);
   }
@@ -119,6 +120,7 @@ function quiz_mark_(blocks, answers, set, seed) {
       correct = b.pairs.map(p => p.left + ' = ' + p.right).join('\n');
       part = got.filter((g, k) => g === b.pairs[k].right).length / b.pairs.length;
     }
+    if (b.free) part = 1; // ครูให้คะแนนข้อนี้ทุกคน
     return { text: b.text, type: b.type, points: b.points, got: work_round_(b.points * part), yours: yours, correct: correct };
   });
 }
@@ -168,6 +170,8 @@ function quiz_start_(body, user) {
     let s = quiz_find_(w.workId, user.email);
     if (s && work_hasScore_(s)) return quiz_result_(s, w);
     if (!visible) return { ok: false, error: 'แบบทดสอบนี้ยังไม่เปิดให้ทำ' };
+    // คนที่กำลังทำค้างอยู่ตอนปิดวิชา ทำต่อจนส่งได้
+    if ((!s || s.status !== 'doing') && course_locked_(x.c, user.email)) return { ok: false, error: COURSE_CLOSED };
     const set = quiz_settings_(w), now = Date.now();
     let d = quiz_detail_(s);
     if (!s || s.status !== 'doing') {
@@ -260,6 +264,7 @@ function quiz_control_(body, user) {
       return { ok: true };
     }
     if (body.cmd !== 'reset') return { ok: false, error: 'คำสั่งไม่ถูกต้อง' };
+    if (course_locked_(c, String(e.email))) return { ok: false, error: 'วิชาปิดแล้ว เปิดให้ทำใหม่ได้เฉพาะคนที่ติด ร' };
     const d = quiz_detail_(s), now = Date.now();
     const history = (d.history || []).concat({ at: now, score: s.score === '' ? '' : Number(s.score), leaves: (d.leaves || []).length, reason: d.reason || '' }).slice(-5);
     db_update_('Submissions', s._row, Object.assign(s, {
@@ -288,4 +293,47 @@ function quiz_attempt_(s) {
     leaves: (d.leaves || []).length, resumes: d.resumes || 0, reason: String(d.reason || ''), tries: (d.history || []).length,
     minutes: d.startedAt && s.submittedAt !== '' ? Math.max(1, Math.round((Number(s.submittedAt) - d.startedAt) / 60000)) : 0
   };
+}
+
+// ครู: แก้เฉลยแล้วตรวจใหม่ทั้งห้อง ; keys = {รหัสข้อ: {correct} หรือ {answers} หรือ {free:true}}
+// แก้ได้เฉพาะเฉลยของปรนัย ถูกผิด เติมคำ ; ข้อจับคู่ให้คะแนนทุกคนได้อย่างเดียว (คำถามและตัวเลือกคงเดิม)
+function quiz_regrade_(body, user) {
+  const keys = body.keys && typeof body.keys === 'object' ? body.keys : {};
+  return content_edit_(body, user, c => {
+    const w = work_list_(c.courseId).find(r => r.workId === body.workId && r.mode === 'quiz');
+    if (!w) return QUIZ_GONE;
+    if (course_isClosed_(c)) return { ok: false, error: 'วิชาปิดแล้ว เปิดวิชาก่อนจึงตรวจใหม่ได้' };
+    const before = work_blocks_(w), after = JSON.parse(JSON.stringify(before));
+    for (const b of after) {
+      const k = keys[b.id];
+      if (!k) continue;
+      if (k.free === true) b.free = true; else if (k.free === false) delete b.free;
+      if (b.type === 'mcq' && k.correct !== undefined) {
+        if (typeof k.correct !== 'number' || b.options[k.correct] === undefined) return { ok: false, error: 'เลือกตัวเลือกที่ถูกให้ครบ' };
+        b.correct = k.correct;
+      } else if (b.type === 'tf' && k.correct !== undefined) {
+        if (typeof k.correct !== 'boolean') return { ok: false, error: 'เลือกว่าถูกหรือผิด' };
+        b.correct = k.correct;
+      } else if (b.type === 'fill' && k.answers !== undefined) {
+        const list = (Array.isArray(k.answers) ? k.answers : []).map(v => String(v).trim().slice(0, 300)).filter(Boolean).slice(0, 10);
+        if (!list.length) return { ok: false, error: 'ใส่คำตอบที่ถูกอย่างน้อย 1 คำ' };
+        b.answers = list;
+      }
+    }
+    const set = quiz_settings_(w);
+    const total = (blocks, s, d) => work_round_(quiz_mark_(blocks, quiz_json_(s.answers, {}), set, String(d.seed)).reduce((n, r) => n + r.got, 0));
+    let changed = 0, kept = 0;
+    db_rows_('Submissions').filter(s => s.workId === w.workId && work_hasScore_(s)).forEach(s => {
+      const d = quiz_detail_(s);
+      if (!d.seed) return;
+      // คะแนนที่ครูแก้เองไว้ ไม่ทับ
+      if (Number(s.score) !== total(before, s, d)) { kept++; return; }
+      const score = total(after, s, d);
+      if (score === Number(s.score)) return;
+      changed++;
+      db_update_('Submissions', s._row, Object.assign(s, { score: score, updatedAt: Date.now() }));
+    });
+    db_update_('Works', w._row, Object.assign(w, { blocks: JSON.stringify(after), updatedAt: Date.now() }));
+    return { ok: true, changed: changed, kept: kept };
+  });
 }

@@ -11,6 +11,9 @@ const sheet = () => {
     setFrozenRows() {},
     appendRow: r => d.push(r.slice()),
     deleteRow: i => d.splice(i - 1, 1),
+    deleteRows: (i, k) => d.splice(i - 1, k),
+    getMaxRows: () => d.length,
+    insertRowAfter() {},
     getRange: (row, col, n = 1, m = 1) => ({
       getValues: () => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => unq((d[row - 1 + i] || [])[col - 1 + j] ?? ''))),
       setValues: v => v.forEach((r, i) => { d[row - 1 + i] = d[row - 1 + i] || []; r.forEach((x, j) => { d[row - 1 + i][col - 1 + j] = x; }); })
@@ -20,13 +23,21 @@ const sheet = () => {
 };
 const ss = { getSheetByName: n => sheets[n], insertSheet: n => (sheets[n] = sheet()), getId: () => 'SS1', getUrl: () => 'url' };
 const files = {};
+// โฟลเดอร์สำรอง: เก็บแค่ชื่อและสถานะถังขยะ
+const copies = [], triggers = [];
+const copyFile = f => ({ getName: () => f.name, isTrashed: () => f.trashed, setTrashed: v => { f.trashed = v; } });
+const backupFolder = { getId: () => 'BACKUP', getFiles: () => { const list = copies.slice(); let i = 0; return { hasNext: () => i < list.length, next: () => copyFile(list[i++]) }; } };
 const ctx = {
   DriveApp: {
-    createFolder: () => ({ getId: () => 'FOLDER' }),
-    getFolderById: () => ({ createFile: b => { const id = 'f' + Object.keys(files).length; files[id] = { bytes: b.bytes, trashed: false }; return { getId: () => id }; } }),
-    getFileById: id => ({ setTrashed: v => { files[id].trashed = v; }, getBlob: () => ({ getBytes: () => files[id].bytes }) })
+    createFolder: name => name === 'KhunKhit-สำรอง' ? backupFolder : ({ getId: () => 'FOLDER' }),
+    getFolderById: id => id === 'BACKUP' ? backupFolder : ({ createFile: b => { const id = 'f' + Object.keys(files).length; files[id] = { bytes: b.bytes, trashed: false }; return { getId: () => id }; } }),
+    getFileById: id => id === 'SS1' ? { makeCopy: name => copies.push({ name, trashed: false }) } : ({ setTrashed: v => { files[id].trashed = v; }, getBlob: () => ({ getBytes: () => files[id].bytes }) })
   },
   console: { log() {}, error() {} },
+  ScriptApp: {
+    getProjectTriggers: () => triggers.map(h => ({ getHandlerFunction: () => h })),
+    newTrigger: h => { const b = { timeBased: () => b, everyDays: () => b, atHour: () => b, inTimezone: () => b, create: () => triggers.push(h) }; return b; }
+  },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k], setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss, flush() {} },
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
@@ -43,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -513,5 +524,122 @@ check(p.complete && p.waiting, 'ส่งแล้วรอตรวจ');
 I('grade', { workId: w.refId, rows: [{ enrollId: I('workDetail', { workId: w.refId }).students[0].enrollId, score: 8 }] });
 p = post('myCourses', { token: kid.token }).enrollments[0].progress;
 check(p.complete && !p.waiting, 'ตรวจแล้วไม่ค้าง');
+}
+// ---------- ภาคเรียนและช่วงลงทะเบียน ----------
+{
+const boss = login('owner@gmail.com', { hd: undefined }), t = login('t2@bp-school.ac.th');
+const today = ctx.plan_today_(), now = ctx.term_keyOf_(today), term = ctx.term_parse_(now);
+const day = k => ctx.plan_addDays_(today, k);
+check(ctx.term_parse_('1/2569').start === '2026-04-01' && ctx.term_parse_('1/2569').end === '2026-09-30', 'เทอม 1');
+check(ctx.term_parse_('2/2569').start === '2026-10-01' && ctx.term_parse_('2/2569').end === '2027-03-31', 'เทอม 2 จบ 31 มี.ค.');
+check(ctx.term_keyOf_('2027-03-31') === '2/2569' && ctx.term_keyOf_('2027-04-01') === '1/2570', 'คิดเทอมจากวันที่');
+check(ctx.term_parse_('ฤดูร้อน') === null, 'ชื่อแบบอื่นไม่มีช่วงเวลา');
+const terms = post('terms', { token: t.token });
+check(terms.ok && terms.current === now && !terms.canEdit && terms.terms.length === 4, 'ครูดูรายการเทอมได้');
+const save = (b, who = boss) => post('saveTerm', { token: who.token, termKey: now, ...b });
+check(!save({ regStart: day(0), regEnd: day(0) }, t).ok, 'ครูตั้งช่วงรับไม่ได้');
+check(!save({ regStart: day(0) }).ok, 'ต้องมีทั้งเปิดและปิด');
+check(!save({ regStart: day(1), regEnd: day(0) }).ok, 'ปิดก่อนเปิดไม่ได้');
+check(!save({ regStart: day(0), regEnd: ctx.plan_addDays_(term.end, 1) }).ok, 'ปิดรับหลังจบเทอมไม่ได้');
+const cid = post('createCourse', { token: t.token, title: 'เทอม', term: now }).courseId;
+const T = (a, b = {}) => post(a, { token: t.token, courseId: cid, ...b });
+T('setRoom', { approval: 'auto' });
+const code = T('courseRoom').course.joinCode;
+const join = (id, sid) => { const u = login(id + '@bp-school.ac.th'); return [u, post('join', { token: u.token, code, studentId: sid, name: 'n', classRoom: 'ม.2/1', number: '1' })]; };
+// ยังไม่เปิดรับ
+if (day(1) <= term.end) {
+  check(save({ regStart: day(1), regEnd: day(1) }).ok, 'ตั้งช่วงรับ');
+  const early = join('w1', '90001')[1];
+  check(!early.ok && early.error.includes('เปิดรับ'), 'ก่อนเปิดรับสมัครไม่ได้');
+}
+save({ regStart: day(0), regEnd: day(0) });
+const [kid, inTime] = join('w2', '90002');
+check(inTime.status === 'approved' && !inTime.late, 'ในช่วงรับ อนุมัติอัตโนมัติ');
+save({ regStart: day(-2), regEnd: day(-1) });
+const [late, after] = join('w3', '90003');
+check(after.status === 'pending' && after.late, 'หลังปิดรับ รอครูอนุมัติ');
+check(T('courseRoom').students.find(s => s.studentId === '90003').late, 'ครูเห็นว่าสมัครหลังปิดรับ');
+save({ regStart: '', regEnd: '' });
+check(join('w4', '90004')[1].status === 'approved', 'ยกเลิกช่วงรับแล้วรับตลอด');
+const old = post('createCourse', { token: t.token, title: 'เก่า', term: '1/2500' }).courseId;
+const oldCode = post('courseRoom', { token: t.token, courseId: old }).course.joinCode;
+check(post('join', { token: kid.token, code: oldCode, studentId: '90002', name: 'n', classRoom: 'ม.2/1', number: '1' }).error.includes('จบแล้ว'), 'เทอมจบแล้วสมัครไม่ได้');
+// แผนไม่เกินวันจบเทอม
+const eid = () => T('courseRoom').students.find(s => s.studentId === '90002').enrollId;
+const unit = T('saveUnit', { title: 'u', published: true, weeks: 52 }).unitId;
+check(!T('setPlan', { enrollId: eid(), startDate: today, endDate: ctx.plan_addDays_(term.end, 1) }).ok, 'ตั้งวันสิ้นสุดเกินเทอมไม่ได้');
+check(T('setPlan', { enrollId: eid(), startDate: today }).ok, 'ตั้งวันเริ่ม');
+const plan = ctx.plan_for_(ctx.plan_enrollment_(cid, 'w2@bp-school.ac.th'), ctx.content_units_(cid));
+check(plan.endDate === term.end, 'วันสิ้นสุดถูกตัดที่วันจบเทอม');
+
+// ---------- แก้เฉลยแล้วตรวจใหม่ ----------
+const quiz = T('saveWork', { title: 'q', maxScore: 1, mode: 'quiz', published: true, settings: { leave: 'none', shuffle: false }, blocks: [
+  { type: 'mcq', text: 'a', points: 2, options: ['x', 'y'], correct: 0 }, { type: 'tf', text: 'b', points: 1, correct: true }, { type: 'fill', text: 'c', points: 1, answers: ['แมว'] }] });
+check(quiz.ok && quiz.workId, 'สร้างแบบทดสอบ');
+T('saveItem', { unitId: unit, kind: 'work', refId: quiz.workId, required: true });
+const K = (a, b = {}) => post(a, { token: kid.token, courseId: cid, workId: quiz.workId, ...b });
+const start = K('quizStart');
+check(start.ok, 'เริ่มทำ');
+const blocks = () => ctx.work_blocks_(ctx.work_list_(cid).find(w => w.workId === quiz.workId));
+ctx.db_reset_();
+const [a, b, c] = blocks();
+const answers = { [a.id]: 1, [b.id]: true, [c.id]: 'หมา' };
+check(K('quizSubmit', { answers }).ok, 'ส่งคำตอบ');
+const score = () => T('workDetail', { workId: quiz.workId }).students.find(s => s.studentId === '90002').sub.score;
+check(Number(score()) === 1, 'คะแนนก่อนแก้เฉลย ' + score());
+check(!post('regradeQuiz', { token: kid.token, courseId: cid, workId: quiz.workId, keys: {} }).ok, 'นักเรียนตรวจใหม่ไม่ได้');
+const re = T('regradeQuiz', { workId: quiz.workId, keys: { [a.id]: { correct: 1 }, [c.id]: { answers: ['หมา', 'สุนัข'] } } });
+check(re.ok && re.changed === 1 && Number(score()) === 4, 'ตรวจใหม่ได้คะแนนตามเฉลยใหม่ ' + score());
+check(!T('regradeQuiz', { workId: quiz.workId, keys: { [a.id]: { correct: 7 } } }).ok, 'เฉลยผิดรูปแบบ');
+T('regradeQuiz', { workId: quiz.workId, keys: { [b.id]: { correct: false, free: true } } });
+check(Number(score()) === 4, 'ให้คะแนนข้อนี้ทุกคน');
+ctx.db_reset_();
+const kept = blocks();
+check(kept[1].free === true && kept[1].correct === false, 'เก็บเฉลยใหม่');
+check(T('saveWork', { workId: quiz.workId, title: 'q2', maxScore: 1, mode: 'quiz', published: true, settings: { leave: 'none' }, blocks: kept }).ok, 'หลังตรวจใหม่ยังแก้ชื่อได้');
+const enroll = () => T('workDetail', { workId: quiz.workId }).students.find(s => s.studentId === '90002').enrollId;
+T('grade', { workId: quiz.workId, rows: [{ enrollId: enroll(), score: 0.5 }] });
+const re2 = T('regradeQuiz', { workId: quiz.workId, keys: { [a.id]: { correct: 0 } } });
+check(re2.changed === 0 && re2.kept === 1 && Number(score()) === 0.5, 'ไม่ทับคะแนนที่ครูแก้เอง');
+
+// ---------- ปิดวิชา ----------
+const sheetWork = T('saveWork', { title: 's', maxScore: 10, mode: 'submit', published: true, blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+T('saveItem', { unitId: unit, kind: 'work', refId: sheetWork, required: true });
+ctx.db_reset_();
+const eq = ctx.work_blocks_(ctx.work_list_(cid).find(w => w.workId === sheetWork))[0].id;
+const send = () => post('submit', { token: kid.token, courseId: cid, workId: sheetWork, answers: { [eq]: 'ok' } });
+check(!post('closeCourse', { token: kid.token, courseId: cid, closed: true }).ok, 'นักเรียนปิดวิชาไม่ได้');
+check(T('closeCourse', { closed: true }).course.closed, 'ปิดวิชา');
+check(send().error === ctx.COURSE_CLOSED || send().error.includes('ปิดแล้ว'), 'ปิดแล้วส่งงานไม่ได้');
+check(post('join', { token: late.token, code, studentId: '90003', name: 'n', classRoom: 'ม.2/1', number: '1' }).error.includes('ปิดแล้ว'), 'ปิดแล้วลงทะเบียนไม่ได้');
+check(post('myPath', { token: kid.token, courseId: cid }).course.closed, 'นักเรียนยังเปิดดูได้');
+check(!T('grade', { workId: quiz.workId, rows: [{ enrollId: enroll(), score: 1 }] }).ok, 'ปิดแล้วแก้คะแนนไม่ได้');
+check(!T('deleteWork', { workId: sheetWork }).ok, 'ปิดแล้วลบงานไม่ได้');
+check(post('quizStart', { token: join('w5', '90005')[0].token, courseId: cid, workId: quiz.workId }).ok === false, 'คนนอกห้องเริ่มทำไม่ได้');
+const kid2 = login('w4@bp-school.ac.th');
+check(post('quizStart', { token: kid2.token, courseId: cid, workId: quiz.workId }).error === ctx.COURSE_CLOSED || post('quizStart', { token: kid2.token, courseId: cid, workId: quiz.workId }).error.includes('ปิดแล้ว'), 'ปิดแล้วเริ่มทำแบบทดสอบไม่ได้');
+check(T('setOverride', { enrollId: enroll(), override: 'ร' }).ok, 'ตั้ง ร ได้');
+check(send().ok, 'คนติด ร ส่งงานได้');
+check(T('grade', { workId: quiz.workId, rows: [{ enrollId: enroll(), score: 1 }] }).ok, 'ให้คะแนนคนติด ร ได้');
+check(!T('closeCourse', { closed: false }).course.closed, 'เปิดวิชากลับได้');
+}
+// ---------- สำรองชีตและล้าง session ----------
+{
+check(triggers.length === 1 && triggers[0] === 'dailyKhunKhit', 'ตั้งตัวตั้งเวลาครั้งเดียว');
+const today = ctx.plan_today_();
+check(copies.filter(f => f.name.endsWith(today)).length === 1 && copies.filter(f => f.name.includes('รายเดือน')).length === 1, 'สำรองรายวันและรายเดือนไม่ซ้ำ');
+for (let i = 1; i <= 20; i++) copies.push({ name: 'KhunKhit-DB สำรอง 2020-01-' + String(i).padStart(2, '0'), trashed: false });
+for (let i = 1; i <= 9; i++) copies.push({ name: 'KhunKhit-DB รายเดือน 2020-0' + i, trashed: false });
+copies.push({ name: 'ไฟล์อื่น', trashed: false });
+ctx.dailyKhunKhit();
+const alive = p => copies.filter(f => !f.trashed && f.name.startsWith(p)).map(f => f.name);
+check(alive('KhunKhit-DB สำรอง').length === 14 && alive('KhunKhit-DB สำรอง').some(x => x.endsWith(today)), 'เก็บรายวัน 14 ชุดล่าสุด');
+check(alive('KhunKhit-DB รายเดือน').length === 6 && alive('ไฟล์อื่น').length === 1, 'เก็บรายเดือน 6 ชุด ไฟล์อื่นไม่แตะ');
+const keep = login('keep@bp-school.ac.th'), gone = login('gone@bp-school.ac.th');
+post('logout', { token: gone.token });
+const before = sheets.Sessions.data.length;
+ctx.dailyKhunKhit();
+check(sheets.Sessions.data.length < before && post('me', { token: keep.token }).ok, 'ล้าง session ที่ออกแล้ว ของที่ใช้อยู่ยังอยู่');
+check(!sheets.Sessions.data.slice(1).some(r => r[6]), 'ไม่เหลือแถวที่ยกเลิก');
 }
 console.log('ทั้งหมด ' + n + ' ข้อ');

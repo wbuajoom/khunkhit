@@ -117,6 +117,7 @@ function work_delete_(body, user) {
   let files = [];
   const res = content_edit_(body, user, c => {
     if (!work_list_(c.courseId).some(w => w.workId === body.workId)) return { ok: false, error: 'ไม่พบงานนี้' };
+    if (course_isClosed_(c)) return { ok: false, error: 'วิชาปิดแล้ว ลบงานไม่ได้ เปิดวิชาก่อน' };
     db_rows_('Submissions').filter(s => s.workId === body.workId).forEach(s => { files = files.concat(work_files_(s)); });
     db_remove_('Submissions', s => s.workId === body.workId);
     db_remove_('Items', i => i.courseId === c.courseId && i.refId === body.workId);
@@ -168,6 +169,7 @@ function work_grade_(body, user) {
     for (const r of rows) {
       const e = roster.find(x => x.enrollId === r.enrollId);
       if (!e) return { ok: false, error: 'ไม่พบนักเรียนในห้องนี้' };
+      if (course_isClosed_(c) && e.override !== 'ร') return { ok: false, error: 'วิชาปิดแล้ว แก้คะแนนได้เฉพาะคนที่ติด ร' };
       const returned = r.decision === 'returned';
       const clear = !returned && r.score === '';
       if (w.mode === 'quiz' && (returned || clear)) return { ok: false, error: 'แบบทดสอบส่งกลับหรือลบคะแนนไม่ได้ ใช้ "เปิดให้ทำใหม่"' };
@@ -253,6 +255,7 @@ function work_submit_(body, user) {
   const done = { ok: false, error: 'ครูตรวจงานนี้แล้ว ส่งใหม่ไม่ได้' };
   const before = find();
   if (work_hasScore_(before)) return done;
+  if (course_locked_(c, user.email)) return { ok: false, error: COURSE_CLOSED };
 
   // ใบงานไม่มีหัวข้อ = ส่งภาพอย่างเดียว ; มีหัวข้อ = แนบภาพเฉพาะเมื่อมีหัวข้อรูป
   const blocks = work_blocks_(w);

@@ -46,7 +46,7 @@
       <form id="create" class="formrow">
         <label class="field wide">ชื่อวิชา<input name="title" required maxlength="120" placeholder="การงานอาชีพ ม.2 · อาหารและโภชนาการ"></label>
         <label class="field">รหัสวิชา<input name="code" maxlength="20" placeholder="เช่น ง22101"></label>
-        <label class="field">ภาคเรียน/ปีการศึกษา<input name="term" maxlength="20" placeholder="2/2569"></label>
+        <label class="field">ภาคเรียน/ปีการศึกษา<select name="term" id="newTerm"></select></label>
         <label class="field">ห้องที่เรียน<input name="rooms" maxlength="80" placeholder="ม.2/1, ม.2/2"></label>
         <label class="field wide">คำอธิบายรายวิชา<textarea name="description" rows="3" maxlength="500"></textarea></label>
         <fieldset class="field wide"><legend>สีประจำวิชา</legend><div class="swatches">
@@ -74,6 +74,11 @@
       </form>
       <div id="teachers" class="list"></div>
     </section>
+    <section id="termAdmin" class="card list" hidden>
+      <h2>ภาคเรียนและช่วงลงทะเบียน</h2>
+      <p class="mut">วันของเทอมกำหนดไว้แล้ว กดที่เทอมเพื่อตั้งช่วงรับลงทะเบียน สมัครหลังปิดรับต้องให้ครูอนุมัติเอง</p>
+      <div id="terms"></div>
+    </section>
   </main>
 </div>
 <nav id="mnav" class="mnav" aria-label="เมนูครู (มือถือ)" hidden></nav>
@@ -87,6 +92,7 @@
 <script src="assets/news.js"></script>
 <script src="assets/teacher-news.js"></script>
 <script src="assets/teacher-blocks.js"></script>
+<script src="assets/teacher-terms.js"></script>
 <script src="assets/teacher-info.js"></script>
 <script src="assets/teacher-content.js"></script>
 <script src="assets/teacher-work.js"></script>

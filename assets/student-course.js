@@ -15,6 +15,7 @@
     var now = khit.currentUnit(path);
     var nodes = [khit.hero(path.course.color, path.course.title, path.course.teacherName + ' · เรียนแล้ว ' + path.percent + '%')];
     (path.news || []).forEach(function (a) { nodes.push(khit.newsCard(a, 'ประกาศในวิชา')); });
+    if (path.course.closed) nodes.push(el('p', 'warn', 'วิชานี้ปิดแล้ว เปิดดูได้ แต่ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)'));
     nodes.push(link('btn line', 'ข้อมูลรายวิชา', '#info/' + id));
     var waiting = path.units.some(function (u) { return u.items.some(khit.isWaiting); });
     if (path.complete) {

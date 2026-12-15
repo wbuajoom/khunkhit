@@ -20,8 +20,18 @@ function course_newCode_(used) {
   return code;
 }
 
+function course_isClosed_(c) { return !!String(c.closedAt || ''); }
+// ปิดวิชาแล้วส่งงานหรือเริ่มทำแบบทดสอบไม่ได้ ยกเว้นคนที่ติด ร
+function course_locked_(c, email) {
+  if (!course_isClosed_(c)) return false;
+  return !db_rows_('Enrollments').some(e => e.courseId === c.courseId && String(e.email) === email && e.override === 'ร');
+}
+const COURSE_CLOSED = 'วิชานี้ปิดแล้ว ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)';
+
 function course_view_(c) {
+  const term = term_parse_(c.term);
   return {
+    closed: course_isClosed_(c), termEnded: !!term && term.end < plan_today_(),
     courseId: c.courseId, title: String(c.title), code: String(c.code), term: String(c.term),
     rooms: String(c.rooms), description: String(c.description), color: String(c.color),
     teacherName: String(c.teacherName)
@@ -81,17 +91,29 @@ function course_create_(body, user) {
   });
 }
 
+function course_close_(body, user) {
+  return content_edit_(body, user, c => {
+    c.closedAt = body.closed === true ? Date.now() : '';
+    c.updatedAt = Date.now();
+    db_update_('Courses', c._row, c);
+    return { ok: true, course: course_view_(c) };
+  });
+}
+
 function course_room_(body, user) {
   const c = course_own_(body.courseId, user);
   if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
   const list = db_rows_('Enrollments').filter(e => e.courseId === c.courseId && (e.status === 'pending' || e.status === 'approved'));
+  const term = term_info_(c.term);
   return {
     ok: true,
+    term: term,
     course: Object.assign(course_view_(c), { joinCode: String(c.joinCode), open: course_isOpen_(c), approval: String(c.approval) }),
     students: list.map(e => ({
       enrollId: e.enrollId, email: String(e.email), studentId: String(e.studentId), name: String(e.name),
       classRoom: String(e.classRoom), number: String(e.number), status: String(e.status),
       startDate: plan_date_(e.startDate), endDate: plan_date_(e.endDate),
+      late: !!term && !!term.regEnd && e.status === 'pending' && new Date(Number(e.updatedAt) + 7 * 3600000).toISOString().slice(0, 10) > term.regEnd,
       duplicate: list.some(o => o.enrollId !== e.enrollId && String(o.studentId) === String(e.studentId))
     }))
   };
@@ -165,11 +187,17 @@ function course_join_(body, user) {
     const rows = db_rows_('Enrollments');
     const old = rows.find(e => e.courseId === c.courseId && String(e.email) === user.email);
     if (old && old.status === 'approved') return { ok: true, status: 'approved' };
+    // ช่วงลงทะเบียน: ก่อนเปิดรับหรือจบเทอมแล้วสมัครไม่ได้ ; หลังปิดรับสมัครได้แต่ครูต้องอนุมัติเอง
+    const term = term_info_(c.term), today = plan_today_();
+    if (course_isClosed_(c)) return { ok: false, error: 'วิชานี้ปิดแล้ว' };
+    if (term && today > term.end) return { ok: false, error: 'ภาคเรียน ' + term.key + ' จบแล้ว' };
+    if (term && term.regStart && today < term.regStart) return { ok: false, error: 'เปิดรับลงทะเบียนวันที่ ' + term_thai_(term.regStart) };
+    const late = !!term && !!term.regEnd && today > term.regEnd;
     // เลขประจำตัวที่อีเมลอื่นใช้อยู่ หรือคนที่เคยถูกปฏิเสธ/นำออก ต้องให้ครูตรวจเองเสมอ
     const taken = rows.some(e => String(e.studentId) === studentId && String(e.email) !== user.email &&
       (e.status === 'approved' || e.status === 'pending'));
     const seenBefore = old && old.status !== 'pending';
-    const status = c.approval === 'auto' && !taken && !seenBefore ? 'approved' : 'pending';
+    const status = c.approval === 'auto' && !taken && !seenBefore && !late ? 'approved' : 'pending';
     const now = Date.now();
     // คนที่เคยถูกนำออกแล้วสมัครใหม่ ต้องให้ครูกำหนดแผนใหม่
     if (old && old.status !== 'pending') { old.startDate = ''; old.endDate = ''; }
@@ -179,6 +207,6 @@ function course_join_(body, user) {
     };
     if (old) db_update_('Enrollments', old._row, Object.assign(old, data));
     else db_insert_('Enrollments', Object.assign({ enrollId: admin_id_('enr'), createdAt: now }, data));
-    return { ok: true, status: status };
+    return { ok: true, status: status, late: late };
   });
 }

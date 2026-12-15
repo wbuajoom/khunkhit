@@ -300,6 +300,7 @@ function content_mark_(body, user) {
   if (!c) return { ok: false, error: 'คุณยังไม่ได้อยู่ในวิชานี้' };
   const open = content_path_(c, user.email).units.some(u => u.items.some(i => i.itemId === body.itemId && i.kind !== 'work'));
   if (!open) return { ok: false, error: 'รายการนี้ยังไม่เปิดให้เรียน' };
+  if (course_isClosed_(c)) return { ok: true }; // วิชาปิดแล้ว: เปิดอ่านได้ ไม่บันทึกเพิ่ม
   return db_lock_(() => {
     const now = Date.now();
     if (!db_rows_('Progress').some(p => String(p.email) === user.email && p.itemId === body.itemId)) {
