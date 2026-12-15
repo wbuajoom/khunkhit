@@ -54,6 +54,16 @@
     return box;
   }
 
+  function meets(r) {
+    var box = card('', 'นัดหมายที่จะถึง');
+    r.meets.forEach(function (m) {
+      var row = line(m.title, m.courseTitle + ' · ' + khit.thaiWhen(m.liveAt), m.color);
+      row.append(link('btn line small', 'เปิด', '#content/' + m.courseId));
+      box.append(row);
+    });
+    return box;
+  }
+
   khit.showBoard = function () {
     var box = $('board');
     khit.api('teacherHome').then(function (r) {
@@ -62,6 +72,7 @@
       if (r.queue.length) cards.push(queue(r));
       if (r.follow.length) cards.push(follow(r));
       if (r.pending.length) cards.push(pending(r));
+      if (r.meets.length) cards.push(meets(r));
       if (r.soon.length) cards.push(soon(r));
       if (!cards.length) { box.replaceChildren(); return; }
       var head = el('h2', 'plain', 'ต้องทำวันนี้'), grid = el('div', 'cgrid wideboard');

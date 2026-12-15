@@ -72,7 +72,7 @@
     title.required = true;
     var url = input(item && item.url, 500, 'https://');
     var note = el('textarea'); note.rows = 4; note.maxLength = 2000; note.value = item ? item.note : '';
-    var live = khit.whenPicker('วันและเวลาเรียนสด', item && item.liveAt, 19, 0);
+    var live = khit.whenPicker('วันและเวลานัดหมาย', item && item.liveAt, 19, 0);
     var urlField = field('', url, true), noteField = field('', note, true);
     var req = check('ต้องเรียนจึงจะจบหน่วย', item ? item.required : true);
     // ส่วนของใบงาน/แบบทดสอบ: เลือกจากคลัง หรือไปสร้างใหม่
@@ -99,10 +99,10 @@
       titleField.hidden = isWork;
       pickField.hidden = create.hidden = !isWork || linked;
       openWork.hidden = !(isWork && linked);
-      urlField.firstChild.textContent = k === 'video' ? 'ลิงก์วิดีโอ' : k === 'live' ? 'ลิงก์ห้องเรียนสด (ใส่ภายหลังได้)' : 'ลิงก์';
+      urlField.firstChild.textContent = k === 'video' ? 'ลิงก์วิดีโอ' : k === 'live' ? 'ลิงก์ห้องประชุมหรือช่องทางนัดหมาย (ถ้ามี)' : 'ลิงก์';
       urlField.hidden = k === 'note' || isWork;
       noteField.hidden = isWork;
-      noteField.firstChild.textContent = k === 'note' ? 'ข้อความ' : 'คำแนะนำสำหรับนักเรียน';
+      noteField.firstChild.textContent = k === 'note' ? 'ข้อความ' : k === 'live' ? 'ช่องทางและรายละเอียด เช่น กลุ่มไลน์ ห้อง 305 หรือโทรหาครู' : 'คำแนะนำสำหรับนักเรียน';
       live.box.hidden = k !== 'live';
     }
     var save = el('button', 'btn', 'บันทึก'); save.type = 'submit';

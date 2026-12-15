@@ -9,14 +9,25 @@ function home_dueMs_(dueAt) {
   return Date.parse(t.length > 10 ? t.replace(' ', 'T') + ':00+07:00' : t + 'T23:59:00+07:00');
 }
 
+// นัดหมายที่จะถึงใน 14 วัน (รายการชนิดนัดหมายในหน่วยที่เผยแพร่แล้ว)
+function home_meets_(items, tag) {
+  const from = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+  const to = plan_addDays_(plan_today_(), 14) + ' 23:59';
+  return items.filter(i => i.kind === 'live' && i.liveAt && i.liveAt >= from && i.liveAt <= to)
+    .map(i => Object.assign({}, tag, { itemId: i.itemId, title: i.title, liveAt: i.liveAt, note: i.note, hasLink: !!i.url }));
+}
+
 function home_teacher_(user) {
   const now = Date.now();
-  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [] };
+  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [], meets: [] };
   db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c)).forEach(c => {
     const p = progress_get_({ courseId: c.courseId }, user);
     if (!p.ok) return;
     const tag = { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color) };
     out.waiting += p.waiting;
+    const open = {};
+    content_units_(c.courseId).forEach(u => { if (content_true_(u.published)) open[u.unitId] = true; });
+    out.meets = out.meets.concat(home_meets_(content_items_(c.courseId).filter(i => open[i.unitId]).map(i => ({ itemId: i.itemId, kind: String(i.kind), title: String(i.title), liveAt: String(i.liveAt), note: String(i.note), url: String(i.url) })), tag));
     p.queue.forEach(q => out.queue.push(Object.assign({}, tag, q)));
     p.students.forEach(s => {
       const behind = s.plan ? s.plan.behind.length : 0, away = s.daysAway >= HOME_DAY_AWAY || s.daysAway < 0;
@@ -42,6 +53,8 @@ function home_teacher_(user) {
   out.follow.sort((a, b) => weight(b) - weight(a));
   out.follow = out.follow.slice(0, HOME_LIMIT);
   out.queue = out.queue.slice(0, HOME_LIMIT);
+  out.meets.sort((a, b) => a.liveAt < b.liveAt ? -1 : 1);
+  out.meets = out.meets.slice(0, HOME_LIMIT);
   out.soon.sort((a, b) => a._ms - b._ms);
   out.soon = out.soon.slice(0, HOME_LIMIT).map(s => { delete s._ms; return s; });
   return out;
@@ -53,9 +66,12 @@ function home_student_(user) {
   const courses = db_rows_('Courses');
   const enrolled = db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'approved');
   const todo = [];
+  let meets = [];
   enrolled.forEach(e => {
     const c = courses.find(r => r.courseId === e.courseId);
     if (!c || course_isClosed_(c)) return;
+    const tag = { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color) };
+    content_path_(c, user.email).units.forEach(u => { meets = meets.concat(home_meets_(u.items, tag)); });
     const hidden = content_hiddenWorks_(c, user.email), dues = plan_workDues_(c.courseId, user.email);
     work_list_(c.courseId).forEach(w => {
       if (!content_true_(w.published) || hidden[w.workId] || w.mode === 'manual') return;
@@ -73,7 +89,7 @@ function home_student_(user) {
       score: Number(s.score), maxScore: Number(w.maxScore), feedback: String(s.feedback) } : null;
   }).filter(Boolean);
   return {
-    ok: true, todo: todo.slice(0, HOME_LIMIT), todoTotal: todo.length, latest: latest,
+    ok: true, meets: meets.sort((a, b) => a.liveAt < b.liveAt ? -1 : 1).slice(0, HOME_LIMIT), todo: todo.slice(0, HOME_LIMIT), todoTotal: todo.length, latest: latest,
     week: {
       lessons: db_rows_('Progress').filter(p => String(p.email) === user.email && Number(p.openedAt) > week).length,
       works: subs.filter(s => Number(s.submittedAt) > week).length

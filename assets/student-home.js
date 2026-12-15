@@ -118,6 +118,16 @@
     });
     out.push(el('h2', '', 'สัปดาห์นี้'), week);
     function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
+    if (r.meets.length) {
+      var mbox = el('section', 'card list');
+      r.meets.forEach(function (m) {
+        var row = link('row', '', '#lesson/' + m.courseId + '/' + m.itemId), who = el('span', 'who');
+        who.append(el('b', '', m.title), el('p', 'mut', m.courseTitle + ' · ' + khit.thaiWhen(m.liveAt)));
+        row.append(dot(m.color), who);
+        mbox.append(row);
+      });
+      out.push(el('h2', '', 'นัดหมายที่จะถึง'), mbox);
+    }
     if (r.todo.length) {
       var box = el('section', 'card list');
       r.todo.forEach(function (w) {

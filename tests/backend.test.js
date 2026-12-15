@@ -701,6 +701,14 @@ check(h.latest.length === 1 && h.latest[0].score === 9 && h.latest[0].feedback =
 check(post('teacherHome', { token: t.token }).waiting === 0, 'ตรวจแล้วคิวว่าง');
 check(!post('teacherHome', { token: t2.token }).queue.some(q => q.courseId === A), 'ครูอื่นไม่เห็นข้อมูลของวิชานี้');
 check(!post('teacherHome', { token: kid.token }).ok, 'นักเรียนเรียกหน้าแรกครูไม่ได้');
+const mu = post('saveUnit', { token: t.token, courseId: A, title: 'นัด', published: true }).unitId;
+const meet = body => post('saveItem', { token: t.token, courseId: A, unitId: mu, kind: 'live', required: false, ...body });
+check(!meet({ title: 'นัดพบ' }).ok, 'นัดหมายต้องมีวันเวลา');
+check(meet({ title: 'นัดไกล', liveAt: day(40) + ' 10:00' }).ok && meet({ title: 'นัดแล้ว', liveAt: day(-1) + ' 10:00' }).ok, 'สร้างนัดหมายที่ไกลและที่ผ่านมาแล้ว');
+check(meet({ title: 'นัดพบสัปดาห์หน้า', liveAt: day(5) + ' 10:00', note: 'กลุ่มไลน์ ม.2' }).ok, 'สร้างนัดหมายไม่มีลิงก์ได้ ช่องทางพิมพ์เอง');
+h = post('myHome', { token: kid.token });
+check(h.meets.length === 1 && h.meets[0].title === 'นัดพบสัปดาห์หน้า' && h.meets[0].note === 'กลุ่มไลน์ ม.2', 'นักเรียนเห็นนัดหมายที่จะถึงเท่านั้น');
+check(post('teacherHome', { token: t.token }).meets.some(m => m.title === 'นัดพบสัปดาห์หน้า'), 'ครูเห็นนัดหมายที่จะถึง');
 post('closeCourse', { token: t.token, courseId: B, closed: true });
 check(post('myHome', { token: kid.token }).todoTotal === 1 && post('teacherHome', { token: t.token }).follow.length === 0, 'วิชาที่ปิดแล้วไม่นับ');
 }

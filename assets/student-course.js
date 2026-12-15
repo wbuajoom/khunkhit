@@ -67,11 +67,11 @@
     box.append(el('h2', '', it.title), el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
     if (it.note) {
       var note = el('section', 'card');
-      note.append(el('h2', '', it.kind === 'note' ? 'ข้อความจากครู' : 'คำแนะนำจากครู'), el('p', 'note', it.note));
+      note.append(el('h2', '', it.kind === 'note' ? 'ข้อความจากครู' : it.kind === 'live' ? 'ช่องทางและรายละเอียด' : 'คำแนะนำจากครู'), el('p', 'note', it.note));
       box.append(note);
     }
     if (/^https:\/\//i.test(it.url)) {
-      var open = link('btn line', it.kind === 'live' ? 'เข้าห้องเรียนสด' : it.kind === 'video' ? 'เปิดวิดีโอในแท็บใหม่' : 'เปิดเนื้อหา', it.url);
+      var open = link('btn line', it.kind === 'live' ? 'เปิดช่องทางนัดหมาย' : it.kind === 'video' ? 'เปิดวิดีโอในแท็บใหม่' : 'เปิดเนื้อหา', it.url);
       open.target = '_blank'; open.rel = 'noopener noreferrer';
       box.append(open);
     }

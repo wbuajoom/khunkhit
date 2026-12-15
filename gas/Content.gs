@@ -143,7 +143,7 @@ function content_saveItem_(body, user) {
   if (kind === 'note' && !note) return { ok: false, error: 'ใส่ข้อความ' };
   if (kind === 'live') {
     liveAt = content_when_(body.liveAt);
-    if (!liveAt) return { ok: false, error: 'เลือกวันและเวลาเรียนสดให้ถูกต้อง' };
+    if (!liveAt) return { ok: false, error: 'เลือกวันและเวลานัดหมายให้ถูกต้อง' };
   }
   return content_edit_(body, user, c => {
     const now = Date.now();
