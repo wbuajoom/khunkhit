@@ -503,3 +503,12 @@ dialog.guidebox::backdrop{background:rgba(20,20,40,.5)}
 .landing .role{flex:none}
 .landing .lockup{width:min(260px,62vw)}
 @media (min-width:900px){.lgrid{grid-template-columns:1fr 1.1fr}.lgrid .lcol.card{order:-1}}
+
+.chat .bubbles{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+.bubble{max-width:85%;border-radius:14px;padding:8px 12px;background:#fff;border:1px solid var(--line)}
+.bubble p{margin:0;white-space:pre-wrap;word-break:break-word}
+.bubble.mine{align-self:flex-end;background:var(--tint);border-color:var(--tint)}
+.bubble.theirs{align-self:flex-start}
+.chatform{display:grid;gap:8px}
+.chatform textarea{width:100%}
+@media print{.chat{display:none}}

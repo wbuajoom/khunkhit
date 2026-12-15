@@ -146,6 +146,12 @@
 
   khit.extensionCard = extensionCard;
 
+  // ส่งงานที่ค้างสำเร็จขณะเปิดหน้างานนั้นอยู่ ให้โหลดหน้าใหม่ให้เห็นสถานะล่าสุด
+  window.addEventListener('khit-pending-sent', function (e) {
+    var m = location.hash.slice(1).split('/');
+    if (m[0] === 'work' && m[2] === e.detail) khit.showStudentWork(m[1], m[2]);
+  });
+
   function submitForm(courseId, w) {
     var box = el('div', 'stack'), chosen = [];
     var blocks = w.blocks || [];
@@ -162,6 +168,12 @@
     // ข้อความผิดพลาดค้างไว้ใต้ปุ่ม ไม่หายเองแบบ toast
     var msg = el('p', 'warn'); msg.hidden = true; msg.setAttribute('role', 'alert');
     function fail(text) { msg.textContent = text; msg.hidden = false; }
+    function heldCard() {
+      var held = el('section', 'card held'), retry = el('button', 'btn line small', 'ลองส่งตอนนี้'); retry.type = 'button';
+      held.append(el('h2', '', 'มีงานที่รอส่งอยู่ในเครื่อง'), el('p', 'note', 'ส่งไม่สำเร็จเพราะอินเทอร์เน็ต ระบบจะส่งให้เองเมื่อออนไลน์ ไม่ต้องกรอกใหม่'), retry);
+      retry.onclick = function () { retry.disabled = true; khit.pending.flush().then(function () { khit.showStudentWork(courseId, w.workId); }); };
+      return held;
+    }
     var sheet = blocks.length ? sheetInputs(w, key, fail, function () { msg.hidden = true; }) : null;
 
     function redraw() {
@@ -193,7 +205,15 @@
       if (sheet) { body.answers = sheet.answers(); body.files = sheet.files; }
       khit.api('submit', body).then(function (r) {
         send.textContent = label;
+        if (!r.ok && r.offline && khit.pending && khit.pending.save(w.title, body)) {
+          // เน็ตหลุด: เก็บงานไว้ในเครื่อง ส่งให้เองเมื่อกลับมาออนไลน์
+          khit.toast('เก็บงานไว้ในเครื่องแล้ว จะส่งให้อัตโนมัติเมื่อมีอินเทอร์เน็ต');
+          send.disabled = false;
+          if (!box.querySelector('.held')) box.prepend(heldCard());
+          return;
+        }
         if (!r.ok) { send.disabled = false; return fail('ส่งงานไม่สำเร็จ: ' + r.error); }
+        if (khit.pending) khit.pending.clear(w.workId);
         draft(key, null);
         khit.toast('ส่งงานแล้ว'); khit.showStudentWork(courseId, w.workId);
       });
@@ -205,6 +225,7 @@
       if (photoBlock) box.append(el('b', 'note', photoBlock.text));
       box.append(count, preview);
     }
+    if (khit.pending && khit.pending.has(w.workId)) box.prepend(heldCard());
     box.append(noteField, send, msg, el('p', 'mut', 'ส่งแล้วแก้ได้จนกว่าครูจะให้คะแนน'));
     return box;
   }
@@ -254,6 +275,9 @@
         if (ask) nodes.push(ask);
         nodes.push(submitForm(courseId, w));
       }
+      if (w.chat && khit.chatCard) nodes.push(khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องงานนี้ (ไม่เกิน 500 ตัวอักษร)',
+        load: function () { return khit.api('myMessages', { courseId: courseId, workId: w.workId }); },
+        send: function (t) { return khit.api('askTeacher', { courseId: courseId, workId: w.workId, text: t }); } }));
       $('course').replaceChildren.apply($('course'), nodes);
     });
   };

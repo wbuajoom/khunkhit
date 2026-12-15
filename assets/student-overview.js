@@ -31,6 +31,7 @@
       case 'late': return [w, r.title, r.courseTitle + ' · เลยกำหนดส่ง', ['เลยกำหนด', 'back']];
       case 'behind': return ['#plan/' + r.courseId, r.courseTitle, 'ช้ากว่าแผนที่ครูตั้งไว้', ['ช้ากว่าแผน', 'back']];
       case 'criteria': return ['#scores/' + r.courseId, r.courseTitle, 'ยังไม่ถึงเกณฑ์จบวิชา: ' + r.labels.join(', '), ['ดูเกณฑ์', 'wait']];
+      case 'reply': return [w, r.title, r.courseTitle + ' · ครูตอบข้อความ ' + r.count + ' ข้อความ', ['ครูตอบแล้ว', 'ok']];
       case 'soon': return [w, r.title, r.courseTitle, [khit.dueText(r.dueAt), 'wait']];
       case 'ext': return [w, r.title, r.courseTitle + (r.approved ? ' · ครูอนุมัติให้เลื่อนส่งแล้ว' : ' · ครูไม่อนุมัติให้เลื่อน'), r.approved ? ['อนุมัติ', 'ok'] : ['ไม่อนุมัติ', 'back']];
       default: return ['#courses', r.courseTitle, 'รอครูอนุมัติเข้าเรียน', ['รออนุมัติ', 'wait']];

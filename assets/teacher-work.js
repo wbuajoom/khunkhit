@@ -195,6 +195,7 @@
           var before = score.value;
           inputs.push(function () { return score.value.trim() === before ? null : { enrollId: s.enrollId, score: score.value.trim() }; });
           side.append(khit.chip(khit.subLabel(s.sub)));
+          if (s.msgs || r.chat) side.append(link(s.msgUnread ? 'btn small' : 'btn tonal small', s.msgUnread ? 'ข้อความใหม่ ' + s.msgUnread : 'ข้อความ', '#chat/' + courseId + '/' + workId + '/' + s.enrollId));
           var doing = s.sub && s.sub.status === 'doing';
           if (!doing) side.append(score);
           if (quiz && s.sub && s.sub.status === 'graded') side.append(link('btn tonal small', 'ดูคำตอบ', '#work/' + courseId + '/' + workId + '/' + s.enrollId));
@@ -279,19 +280,30 @@
   function drawAnswers(r, s, workId) {
     var head = el('section', 'card');
     head.append(el('h2', '', s.name), el('p', 'mut', s.classRoom + ' เลขที่ ' + s.number + ' · ' + s.sub.score + ' / ' + r.work.maxScore + ' คะแนน'));
-    show([title(r.work.title, link('btn line small', 'ดูรายชื่อทั้งหมด', '#work/' + courseId + '/' + workId)), head, khit.reviewList(s.review)]);
+    var qlist = r.students.filter(function (x) { return x.sub && x.review; }), qat = qlist.indexOf(s), qbase = '#work/' + courseId + '/' + workId;
+    var qnav = el('div', 'acts');
+    function qstep(label, to) {
+      if (!to) { var b = el('button', 'btn line small', label); b.disabled = true; return b; }
+      return link('btn line small', label, qbase + '/' + to.enrollId);
+    }
+    qnav.append(qstep('ก่อนหน้า', qlist[qat - 1]), el('span', 'mut', (qat + 1) + ' จาก ' + qlist.length), qstep('ถัดไป', qlist[qat + 1]), link('btn line small', 'ดูรายชื่อทั้งหมด', qbase));
+    show([title(r.work.title, qnav), head, khit.reviewList(s.review)]);
   }
 
   // หน้าตรวจทีละคน: ผลงานซ้าย ให้คะแนนขวา
   function drawReview(r, s, workId) {
     var w = r.work, list = r.students.filter(function (x) { return x.sub && x.sub.hasContent; });
     var at = list.indexOf(s), base = '#work/' + courseId + '/' + workId;
+    // คนถัดไปที่ยังไม่ตรวจ (วนจากคนปัจจุบันไปข้างหน้า แล้วย้อนกลับมาต้นรายการ)
+    function waiting(x) { return x !== s && x.sub.status === 'submitted'; }
+    var todo = list.slice(at + 1).concat(list.slice(0, at)).filter(waiting), nextTodo = todo[0];
+    var left_ = list.filter(function (x) { return x.sub.status === 'submitted'; }).length;
     function step(label, to) {
       if (!to) { var b = el('button', 'btn line small', label); b.disabled = true; return b; }
       return link('btn line small', label, base + '/' + to.enrollId);
     }
     var nav = el('div', 'acts');
-    nav.append(step('ก่อนหน้า', list[at - 1]), el('span', 'mut', (at + 1) + ' จาก ' + list.length), step('ถัดไป', list[at + 1]),
+    nav.append(step('ก่อนหน้า', list[at - 1]), el('span', 'mut', (at + 1) + ' จาก ' + list.length + ' · รอตรวจ ' + left_), step('ถัดไป', list[at + 1]),
       link('btn line small', 'ดูรายชื่อทั้งหมด', base));
     var left = el('section', 'card viewer');
     khit.answerView(w.blocks, s.answers, s.sub).forEach(function (n) { left.append(n); });
@@ -307,13 +319,13 @@
       if (decision) row.decision = decision;
       else if (row.score === '') return khit.toast('ใส่คะแนนก่อน', true);
       send('grade', { workId: workId, rows: [row] }, b, decision ? 'ส่งคืนแล้ว' : 'บันทึกคะแนนแล้ว', function () {
-        var next = list[at + 1];
+        var next = nextTodo || list[at + 1];
         var hash = next ? base + '/' + next.enrollId : base;
         if (location.hash === hash) drawWork(workId, next && next.enrollId); else location.hash = hash;
       });
     }
     panel.append(field('คะแนน (เต็ม ' + w.maxScore + ')', score), field('ข้อความถึงนักเรียน', msg),
-      button('btn full', list[at + 1] ? 'ให้คะแนนและไปคนถัดไป' : 'บันทึกคะแนน', function (b) { submit('', b); }),
+      button('btn full', nextTodo ? 'ให้คะแนนและไปคนที่ยังไม่ตรวจ' : 'บันทึกคะแนน', function (b) { submit('', b); }),
       button('btn danger full', 'ส่งกลับให้แก้', function (b) { submit('returned', b); }));
     var grid = el('div', 'cols wide-left');
     grid.append(left, panel);

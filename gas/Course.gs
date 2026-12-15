@@ -35,7 +35,7 @@ function course_view_(c) {
     closed: course_isClosed_(c), termEnded: !!term && term.end < plan_today_(),
     courseId: c.courseId, title: String(c.title), code: String(c.code), term: String(c.term),
     rooms: String(c.rooms), description: String(c.description), color: String(c.color),
-    teacherName: String(c.teacherName)
+    teacherName: String(c.teacherName), chat: content_true_(c.chat)
   };
 }
 
@@ -127,6 +127,7 @@ function course_setRoom_(body, user) {
     if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
     if (typeof body.open === 'boolean') c.open = body.open;
     if (body.approval === 'manual' || body.approval === 'auto') c.approval = body.approval;
+    if (typeof body.chat === 'boolean') c.chat = body.chat;
     c.updatedAt = Date.now();
     db_update_('Courses', c._row, c);
     return { ok: true };

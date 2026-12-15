@@ -136,14 +136,17 @@ function work_detail_(body, user) {
   const quiz = w.mode === 'quiz';
   if (quiz) quiz_sweep_(w);
   const subs = db_rows_('Submissions').filter(s => s.workId === w.workId);
+  const msgs = db_rows_('Messages').filter(m => m.workId === w.workId);
   return {
-    ok: true, work: Object.assign(work_brief_(w), { blocks: work_blocks_(w) }),
+    ok: true, chat: content_true_(c.chat), work: Object.assign(work_brief_(w), { blocks: work_blocks_(w) }),
     started: subs.some(s => s.status === 'doing' || Object.keys(work_answers_(s)).length > 0 || work_photos_(s).length > 0),
     students: work_roster_(c.courseId).map(e => {
       const s = subs.find(x => String(x.email) === String(e.email));
       const row = {
         enrollId: e.enrollId, name: String(e.name), studentId: String(e.studentId), classRoom: String(e.classRoom), number: String(e.number),
-        sub: work_sub_(s)
+        sub: work_sub_(s),
+        msgs: msgs.filter(m => String(m.studentEmail) === String(e.email)).length,
+        msgUnread: msgs.filter(m => String(m.studentEmail) === String(e.email) && String(m.from) === 'student' && m.readAt === '').length
       };
       if (s && quiz) row.attempt = quiz_attempt_(s);
       // คำตอบรายคนส่งเฉพาะคนที่ครูกำลังเปิดดู
@@ -207,6 +210,7 @@ function work_mine_(body, user) {
   const subs = db_rows_('Submissions').filter(s => s.courseId === c.courseId && String(s.email) === user.email);
   const hidden = content_hiddenWorks_(c, user.email);
   const dues = plan_workDues_(c.courseId, user.email);
+  const unread = msg_unreadCounts_(c.courseId, user.email, 'teacher');
   const lastExt = {};
   db_rows_('Extensions').filter(x => x.courseId === c.courseId && String(x.email) === user.email).forEach(x => { lastExt[x.workId] = x; });
   const works = work_list_(c.courseId).filter(w => content_true_(w.published) && !hidden[w.workId]);
@@ -219,6 +223,7 @@ function work_mine_(body, user) {
     if (body.workId === w.workId && w.mode === 'submit') { view.blocks = work_blocks_(w); view.answers = work_answers_(s); }
     if (dues[w.workId]) view.dueAt = dues[w.workId];
     if (lastExt[w.workId]) view.ext = extend_view_(lastExt[w.workId]);
+    view.chat = content_true_(c.chat); view.msgUnread = unread[w.workId] || 0;
     return view;
   });
   const res = { ok: true, color: String(c.color), works: out, earned: work_round_(earned), max: work_round_(max) };

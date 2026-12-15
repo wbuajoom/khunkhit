@@ -21,7 +21,7 @@ function info_get_(body, user) {
   const c = course_own_(body.courseId, user);
   if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
   const unitHours = content_units_(c.courseId).reduce((n, u) => n + (Number(u.hours) || 0), 0);
-  return { ok: true, course: Object.assign(course_view_(c), { shared: content_true_(c.shared) }), info: info_view_(c), unitHours: unitHours };
+  return { ok: true, course: Object.assign(course_view_(c), { shared: copy_isShared_(c), template: copy_isTemplate_(c) }), info: info_view_(c), unitHours: unitHours };
 }
 
 function info_save_(body, user) {

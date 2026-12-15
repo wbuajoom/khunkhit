@@ -19,7 +19,7 @@ function home_meets_(items, tag) {
 
 function home_teacher_(user) {
   const now = Date.now();
-  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [], meets: [], ext: [] };
+  const out = { ok: true, waiting: 0, queue: [], follow: [], followTotal: 0, pending: [], soon: [], meets: [], ext: [], msgs: [] };
   db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c)).forEach(c => {
     const p = progress_get_({ courseId: c.courseId }, user);
     if (!p.ok) return;
@@ -49,6 +49,7 @@ function home_teacher_(user) {
     });
   });
   // คนที่ค้างหนักสุดขึ้นก่อน
+  out.msgs = msg_unreadForTeacher_(db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c))).slice(0, HOME_LIMIT);
   out.ext = extend_pending_(db_rows_('Courses').filter(c => String(c.ownerEmail) === user.email && !course_isClosed_(c)));
   const weight = f => f.overdue * 2 + f.behind * 2 + (f.daysAway >= HOME_DAY_AWAY ? 1 : 0);
   out.follow.sort((a, b) => weight(b) - weight(a));
@@ -139,6 +140,10 @@ function home_student_(user, all) {
   db_rows_('Extensions').filter(x => String(x.email) === user.email && known[x.courseId] && x.status !== 'pending' && Number(x.decidedAt) > week).forEach(x => {
     const w = db_rows_('Works').find(r => r.workId === x.workId), c = list.find(y => y.c.courseId === x.courseId).c;
     reminders.push({ kind: 'ext', rank: 5, courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), workId: x.workId, title: w ? String(w.title) : '', approved: x.status === 'approved' });
+  });
+  list.forEach(x => {
+    const un = msg_unreadCounts_(x.c.courseId, user.email, 'teacher'), ws = Object.keys(un);
+    ws.forEach(wid => { const w = db_rows_('Works').find(r => r.workId === wid); reminders.push({ kind: 'reply', rank: 1, courseId: x.c.courseId, courseTitle: String(x.c.title), color: String(x.c.color), workId: wid, title: w ? String(w.title) : '', count: un[wid] }); });
   });
   const courses = db_rows_('Courses');
   db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'pending').forEach(e => {

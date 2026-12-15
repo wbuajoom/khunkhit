@@ -26,6 +26,15 @@
     if (r.waiting > r.queue.length) box.append(el('p', 'mut', 'และอีก ' + (r.waiting - r.queue.length) + ' ชิ้น เปิดดูที่แท็บงานของแต่ละวิชา'));
     return box;
   }
+  function messages(r) {
+    var box = card('msgs', 'ข้อความจากนักเรียน');
+    r.msgs.forEach(function (m) {
+      var row = line(m.name + ' · ' + m.title, m.courseTitle + ' · ' + m.count + ' ข้อความใหม่', m.color);
+      row.append(link('btn small', 'อ่านและตอบ', '#chat/' + m.courseId + '/' + m.workId + '/' + m.enrollId));
+      box.append(row);
+    });
+    return box;
+  }
   function follow(r) {
     var box = card('follow', 'ต้องตามก่อน');
     r.follow.forEach(function (f) {
@@ -98,6 +107,7 @@
       if (!r.ok) { box.replaceChildren(); return; }
       var cards = [];
       if (r.ext && r.ext.length) cards.push(extensions(r, khit.showBoard));
+      if (r.msgs && r.msgs.length) cards.push(messages(r));
       if (r.queue.length) cards.push(queue(r));
       if (r.follow.length) cards.push(follow(r));
       if (r.pending.length) cards.push(pending(r));

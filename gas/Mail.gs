@@ -39,6 +39,23 @@ function mail_join_(c, student) {
   db_insert_('Outbox', mail_row_(c.ownerEmail, 'join', 'มีนักเรียนรออนุมัติวิชา ' + c.title, body, ''));
 }
 
+// แจ้งครูเมื่อนักเรียนส่งข้อความ : รวมเป็นฉบับเดียวต่อวิชาในรอบที่ยังไม่ส่ง
+function mail_message_(c, work, studentEmail) {
+  const e = db_rows_('Enrollments').find(r => r.courseId === c.courseId && String(r.email) === studentEmail);
+  const n = db_rows_('Messages').filter(m => m.courseId === c.courseId && String(m.from) === 'student' && m.readAt === '').length;
+  const subject = 'คุณคิด: มีข้อความจากนักเรียนวิชา ' + c.title;
+  const body = 'วิชา ' + mail_course_(c) + ' มีข้อความจากนักเรียนที่ยังไม่ได้อ่าน ' + n + ' ข้อความ\nล่าสุดจาก ' + (e ? mail_name_(e) : 'นักเรียน') + ' ในงาน ' + String(work.title) + '\nเปิดอ่านและตอบได้ที่หน้าแรกของครู: ' + APP_URL.replace('student.html', 'teacher.html');
+  const waiting = db_rows_('Outbox').find(m => m.status === 'queued' && m.kind === 'message' && String(m.email) === String(c.ownerEmail).toLowerCase() && String(m.subject) === subject);
+  if (waiting) { waiting.body = body + MAIL_FOOT; return db_update_('Outbox', waiting._row, waiting); }
+  db_insert_('Outbox', mail_row_(c.ownerEmail, 'message', 'มีข้อความจากนักเรียนวิชา ' + c.title, body, ''));
+}
+
+// แจ้งนักเรียนเมื่อครูตอบ
+function mail_reply_(c, work, e, text) {
+  mail_queue_(e.email, 'reply', 'ครูตอบข้อความในงาน ' + work.title,
+    'สวัสดี ' + mail_name_(e) + '\nครูตอบข้อความของคุณในงาน "' + String(work.title) + '" วิชา ' + mail_course_(c) + '\n\n' + text + '\n\nตอบกลับหรือดูข้อความได้ที่ ' + APP_URL);
+}
+
 function mail_extend_(c, x, work) {
   const e = db_rows_('Enrollments').find(r => r.courseId === c.courseId && String(r.email) === String(x.email));
   const ok = x.status === 'approved';

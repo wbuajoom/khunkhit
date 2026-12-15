@@ -11,7 +11,8 @@ const APP_URL = 'https://wbuajoom.github.io/khunkhit/student.html';
 const SCHEMA = {
   Members: ['memberId', 'email', 'name', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'],
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
-  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt', 'shared'],
+  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt', 'shared', 'chat'],
+  Messages: ['msgId', 'courseId', 'workId', 'studentEmail', 'from', 'text', 'createdAt', 'readAt'],
   Outbox: ['mailId', 'email', 'kind', 'subject', 'body', 'status', 'tries', 'createdAt', 'sentAt'],
   Extensions: ['extId', 'courseId', 'workId', 'email', 'newDue', 'reason', 'status', 'decidedBy', 'createdAt', 'decidedAt'],
   Terms: ['termKey', 'regStart', 'regEnd', 'updatedBy', 'updatedAt', 'start', 'end', 'hidden'],

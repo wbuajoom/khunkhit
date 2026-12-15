@@ -33,7 +33,7 @@
       })
       .catch(function () {
         if (REPEATABLE.indexOf(action) >= 0 && attempt < TRIES) return again();
-        return { ok: false, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
+        return { ok: false, offline: true, error: 'เชื่อมต่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
       });
   }
 

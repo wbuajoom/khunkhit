@@ -25,7 +25,7 @@
   };
 
   // การ์ดแชร์โครงสร้าง (ใช้ในหน้าข้อมูลรายวิชา)
-  khit.shareCard = function (id, shared) {
+  khit.shareCard = function (id, shared, template, isAdmin) {
     var box = el('section', 'card'), l = el('label', 'check'), i = el('input'), text = el('span', '', 'ให้ครูท่านอื่นคัดลอกโครงสร้างวิชานี้ได้');
     box.append(el('h2', '', 'แชร์โครงสร้างวิชา'));
     i.type = 'checkbox'; i.checked = shared;
@@ -39,7 +39,24 @@
       });
     };
     l.append(i, text);
-    box.append(l, khit.link('btn line', 'คัดลอกวิชานี้เป็นวิชาใหม่', '#copy/' + id));
+    box.append(l);
+    if (isAdmin) {
+      var tl = el('label', 'check'), ti = el('input'), tt = el('span', '', 'ตั้งเป็นเทมเพลตของโรงเรียน (ผู้ดูแล)');
+      ti.type = 'checkbox'; ti.checked = !!template;
+      tt.append(el('small', '', 'ครูทุกคนเห็นในหน้าคัดลอกวิชา ใช้เป็นต้นแบบให้ครูใหม่ เจ้าของวิชายกเลิกเองไม่ได้'));
+      ti.onchange = function () {
+        ti.disabled = true;
+        khit.api('setTemplate', { courseId: id, on: ti.checked }).then(function (r) {
+          ti.disabled = false;
+          if (!r.ok) { ti.checked = !ti.checked; return khit.toast(r.error, true); }
+          if (r.template) i.checked = true;
+          khit.toast(r.template ? 'ตั้งเป็นเทมเพลตแล้ว' : 'เลิกเป็นเทมเพลตแล้ว');
+        });
+      };
+      tl.append(ti, tt);
+      box.append(tl);
+    }
+    box.append(khit.link('btn line', 'คัดลอกวิชานี้เป็นวิชาใหม่', '#copy/' + id));
     return box;
   };
 
@@ -51,23 +68,24 @@
       if (location.hash.slice(1).split('/')[0] !== 'copy') return;
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
       var card = el('form', 'card formrow'), pick = el('select'), title = el('input'), term = el('select');
-      var all = r.mine.concat(r.shared);
+      var starter = { courseId: 'starter', title: 'วิชาตัวอย่างเริ่มต้น (มีหน่วย ใบงาน แบบทดสอบให้แก้ต่อ)', term: '', teacherName: '', units: r.starter.units, works: r.starter.works };
+      var all = [starter].concat(r.templates || [], r.mine, r.shared);
       function group(label, list) {
         if (!list.length) return;
         var g = el('optgroup'); g.label = label;
         list.forEach(function (c) {
-          var o = el('option', '', c.title + (c.term ? ' (' + c.term + ')' : '') + (c.teacherName && label !== 'วิชาของฉัน' ? ' · ครู' + c.teacherName : ''));
+          var o = el('option', '', c.title + (c.term ? ' (' + c.term + ')' : '') + (c.teacherName && label !== 'วิชาของฉัน' && label !== 'เทมเพลตของโรงเรียน' ? ' · ครู' + c.teacherName : ''));
           o.value = c.courseId; g.append(o);
         });
         pick.append(g);
       }
-      group('วิชาของฉัน', r.mine); group('แชร์โดยครูท่านอื่น', r.shared);
+      group('เริ่มต้นเร็ว', [starter]); group('เทมเพลตของโรงเรียน', r.templates || []); group('วิชาของฉัน', r.mine); group('แชร์โดยครูท่านอื่น', r.shared);
       if (!all.length) return box.replaceChildren(el('h1', '', 'คัดลอกวิชา'), el('p', 'mut', 'ยังไม่มีวิชาให้คัดลอก ต้องสร้างวิชาของตัวเองหรือรอครูท่านอื่นแชร์โครงสร้าง'), khit.link('btn line', 'กลับ', '#'));
       if (id && all.some(function (c) { return c.courseId === id; })) pick.value = id;
       var info = el('p', 'mut wide');
       function sync() {
         var c = all.filter(function (x) { return x.courseId === pick.value; })[0];
-        title.value = 'สำเนา ' + c.title; title.maxLength = 120;
+        title.value = c.courseId === 'starter' ? 'วิชาใหม่ของฉัน' : 'สำเนา ' + c.title; title.maxLength = 120;
         info.textContent = 'จะคัดลอก ' + c.units + ' หน่วย และใบงาน/แบบทดสอบ ' + c.works + ' ชิ้น พร้อมเกณฑ์คะแนน หน่วยทั้งหมดเป็นฉบับร่าง ต้องตรวจแล้วเผยแพร่เอง ไม่คัดลอกนักเรียน คะแนน ประกาศ กำหนดส่ง และวันนัดหมาย';
       }
       pick.onchange = sync; sync();

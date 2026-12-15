@@ -27,11 +27,13 @@ function route_(action, body) {
   if (action === 'me') return { ok: true, user: user };
   if (action === 'logout') return auth_logout_(body.token);
 
-  if (['listTeachers', 'inviteTeacher', 'setTeacherActive', 'studentData', 'deleteStudent', 'mailStatus'].indexOf(action) >= 0) {
+  if (['listTeachers', 'inviteTeacher', 'setTeacherActive', 'studentData', 'deleteStudent', 'mailStatus', 'report', 'setTemplate'].indexOf(action) >= 0) {
     if (!user.isAdmin) return { ok: false, error: 'เฉพาะผู้ดูแลระบบ' };
     if (action === 'listTeachers') return admin_listTeachers_();
     if (action === 'inviteTeacher') return admin_inviteTeacher_(body, user);
     if (action === 'mailStatus') return mail_status_(body, user);
+    if (action === 'report') return report_get_(body, user);
+    if (action === 'setTemplate') return copy_setTemplate_(body, user);
     if (action === 'studentData') return delete_studentInfo_(body, user);
     if (action === 'deleteStudent') return delete_student_(body, user);
     return admin_setTeacherActive_(body, user);
@@ -43,6 +45,8 @@ function route_(action, body) {
   if (action === 'myResults') return home_results_(user);
   if (action === 'editEnrollment') return course_editEnroll_(body, user);
   if (action === 'requestExtension') return extend_request_(body, user);
+  if (action === 'myMessages') return msg_mine_(body, user);
+  if (action === 'askTeacher') return msg_ask_(body, user);
 
   if (action === 'myPath') return content_myPath_(body, user);
   if (action === 'mark') return content_mark_(body, user);
@@ -72,6 +76,8 @@ function route_(action, body) {
     copySources: () => copy_sources_(user),
     deleteCourse: () => delete_course_(body, user),
     evidenceFile: () => evidence_file_(body, user),
+    workMessages: () => msg_thread_teacher_(body, user),
+    replyStudent: () => msg_reply_(body, user),
     copyCourse: () => copy_course_(body, user),
     shareStructure: () => copy_share_(body, user),
     markIncomplete: () => result_markIncomplete_(body, user),

@@ -62,7 +62,10 @@
       });
     };
     var ask = !doing && khit.extensionCard ? khit.extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId); }) : null;
-    show([head, rules, lock, ask, go, msg].filter(Boolean));
+    var chat = w.chat && khit.chatCard ? khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องแบบทดสอบนี้ก่อนเริ่มทำ (ไม่เกิน 500 ตัวอักษร)',
+      load: function () { return khit.api('myMessages', { courseId: courseId, workId: w.workId }); },
+      send: function (t) { return khit.api('askTeacher', { courseId: courseId, workId: w.workId, text: t }); } }) : null;
+    show([head, rules, lock, ask, chat, go, msg].filter(Boolean));
   }
   function exitFull() {
     if (document.fullscreenElement && document.exitFullscreen) { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); }

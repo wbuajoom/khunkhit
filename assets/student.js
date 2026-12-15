@@ -122,6 +122,7 @@
   khit.start(function (user) {
     started = true;
     khit.user = user;
+    if (khit.pending) khit.pending.flush();
     $('hello').textContent = 'สวัสดี ' + user.name;
     khit.account(user);
     if (!form.elements.name.value) form.elements.name.value = user.name;

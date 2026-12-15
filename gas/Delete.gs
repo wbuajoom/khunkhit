@@ -15,7 +15,7 @@ function delete_course_(body, user) {
     if (String(body.confirm || '') !== String(c.title)) return { ok: false, error: 'พิมพ์ชื่อวิชาให้ตรงเพื่อยืนยันการลบ' };
     const id = c.courseId;
     files = db_rows_('Submissions').filter(s => s.courseId === id);
-    ['Units', 'Items', 'Works', 'Submissions', 'Progress', 'Enrollments', 'Extensions'].forEach(n => db_keep_(n, r => r.courseId !== id));
+    ['Units', 'Items', 'Works', 'Submissions', 'Progress', 'Enrollments', 'Extensions', 'Messages'].forEach(n => db_keep_(n, r => r.courseId !== id));
     db_keep_('Announcements', a => a.courseId !== id && !(a.scope === 'system' && a.target === id));
     db_keep_('Courses', r => r.courseId !== id);
     return { ok: true };
@@ -38,7 +38,8 @@ function delete_studentInfo_(body, user) {
     names: enr.map(e => String(e.name)).filter((n, i, a) => a.indexOf(n) === i),
     enrollments: enr.map(e => { const c = courses.find(r => r.courseId === e.courseId); return { title: c ? String(c.title) : '', term: c ? String(c.term) : '', status: String(e.status) }; }),
     submissions: subs.length, files: subs.reduce((n, s) => n + work_files_(s).length, 0),
-    progress: db_rows_('Progress').filter(mine).length
+    progress: db_rows_('Progress').filter(mine).length,
+    messages: db_rows_('Messages').filter(m => String(m.studentEmail).toLowerCase() === email).length
   };
 }
 
@@ -52,6 +53,7 @@ function delete_student_(body, user) {
     subs = db_rows_('Submissions').filter(mine);
     db_rows_('Sessions').filter(mine).forEach(r => CacheService.getScriptCache().remove('s:' + r.sessionHash));
     ['Enrollments', 'Submissions', 'Progress', 'Extensions', 'Sessions', 'Outbox'].forEach(n => db_keep_(n, r => !mine(r)));
+    db_keep_('Messages', r => String(r.studentEmail).toLowerCase() !== info.email);
     return { ok: true };
   });
   CacheService.getScriptCache().remove('members');

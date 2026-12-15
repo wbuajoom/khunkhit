@@ -55,6 +55,12 @@
     choice('checkbox', 'open', c.open, 'เปิดรับนักเรียน', c.open ? '' : 'รหัสและลิงก์เชิญใช้ไม่ได้', function (i) { return { open: i.checked }; });
     choice('radio', 'approval', c.approval !== 'auto', 'ครูอนุมัติเอง', 'ตรวจชื่อและเลขประจำตัวทีละคน', function () { return { approval: 'manual' }; });
     choice('radio', 'approval', c.approval === 'auto', 'อนุมัติอัตโนมัติ', 'อีเมลโรงเรียนที่มีรหัสห้อง (เลขประจำตัวซ้ำยังต้องให้ครูตรวจ)', function () { return { approval: 'auto' }; });
+    var chat = el('label', 'check'), ci = el('input'), ct = el('span', '', 'เปิดให้นักเรียนส่งข้อความถึงครูในหน้างาน');
+    ct.append(el('small', '', 'ถามได้เฉพาะเรื่องงาน วันละไม่เกิน 10 ข้อความต่องาน ครูตอบแล้วนักเรียนได้อีเมลแจ้ง'));
+    ci.type = 'checkbox'; ci.checked = !!c.chat;
+    ci.onchange = function () { act('setRoom', { chat: ci.checked }, ci, 'บันทึกแล้ว'); };
+    chat.append(ci, ct);
+    box.append(el('h2', '', 'ข้อความในงาน'), chat);
     return box;
   }
 

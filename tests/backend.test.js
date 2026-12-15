@@ -56,7 +56,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Delete', 'Evidence', 'Mail', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Delete', 'Evidence', 'Messages', 'Report', 'Mail', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -1001,6 +1001,53 @@ check(post('myWorks', { token: a.token, courseId: Y }).works.find(x => x.workId 
 // สถานะอีเมล
 const ms = post('mailStatus', { token: ow.token });
 check(ms.ok && typeof ms.quota === 'number' && typeof ms.queued === 'number' && !post('mailStatus', { token: t.token }).ok, 'ผู้ดูแลดูสถานะอีเมลได้ ครูดูไม่ได้');
+// เทมเพลตวิชา
+const st = post('copyCourse', { token: t2.token, courseId: 'starter', title: 'วิชาครูใหม่', term: '' });
+check(st.ok && st.units === 2 && st.works === 3, 'สร้างวิชาจากตัวอย่างเริ่มต้น');
+const stRoom = post('content', { token: t2.token, courseId: st.courseId });
+check(stRoom.ok && stRoom.units.length === 2 && stRoom.units.every(u => !u.published) && stRoom.units.reduce((n, u) => n + u.items.length, 0) === 4, 'หน่วยเป็นฉบับร่าง มี 4 รายการ');
+const stWorks = post('works', { token: t2.token, courseId: st.courseId });
+check(stWorks.works.length === 3 && stWorks.works.some(w => w.mode === 'quiz'), 'มีใบงาน 2 ชิ้นและแบบทดสอบ 1 ชิ้น');
+check(!post('setTemplate', { token: t.token, courseId: Y, on: true }).ok, 'ครูตั้งเทมเพลตไม่ได้');
+check(post('setTemplate', { token: ow.token, courseId: Y, on: true }).template === true, 'ผู้ดูแลตั้งเทมเพลต');
+check(post('copySources', { token: t2.token }).templates.some(c => c.courseId === Y), 'ครูอื่นเห็นในรายการเทมเพลต');
+check(post('shareStructure', { token: t.token, courseId: Y, shared: false }).shared === true, 'เจ้าของเลิกแชร์เทมเพลตไม่ได้');
+check(post('copyCourse', { token: t2.token, courseId: Y, title: 'จากเทมเพลต', term: '' }).ok, 'ครูอื่นคัดลอกเทมเพลตได้');
+check(post('setTemplate', { token: ow.token, courseId: Y, on: false }).template === false && !post('copyCourse', { token: t2.token, courseId: Y, title: 'x' }).ok, 'เลิกเป็นเทมเพลตแล้วคัดลอกไม่ได้');
+// รายงานผู้ดูแล
+const rep = post('report', { token: ow.token });
+const repY = rep.rows.find(r => r.courseId === Y);
+check(rep.ok && repY && repY.students === 2 && repY.works === 2 && rep.total.courses >= 1 && !post('report', { token: t.token }).ok, 'รายงานผู้ดูแล: ต่อวิชา และครูดูไม่ได้');
+check(typeof repY.submitPct === 'number' && repY.submitPct <= 100 && rep.total.students >= 2, 'รายงาน: อัตราส่งงานและจำนวนนักเรียน');
+// ข้อความในงาน
+const enrA = post('courseRoom', { token: t.token, courseId: Y }).students.find(x => x.email === 'dl-a@bp-school.ac.th').enrollId;
+check(!post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ครูครับ' }).ok, 'ครูยังไม่เปิด ส่งข้อความไม่ได้');
+check(post('setRoom', { token: t.token, courseId: Y, chat: true }).ok && post('myWorks', { token: a.token, courseId: Y }).works.find(x => x.workId === wy).chat === true, 'ครูเปิดข้อความ นักเรียนเห็นว่าเปิด');
+check(!post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: '   ' }).ok, 'ข้อความว่างไม่ได้');
+check(!post('askTeacher', { token: login('outsider-m@bp-school.ac.th').token, courseId: Y, workId: wy, text: 'x' }).ok, 'คนนอกห้องส่งไม่ได้');
+while (ctx.mail_flush_() > 0) {}
+check(post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ข้อ 2 ทำอย่างไรครับ' }).ok, 'นักเรียนถามครู');
+check(post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ขอรูปตัวอย่างด้วย' }).ok, 'ถามอีกข้อความ');
+ctx.db_reset_();
+check(ctx.db_rows_('Outbox').filter(m => m.status === 'queued' && m.kind === 'message').length === 1, 'อีเมลแจ้งครูรวมเป็นฉบับเดียว');
+const th0 = post('workMessages', { token: t.token, courseId: Y, workId: wy, enrollId: enrA });
+check(th0.ok && th0.messages.length === 2 && th0.messages[0].from === 'student', 'ครูเห็นข้อความ');
+check(post('teacherHome', { token: t.token }).msgs.length === 0, 'อ่านแล้วไม่ค้างในหน้าแรกครู');
+check(post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ถามใหม่' }).ok && post('teacherHome', { token: t.token }).msgs[0].count === 1, 'ข้อความใหม่ขึ้นหน้าแรกครู');
+check(!post('workMessages', { token: t2.token, courseId: Y, workId: wy, enrollId: enrA }).ok && !post('replyStudent', { token: t2.token, courseId: Y, workId: wy, enrollId: enrA, text: 'x' }).ok, 'ครูอื่นอ่านและตอบไม่ได้');
+check(post('replyStudent', { token: t.token, courseId: Y, workId: wy, enrollId: enrA, text: 'ดูตัวอย่างในหน่วย 1 นะ' }).ok, 'ครูตอบ');
+check(post('myHome', { token: a.token }).reminders.some(r => r.kind === 'reply' && r.workId === wy), 'นักเรียนเห็นเตือนว่าครูตอบ');
+check(post('myWorks', { token: a.token, courseId: Y }).works.find(x => x.workId === wy).msgUnread === 1, 'ไฟแสดงข้อความใหม่ในรายการงาน');
+const mine1 = post('myMessages', { token: a.token, courseId: Y, workId: wy });
+check(mine1.ok && mine1.messages.length === 4 && mine1.messages[3].from === 'teacher', 'นักเรียนอ่านเธรดของตัวเอง');
+check(post('myMessages', { token: b.token, courseId: Y, workId: wy }).messages.length === 0, 'นักเรียนอีกคนไม่เห็นเธรดนี้');
+check(post('myWorks', { token: a.token, courseId: Y }).works.find(x => x.workId === wy).msgUnread === 0, 'อ่านแล้วไฟดับ');
+ctx.db_reset_();
+check(ctx.db_rows_('Outbox').some(m => m.kind === 'reply' && String(m.email) === 'dl-a@bp-school.ac.th'), 'อีเมลแจ้งนักเรียนเมื่อครูตอบ');
+let sent = 4; while (sent < 20 && post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ซ้ำ ' + sent }).ok) sent++;
+check(!post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'เกิน' }).ok, 'จำกัดข้อความต่อวัน');
+post('setRoom', { token: t.token, courseId: Y, chat: false });
+check(!post('askTeacher', { token: b.token, courseId: Y, workId: wy, text: 'x' }).ok, 'ปิดแล้วส่งไม่ได้');
 // ลบวิชา
 check(!post('deleteCourse', { token: t.token, courseId: X, confirm: 'วิชาที่จะลบ' }).ok, 'ต้องปิดวิชาก่อนลบ');
 post('closeCourse', { token: t.token, courseId: X, closed: true });
@@ -1017,11 +1064,12 @@ check(!post('evidenceFile', { token: t2.token, courseId: Y, enrollId: evid.ok ? 
 check(!post('studentData', { token: t.token, email: 'dl-a@bp-school.ac.th' }).ok, 'ครูดูข้อมูลนักเรียนข้ามวิชาไม่ได้ (เฉพาะผู้ดูแล)');
 // ลบนักเรียน
 const info = post('studentData', { token: ow.token, email: 'DL-A@bp-school.ac.th' });
-check(info.ok && info.enrollments.length === 1 && info.submissions === 1, 'สรุปข้อมูลนักเรียนก่อนลบ');
+check(info.ok && info.messages > 3 && info.enrollments.length === 1 && info.submissions === 1, 'สรุปข้อมูลนักเรียนก่อนลบ');
 check(!post('studentData', { token: ow.token, email: 'dl1@bp-school.ac.th' }).ok, 'ลบครูจากหน้านี้ไม่ได้');
 check(!post('deleteStudent', { token: ow.token, email: 'dl-a@bp-school.ac.th', confirm: 'x' }).ok && !post('deleteStudent', { token: t.token, email: 'dl-a@bp-school.ac.th', confirm: 'dl-a@bp-school.ac.th' }).ok, 'ต้องพิมพ์อีเมลยืนยัน และครูลบไม่ได้');
 check(post('deleteStudent', { token: ow.token, email: 'dl-a@bp-school.ac.th', confirm: 'dl-a@bp-school.ac.th' }).ok, 'ลบข้อมูลนักเรียน');
-check(post('studentData', { token: ow.token, email: 'dl-a@bp-school.ac.th' }).submissions === 0 && post('studentData', { token: ow.token, email: 'dl-b@bp-school.ac.th' }).submissions === 1, 'ข้อมูลคนที่ลบหาย คนอื่นอยู่ครบ');
+ctx.db_reset_();
+check(post('studentData', { token: ow.token, email: 'dl-a@bp-school.ac.th' }).messages === 0 && post('studentData', { token: ow.token, email: 'dl-a@bp-school.ac.th' }).submissions === 0 && post('studentData', { token: ow.token, email: 'dl-b@bp-school.ac.th' }).submissions === 1, 'ข้อมูลคนที่ลบหาย คนอื่นอยู่ครบ');
 check(!post('me', { token: a.token }).ok, 'เซสชันของคนที่ลบหมดอายุ');
 }
 // ---------- สำรองชีตและล้าง session ----------
