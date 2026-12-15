@@ -192,9 +192,20 @@
     var graded = r.works.filter(function (w) { return w.sub && w.sub.status === 'graded'; }).length;
     if (r.grade) {
       var g = el('section', 'card grade'), info = el('div');
-      info.append(el('b', '', path.course.title), el('p', 'mut', 'คะแนนรวม ' + (r.grade.total === null ? '–' : r.grade.total)));
+      info.append(el('b', '', path.course.title), el('p', 'mut', (r.grade.announced ? 'ผลตัดเกรด คะแนนรวม ' : 'คะแนนรวมตอนนี้ ') + (r.grade.total === null ? '–' : r.grade.total)));
       g.append(el('strong', '', r.grade.result), info);
       nodes.push(g);
+    }
+    if (r.criteria && r.criteria.checks.length) {
+      var kb = el('section', 'card list');
+      kb.append(el('h2', '', 'เกณฑ์จบวิชาของคุณ'));
+      r.criteria.checks.forEach(function (x) {
+        var row = el('div', 'row'), who = el('span', 'who', x.label);
+        who.append(el('p', 'mut', x.key === 'required' ? 'ส่งแล้ว ' + x.have + ' จาก ' + x.need : 'ตอนนี้ ' + x.have + '%'));
+        row.append(who, khit.chip(x.ok ? ['ผ่านแล้ว', 'ok'] : ['ยังไม่ถึง', 'back']));
+        kb.append(row);
+      });
+      nodes.push(kb);
     }
     var total = el('section', 'total');
     total.style.setProperty('--c', path.course.color);

@@ -346,14 +346,21 @@
     function sync() { scheme.hidden = type.value !== 'grade'; passField.hidden = type.value !== 'passfail'; }
     type.onchange = sync; sync();
     var show_ = check('ให้นักเรียนเห็นคะแนนรวมและเกรด', cfg.showGrade);
+    var k = cfg.criteria || {};
+    var kSubmit = input(k.submitPct, 'decimal', 3), kScore = input(k.scorePct, 'decimal', 3);
+    var kAll = check('ต้องส่งงานบังคับครบ (งานที่ใส่ในหน่วยแบบ "ต้องเรียนจึงจะจบหน่วย")', k.requireAll === true);
+    var crit = el('div', 'formrow wide');
+    crit.append(el('p', 'mut wide', 'เกณฑ์จบวิชา ครูกำหนดเองได้ทั้งหมด เปิดเฉพาะข้อที่ต้องการ ช่องว่างคือไม่กำหนด'),
+      field('ส่งงานอย่างน้อย (%)', kSubmit), field('คะแนนรวมอย่างน้อย (%)', kScore), kAll.box);
     var save = el('button', 'btn', 'บันทึกการตั้งค่า'); save.type = 'submit';
     f.append(el('p', 'mut wide', 'หมวดคะแนน (ไม่ใส่ก็ได้ ระบบจะรวมคะแนนดิบทุกงาน) ถ้าใส่ น้ำหนักต้องรวม 100'), cats,
-      button('btn line', 'เพิ่มหมวด', function () { addCat(); }), field('รูปแบบผลการเรียน', type), passField, scheme, show_.box, save);
+      button('btn line', 'เพิ่มหมวด', function () { addCat(); }), field('รูปแบบผลการเรียน', type), passField, scheme, show_.box, crit, save);
     f.onsubmit = function (ev) {
       ev.preventDefault();
       send('saveGradeConfig', { config: {
         categories: rows.map(function (x) { return { id: x.id, name: x.name.value, weight: Number(x.weight.value) }; }),
-        type: type.value, passMin: Number(passMin.value), mins: mins.map(function (i) { return Number(i.value); }), showGrade: show_.input.checked
+        type: type.value, passMin: Number(passMin.value), mins: mins.map(function (i) { return Number(i.value); }), showGrade: show_.input.checked,
+        criteria: { submitPct: kSubmit.value.trim() === '' ? null : Number(kSubmit.value), scorePct: kScore.value.trim() === '' ? null : Number(kScore.value), requireAll: kAll.input.checked }
       } }, save, 'บันทึกแล้ว', drawGrades);
     };
     box.append(f);
@@ -368,7 +375,9 @@
     if (r.uncategorized.length) box.append(el('p', 'warn', 'งานที่ยังไม่ระบุหมวด จึงยังไม่ถูกนับ: ' + r.uncategorized.join(', ')));
     if (!r.rows.length) { box.append(el('p', 'mut', 'ยังไม่มีนักเรียนในห้อง')); return box; }
     var wrap = el('div', 'tablewrap'), t = el('table'), head = el('tr');
-    ['นักเรียน'].concat(r.config.categories.map(function (c) { return c.name + ' (' + c.weight + ')'; }), ['รวม', 'ขาดงาน', 'ผล', 'กำหนดเอง'])
+    var hasCrit = finalMode && r.rows.some(function (x) { return x.criteria; });
+    var locked = r.config.announcedAt > 0;
+    ['นักเรียน'].concat(r.config.categories.map(function (c) { return c.name + ' (' + c.weight + ')'; }), ['รวม', 'ขาดงาน'], hasCrit ? ['เกณฑ์จบวิชา'] : [], ['ผล', 'กำหนดเอง'])
       .forEach(function (h) { head.append(el('th', '', h)); });
     t.append(head);
     r.rows.forEach(function (s) {
@@ -377,11 +386,20 @@
       tr.append(who);
       s.cats.forEach(function (c) { tr.append(el('td', '', c === null ? '–' : String(c))); });
       tr.append(el('td', '', s.total === null ? '–' : String(s.total)), el('td', '', String(s.missing)));
+      if (hasCrit) {
+        var ct = el('td');
+        if (s.criteria) {
+          ct.append(khit.chip(s.criteria.pass ? ['ผ่านเกณฑ์', 'ok'] : ['ยังไม่ผ่าน', 'back']));
+          s.criteria.checks.filter(function (x) { return !x.ok; }).forEach(function (x) { ct.append(el('p', 'mut', x.label + ' (ได้ ' + x.have + ')')); });
+        }
+        tr.append(ct);
+      }
       var res = el('td'); res.append(el('b', '', s.result)); tr.append(res);
       var opts = r.config.type === 'passfail' ? ['', 'ร', 'มส', 'ผ', 'มผ'] : ['', 'ร', 'มส'];
       if (s.override && opts.indexOf(s.override) < 0) opts.push(s.override);
       var ov = select(opts.map(function (o) { return [o, o || 'ตามคะแนน']; }), s.override);
       ov.setAttribute('aria-label', 'กำหนดผลของ ' + s.name);
+      ov.disabled = locked;
       ov.onchange = function () { send('setOverride', { enrollId: s.enrollId, override: ov.value }, ov, 'บันทึกแล้ว', drawGrades); };
       var td = el('td'); td.append(ov); tr.append(td);
       t.append(tr);
@@ -390,11 +408,62 @@
     return box;
   }
 
+  // ---------- ประกาศผล ล็อกคะแนน ส่งออก ----------
+  function csvCell(v) {
+    v = String(v === null || v === undefined ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return '"' + v.replace(/"/g, '""') + '"';
+  }
+  function exportCsv(r) {
+    var head = ['ห้อง', 'เลขที่', 'เลขประจำตัว', 'ชื่อ'].concat(r.config.categories.map(function (c) { return c.name; }), ['รวม', 'ขาดงาน', 'ผล']);
+    var withCrit = r.rows.some(function (x) { return x.criteria; });
+    if (withCrit) head.push('ผ่านเกณฑ์จบวิชา');
+    var lines = [head].concat(r.rows.map(function (s) {
+      var line = [s.classRoom, s.number, s.studentId, s.name].concat(s.cats.map(function (c) { return c === null ? '' : c; }), [s.total === null ? '' : s.total, s.missing, s.result]);
+      if (withCrit) line.push(s.criteria ? (s.criteria.pass ? 'ผ่าน' : 'ไม่ผ่าน') : '');
+      return line;
+    }));
+    var text = '\ufeff' + lines.map(function (l) { return l.map(csvCell).join(','); }).join('\r\n');
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.href = url; a.download = 'ผลการเรียน-' + (r.course.code || 'วิชา') + '.csv';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function announceDate(ms) {
+    var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return khit.thaiWhen(d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()));
+  }
+
+  function announceCard(r) {
+    var box = el('section', 'card'), locked = r.config.announcedAt > 0;
+    box.append(el('h2', '', 'ประกาศผลและส่งออก'));
+    if (locked) box.append(el('p', 'ok', 'ประกาศผลแล้วเมื่อ ' + announceDate(r.config.announcedAt) + ' คะแนนถูกล็อก นักเรียนเห็นผลของตัวเอง'));
+    else box.append(el('p', 'mut', 'เมื่อประกาศผล ระบบนับทุกงาน (งานที่ไม่มีคะแนนเป็น 0) นักเรียนเห็นผลตัดเกรดของตัวเอง และคะแนนจะถูกล็อก แก้ไม่ได้จนกว่าจะยกเลิกประกาศ'));
+    var row = el('div', 'formrow');
+    var hasCrit = r.config.criteria && (r.config.criteria.submitPct !== null || r.config.criteria.scorePct !== null || r.config.criteria.requireAll);
+    if (!locked && hasCrit) {
+      var failing = r.rows.filter(function (x) { return x.criteria && !x.criteria.pass && !x.override; }).length;
+      var mark = button('btn line', 'ตั้ง ร ให้ผู้ที่ยังไม่ผ่านเกณฑ์ (' + failing + ' คน)', function (b) {
+        if (!failing) return khit.toast('ไม่มีผู้ที่ต้องตั้ง ร', true);
+        send('markIncomplete', {}, b, 'ตั้ง ร แล้ว', drawGrades);
+      });
+      row.append(mark);
+    }
+    row.append(locked
+      ? button('btn line', 'ยกเลิกประกาศและปลดล็อก', function (b) { send('announceResult', { announce: false }, b, 'ยกเลิกประกาศแล้ว', drawGrades); })
+      : button('btn', 'ประกาศผลและล็อกคะแนน', function (b) { send('announceResult', { announce: true }, b, 'ประกาศผลแล้ว', drawGrades); }),
+      button('btn line', 'ส่งออก CSV', function () { exportCsv(r); }),
+      button('btn line', 'พิมพ์ / บันทึก PDF', function () { window.print(); }));
+    box.append(row);
+    return box;
+  }
+
   function drawGrades() {
     load('gradeBook', { final: finalMode }, function (r) {
       var open = !!$('content').querySelector('details[open]');
       var set = settings(r); set.open = open;
-      show([title('สมุดคะแนน'), gradeTable(r), set]);
+      show([title('สมุดคะแนน'), gradeTable(r), announceCard(r), set]);
     });
   }
 

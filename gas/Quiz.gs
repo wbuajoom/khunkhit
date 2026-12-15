@@ -303,6 +303,7 @@ function quiz_regrade_(body, user) {
     const w = work_list_(c.courseId).find(r => r.workId === body.workId && r.mode === 'quiz');
     if (!w) return QUIZ_GONE;
     if (course_isClosed_(c)) return { ok: false, error: 'วิชาปิดแล้ว เปิดวิชาก่อนจึงตรวจใหม่ได้' };
+    if (result_locked_(c)) return RESULT_LOCKED;
     const before = work_blocks_(w), after = JSON.parse(JSON.stringify(before));
     for (const b of after) {
       const k = keys[b.id];

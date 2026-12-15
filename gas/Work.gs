@@ -164,6 +164,7 @@ function work_grade_(body, user) {
   return content_edit_(body, user, c => {
     const w = work_list_(c.courseId).find(r => r.workId === body.workId);
     if (!w) return { ok: false, error: 'ไม่พบงานนี้' };
+    if (result_locked_(c)) return RESULT_LOCKED;
     const roster = work_roster_(c.courseId);
     const max = Number(w.maxScore), now = Date.now(), plan = [];
     for (const r of rows) {
@@ -222,9 +223,10 @@ function work_mine_(body, user) {
   });
   const res = { ok: true, color: String(c.color), works: out, earned: work_round_(earned), max: work_round_(max) };
   const cfg = grade_config_(c);
-  if (cfg.showGrade) {
-    const row = grade_rows_(c, false).rows.find(r => r.email === user.email);
-    if (row) res.grade = { total: row.total, result: row.result };
+  if (cfg.showGrade || cfg.announcedAt || cfg.criteria.requireAll || cfg.criteria.submitPct !== null || cfg.criteria.scorePct !== null) {
+    const row = grade_rows_(c, cfg.announcedAt > 0).rows.find(r => r.email === user.email);
+    if (row && (cfg.showGrade || cfg.announcedAt)) res.grade = { total: row.total, result: row.result, announced: cfg.announcedAt > 0 };
+    if (row && row.criteria) res.criteria = row.criteria;
   }
   return res;
 }

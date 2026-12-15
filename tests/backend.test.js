@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -756,6 +756,57 @@ check(dueOf(kid2, A, far) === day(40) + ' 23:00', 'พักแผนแล้�
 check(post('setPause', { token: t.token, courseId: A, enrollId: en2, pauseStart: '' }).ok && dueOf(kid2, A, soon) === before, 'ยกเลิกพักแผน');
 post('closeCourse', { token: t.token, courseId: B, closed: true });
 check(post('myHome', { token: kid.token }).todoTotal === 1 && post('teacherHome', { token: t.token }).follow.length === 0, 'วิชาที่ปิดแล้วไม่นับ');
+}
+// ---------- เกณฑ์จบวิชา ประกาศผล ล็อกคะแนน ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'crit1@bp-school.ac.th', name: 'ครูเกณฑ์' });
+const t = login('crit1@bp-school.ac.th');
+const C = post('createCourse', { token: t.token, title: 'เกณฑ์' }).courseId;
+post('setRoom', { token: t.token, courseId: C, approval: 'auto' });
+const cc = post('courseRoom', { token: t.token, courseId: C }).course.joinCode;
+const a = login('cr1@bp-school.ac.th'), b = login('cr2@bp-school.ac.th');
+[a, b].forEach((u, i) => post('join', { token: u.token, code: cc, studentId: '9300' + i, name: 'น' + i, classRoom: 'ม.2/1', number: String(i + 1) }));
+const T = (x, y = {}) => post(x, { token: t.token, courseId: C, ...y });
+const unit = T('saveUnit', { title: 'หน่วย', published: true }).unitId;
+const mk = (title, req) => {
+  const w = T('saveWork', { title, maxScore: 10, mode: 'submit', published: true, blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+  T('saveItem', { unitId: unit, kind: 'work', refId: w, required: req });
+  return w;
+};
+const w1 = mk('บังคับ', true), w2 = mk('เสริม', false);
+const ansFor = w => { ctx.db_reset_(); return { [ctx.work_blocks_(ctx.work_list_(C).find(x => x.workId === w))[0].id]: 'ok' }; };
+const sub = (u, w) => post('submit', { token: u.token, courseId: C, workId: w, answers: ansFor(w) });
+const s1 = sub(a, w1); check(s1.ok, 'ส่งงาน ' + JSON.stringify(s1)); check(sub(a, w2).ok && sub(b, w2).ok, 'ส่งงาน 2');
+const ens = T('workDetail', { workId: w1 }).students;
+const enA = ens.find(s => s.name === 'น0').enrollId, enB = ens.find(s => s.name === 'น1').enrollId;
+check(T('grade', { workId: w1, rows: [{ enrollId: enA, score: 8 }] }).ok && T('grade', { workId: w2, rows: [{ enrollId: enA, score: 10 }, { enrollId: enB, score: 10 }] }).ok, 'ให้คะแนน');
+const base = { categories: [], mins: [80, 75, 70, 65, 60, 55, 50], passMin: 50, type: 'grade' };
+check(!T('saveGradeConfig', { config: { ...base, criteria: { submitPct: 150 } } }).ok, 'เกณฑ์เกิน 100 ไม่ได้');
+check(!post('saveGradeConfig', { token: t.token, courseId: A_OTHER(), config: base }).ok, 'ไม่ใช่เจ้าของวิชาตั้งเกณฑ์ไม่ได้');
+function A_OTHER() { return 'course_none'; }
+check(T('gradeBook', { final: true }).rows.every(r => !r.criteria), 'ไม่ตั้งเกณฑ์ ไม่มีผลประเมิน');
+check(T('saveGradeConfig', { config: { ...base, showGrade: true, criteria: { submitPct: 100, scorePct: 70, requireAll: true } } }).ok, 'ตั้งเกณฑ์');
+let bk = T('gradeBook', { final: true }).rows;
+const rA = bk.find(r => r.enrollId === enA), rB = bk.find(r => r.enrollId === enB);
+check(rA.criteria.pass && rA.criteria.checks.length === 3, 'ผ่านครบทุกข้อ');
+check(!rB.criteria.pass && rB.criteria.checks.filter(c => !c.ok).map(c => c.key).sort().join() === 'required,score,submit', 'ไม่ผ่านทุกข้อ');
+const mine = post('myWorks', { token: b.token, courseId: C });
+check(mine.criteria.checks.length === 3 && !mine.criteria.pass, 'นักเรียนเห็นสถานะเกณฑ์ของตัวเอง');
+check(!post('markIncomplete', { token: a.token, courseId: C }).ok, 'นักเรียนตั้ง ร ไม่ได้');
+const mk1 = T('markIncomplete');
+check(mk1.ok && mk1.count === 1, 'ตั้ง ร ให้คนที่ไม่ผ่าน 1 คน');
+check(T('gradeBook', { final: true }).rows.find(r => r.enrollId === enB).result === 'ร', 'ผลเป็น ร');
+check(!post('announceResult', { token: a.token, courseId: C, announce: true }).ok, 'นักเรียนประกาศผลไม่ได้');
+check(T('announceResult', { announce: true }).ok && !T('announceResult', { announce: true }).ok, 'ประกาศผลได้ครั้งเดียว');
+check(!T('grade', { workId: w1, rows: [{ enrollId: enB, score: 5 }] }).ok, 'ล็อก: ให้คะแนนไม่ได้');
+check(!T('setOverride', { enrollId: enB, override: '' }).ok && !T('markIncomplete').ok, 'ล็อก: เปลี่ยนผลไม่ได้');
+check(!T('saveGradeConfig', { config: base }).ok, 'ล็อก: แก้เกณฑ์ไม่ได้');
+const seen = post('myWorks', { token: b.token, courseId: C });
+check(seen.grade.announced === true && seen.grade.result === 'ร', 'นักเรียนเห็นผลที่ประกาศแล้ว');
+check(T('announceResult', { announce: false }).ok, 'ยกเลิกประกาศ');
+check(T('setOverride', { enrollId: enB, override: '' }).ok, 'ปลดล็อกแล้วแก้ได้');
+check(!post('announceResult', { token: t.token, courseId: C, announce: false }).ok, 'ยกเลิกซ้ำไม่ได้');
 }
 // ---------- สำรองชีตและล้าง session ----------
 {

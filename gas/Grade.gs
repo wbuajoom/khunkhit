@@ -12,8 +12,13 @@ function grade_config_(course) {
   return {
     categories: c.categories || [], scheme: c.scheme || GRADE_DEFAULT_SCHEME,
     type: c.type === 'passfail' ? 'passfail' : 'grade', passMin: c.passMin === undefined ? 50 : c.passMin,
-    showGrade: c.showGrade === true
+    showGrade: c.showGrade === true, criteria: result_clean_(c.criteria), announcedAt: Number(c.announcedAt) || 0
   };
+}
+
+function grade_pack_(cfg) {
+  return JSON.stringify({ categories: cfg.categories, scheme: cfg.scheme, type: cfg.type, passMin: cfg.passMin, showGrade: cfg.showGrade,
+    criteria: cfg.criteria, announcedAt: cfg.announcedAt });
 }
 
 // final = ตัดเกรด: นับทุกงานที่เผยแพร่ งานที่ไม่มีคะแนนเป็น 0 ; ระหว่างเทอม = นับเฉพาะงานที่เริ่มให้คะแนนแล้ว
@@ -67,6 +72,10 @@ function grade_rows_(course, final) {
       number: String(e.number), cats: catPct, total: total, missing: missing, override: override, result: result
     };
   });
+  const totals = {};
+  rows.forEach(r => { totals[r.email] = r.total; });
+  const ev = result_eval_(course, cfg, totals);
+  rows.forEach(r => { if (ev[r.email]) r.criteria = ev[r.email]; });
   return { rows: rows, uncategorized: uncategorized };
 }
 
@@ -74,7 +83,7 @@ function grade_book_(body, user) {
   const c = course_own_(body.courseId, user);
   if (!c) return { ok: false, error: 'ไม่พบวิชานี้' };
   const out = grade_rows_(c, body.final === true);
-  return { ok: true, course: course_view_(c), config: grade_config_(c), rows: out.rows, uncategorized: out.uncategorized };
+  return { ok: true, course: course_view_(c), config: grade_config_(c), rows: out.rows, required: result_requiredWorks_(c.courseId).length, uncategorized: out.uncategorized };
 }
 
 function grade_saveConfig_(body, user) {
@@ -94,8 +103,12 @@ function grade_saveConfig_(body, user) {
   const passMin = Number(cfg.passMin);
   if (!(passMin >= 0 && passMin <= 100)) return { ok: false, error: 'เกณฑ์ผ่านต้องอยู่ระหว่าง 0 ถึง 100' };
   const scheme = GRADE_DEFAULT_SCHEME.map((s, i) => ({ gp: s.gp, minScore: i < 7 ? mins[i] : 0 }));
+  const criteria = result_clean_(cfg.criteria);
+  if (!result_valid_(criteria)) return { ok: false, error: 'เกณฑ์จบวิชาต้องอยู่ระหว่าง 1 ถึง 100' };
   return content_edit_(body, user, c => {
-    c.gradeConfig = JSON.stringify({ categories: cats, scheme: scheme, type: cfg.type === 'passfail' ? 'passfail' : 'grade', passMin: passMin, showGrade: cfg.showGrade === true });
+    if (result_locked_(c)) return RESULT_LOCKED;
+    c.gradeConfig = grade_pack_({ categories: cats, scheme: scheme, type: cfg.type === 'passfail' ? 'passfail' : 'grade', passMin: passMin,
+      showGrade: cfg.showGrade === true, criteria: criteria, announcedAt: 0 });
     c.updatedAt = Date.now();
     db_update_('Courses', c._row, c);
     return { ok: true };
@@ -105,6 +118,7 @@ function grade_saveConfig_(body, user) {
 function grade_override_(body, user) {
   if (GRADE_OVERRIDES.indexOf(body.override) < 0) return { ok: false, error: 'ค่าไม่ถูกต้อง' };
   return content_edit_(body, user, c => {
+    if (result_locked_(c)) return RESULT_LOCKED;
     const e = db_rows_('Enrollments').find(r => r.enrollId === body.enrollId && r.courseId === c.courseId);
     if (!e) return { ok: false, error: 'ไม่พบนักเรียน' };
     e.override = body.override; e.updatedAt = Date.now();

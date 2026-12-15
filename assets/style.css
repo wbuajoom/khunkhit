@@ -422,3 +422,11 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .week b{font-size:26px;display:block;color:var(--pri)}
 .week p{font-size:13px;color:var(--mut)}
 .wideboard{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+
+.card p.ok{color:#0B5D56;font-weight:700}
+@media print{
+  body{background:#fff}
+  header,nav,.tabs,.bottomnav,.btns,.formrow,details,.toast,.tablewrap~*,.hide-print{display:none!important}
+  .tablewrap{overflow:visible}
+  select{appearance:none;border:0;background:none}
+}

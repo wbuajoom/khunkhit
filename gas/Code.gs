@@ -63,6 +63,8 @@ function route_(action, body) {
     gradeBook: () => grade_book_(body, user),
     saveGradeConfig: () => grade_saveConfig_(body, user),
     setOverride: () => grade_override_(body, user),
+    announceResult: () => result_announce_(body, user),
+    markIncomplete: () => result_markIncomplete_(body, user),
     content: () => content_get_(body, user),
     setSequential: () => content_setSequential_(body, user),
     saveUnit: () => content_saveUnit_(body, user),
