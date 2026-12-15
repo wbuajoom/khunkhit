@@ -471,7 +471,7 @@ N('decide', { enrollId: N('courseRoom').students[0].enrollId, decision: 'approve
 const K = (a, b = {}) => post(a, { token: kid.token, courseId: nc, ...b });
 check(!K('newsSave', { title: 'x' }).ok && !post('newsSave', { token: t2.token, courseId: nc, title: 'x' }).ok, 'นักเรียนและครูคนอื่นประกาศในวิชาไม่ได้');
 check(N('newsSave', { title: 'เตรียมอุปกรณ์', body: 'พรุ่งนี้' }).status === 'published', 'ครูประกาศในวิชาได้ทันที');
-check(K('myPath').news[0].title === 'เตรียมอุปกรณ์' && !K('myNews').news.some(a => a.title === 'เตรียมอุปกรณ์'), 'ประกาศวิชาอยู่หน้าวิชา ไม่ใช่หน้าแรก');
+check(K('myPath').news[0].title === 'เตรียมอุปกรณ์' && K('myNews').news.some(a => a.title === 'เตรียมอุปกรณ์' && a.courseId === nc) && !post('myNews', { token: other.token }).news.some(a => a.title === 'เตรียมอุปกรณ์'), 'ประกาศวิชาอยู่ทั้งหน้าวิชาและหน้าภาพรวมของคนในวิชา คนนอกไม่เห็น');
 const req = post('newsSave', { token: t1.token, title: 'ขอประกาศ', target: nc });
 check(req.status === 'pending' && !K('myNews').news.some(a => a.title === 'ขอประกาศ'), 'ครูขอประกาศหน้าแรก ยังไม่แสดง');
 const list = post('newsList', { token: admin.token });
@@ -807,6 +807,46 @@ check(seen.grade.announced === true && seen.grade.result === 'ร', 'นัก�
 check(T('announceResult', { announce: false }).ok, 'ยกเลิกประกาศ');
 check(T('setOverride', { enrollId: enB, override: '' }).ok, 'ปลดล็อกแล้วแก้ได้');
 check(!post('announceResult', { token: t.token, courseId: C, announce: false }).ok, 'ยกเลิกซ้ำไม่ได้');
+}
+// ---------- ภาพรวมนักเรียน: วิชาค้างจากเทอมก่อน แก้ข้อมูลลงทะเบียน ผลรวม ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'ov1@bp-school.ac.th', name: 'ครูภาพรวม' });
+const t = login('ov1@bp-school.ac.th'), kid = login('ov-k@bp-school.ac.th'), kid2 = login('ov-k2@bp-school.ac.th');
+const mkc = title => { const id = post('createCourse', { token: t.token, title }).courseId; post('setRoom', { token: t.token, courseId: id, approval: 'auto' }); return id; };
+const NOW = mkc('วิชาเทอมนี้'), OLD = mkc('วิชาเก่า'), DONE = mkc('วิชาเก่าที่จบแล้ว');
+const cd = id => post('courseRoom', { token: t.token, courseId: id }).course.joinCode;
+const enter = (u, id, sid) => post('join', { token: u.token, code: cd(id), studentId: sid, name: 'ภ' + sid, classRoom: 'ม.2/1', number: '1' });
+[NOW, OLD, DONE].forEach(id => enter(kid, id, '94001'));
+const setTerm = (id, term) => { ctx.db_reset_(); const c = ctx.db_rows_('Courses').find(r => r.courseId === id); c.term = term; ctx.db_update_('Courses', c._row, c); ctx.db_reset_(); };
+setTerm(OLD, '1/2568'); setTerm(DONE, '1/2568');
+let h = post('myHome', { token: kid.token });
+check(h.courses.length === 3 && h.courses.filter(c => c.carry).length === 2, 'เทอมก่อนที่ยังไม่ประกาศผลถือว่าค้าง');
+check(h.reminders.filter(r => r.kind === 'carry').length === 2 && h.reminders[0].kind === 'carry', 'เตือนวิชาค้างก่อนเรื่องอื่น');
+const wk = id => post('saveWork', { token: t.token, courseId: id, title: 'งาน', maxScore: 10, mode: 'manual', published: true }).workId;
+const wOld = wk(OLD), wDone = wk(DONE);
+const enOf = id => post('courseRoom', { token: t.token, courseId: id }).students[0].enrollId;
+check(post('grade', { token: t.token, courseId: DONE, workId: wDone, rows: [{ enrollId: enOf(DONE), score: 9 }] }).ok, 'ให้คะแนนวิชาที่จบ');
+check(post('announceResult', { token: t.token, courseId: DONE, announce: true }).ok, 'ประกาศผลวิชาเก่า');
+h = post('myHome', { token: kid.token });
+check(h.courses.length === 2 && !h.courses.some(c => c.courseId === DONE), 'วิชาเก่าที่ผ่านและประกาศแล้วไม่แสดงบนภาพรวม');
+check(post('setOverride', { token: t.token, courseId: OLD, enrollId: enOf(OLD), override: 'ร' }).ok && post('announceResult', { token: t.token, courseId: OLD, announce: true }).ok, 'ประกาศผลเป็น ร');
+h = post('myHome', { token: kid.token });
+check(h.courses.find(c => c.courseId === OLD).carry && h.courses.find(c => c.courseId === OLD).result === 'ร', 'ผล ร ยังค้างอยู่');
+check(h.term.key === ctx.term_keyOf_(ctx.plan_today_()) && Array.isArray(h.timeline), 'มีภาคเรียนปัจจุบันและไทม์ไลน์');
+const rs = post('myResults', { token: kid.token });
+check(rs.ok && rs.results.length === 3 && rs.results.find(r => r.courseId === DONE).grade.announced === true, 'ผลการเรียนรวมทุกวิชา');
+check(post('myResults', { token: login('nobody2@bp-school.ac.th').token }).results.length === 0, 'คนไม่มีวิชา ผลว่าง');
+// แก้ข้อมูลลงทะเบียน
+post('setRoom', { token: t.token, courseId: NOW, approval: 'manual' });
+enter(kid2, NOW, '94002');
+const edit = b => post('editEnrollment', { token: kid2.token, courseId: NOW, studentId: '94002', name: 'ชื่อใหม่', classRoom: 'ม.2/2', number: '5', ...b });
+check(!edit({ studentId: '12' }).ok, 'เลขประจำตัวต้อง 5 หลัก');
+check(!edit({ studentId: '94001' }).ok, 'เลขประจำตัวซ้ำกับคนอื่นไม่ได้');
+check(edit().ok && post('myCourses', { token: kid2.token }).enrollments[0].name === 'ชื่อใหม่', 'แก้ข้อมูลระหว่างรออนุมัติ');
+check(!post('editEnrollment', { token: kid.token, courseId: NOW, studentId: '94001', name: 'x', classRoom: 'ม.2/1', number: '1' }).ok, 'อนุมัติแล้วแก้เองไม่ได้');
+check(!post('editEnrollment', { token: login('nobody3@bp-school.ac.th').token, courseId: NOW, studentId: '94003', name: 'x', classRoom: 'ม.2/1', number: '1' }).ok, 'ไม่ได้ลงทะเบียนแก้ไม่ได้');
+check(!post('leaveCourse', { token: kid.token, courseId: NOW }).ok, 'ไม่มีคำสั่งถอนวิชา');
 }
 // ---------- สำรองชีตและล้าง session ----------
 {

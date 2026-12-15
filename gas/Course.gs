@@ -158,7 +158,7 @@ function course_mine_(user) {
         const c = courses.find(r => r.courseId === e.courseId);
         return c && {
           progress: e.status === 'approved' ? course_progress_(c, user.email) : null,
-          status: String(e.status), studentId: String(e.studentId), name: String(e.name),
+          status: String(e.status), studentId: String(e.studentId), name: String(e.name), createdAt: Number(e.createdAt) || 0,
           classRoom: String(e.classRoom), number: String(e.number), course: course_view_(c)
         };
       }).filter(Boolean)
@@ -171,6 +171,27 @@ function course_progress_(c, email) {
   // waiting: มีใบงานที่ส่งแล้วแต่ครูยังไม่ตรวจ
   const waiting = p.units.some(u => u.items.some(i => !!i.sub && i.sub.status === 'submitted'));
   return { percent: p.percent, complete: p.complete, waiting: waiting, late: p.units.some(u => u.late) };
+}
+
+// นักเรียนแก้ข้อมูลที่กรอกผิดได้ขณะรออนุมัติ (ไม่มีการถอนวิชา: เป็นการศึกษาขั้นพื้นฐาน)
+function course_editEnroll_(body, user) {
+  const studentId = course_text_(body.studentId, 10), name = course_text_(body.name, 120);
+  const classRoom = course_text_(body.classRoom, 20), number = course_text_(body.number, 3);
+  if (!/^\d{5}$/.test(studentId)) return { ok: false, error: 'เลขประจำตัวต้องเป็นตัวเลข 5 หลัก' };
+  if (!name || !classRoom) return { ok: false, error: 'ใส่ชื่อ นามสกุล และชั้น/ห้อง' };
+  if (!/^\d{1,3}$/.test(number)) return { ok: false, error: 'ใส่เลขที่เป็นตัวเลข' };
+  return db_lock_(() => {
+    const rows = db_rows_('Enrollments');
+    const e = rows.find(r => r.courseId === body.courseId && String(r.email) === user.email);
+    if (!e) return { ok: false, error: 'ไม่พบการลงทะเบียน' };
+    if (e.status !== 'pending') return { ok: false, error: 'แก้ข้อมูลได้เฉพาะคำขอที่ยังรออนุมัติ ถ้าครูอนุมัติแล้วให้แจ้งครู' };
+    if (rows.some(r => String(r.studentId) === studentId && String(r.email) !== user.email && (r.status === 'approved' || r.status === 'pending'))) {
+      return { ok: false, error: 'เลขประจำตัวนี้มีผู้ใช้อยู่แล้ว ให้ครูตรวจสอบ' };
+    }
+    Object.assign(e, { studentId: studentId, name: name, classRoom: classRoom, number: number, updatedAt: Date.now() });
+    db_update_('Enrollments', e._row, e);
+    return { ok: true };
+  });
 }
 
 function course_join_(body, user) {

@@ -13,12 +13,18 @@ function news_course_(courseId) {
 
 // หน้าแรกนักเรียน: ถึงทุกคน หรือถึงนักเรียนของวิชาที่ตนอยู่
 function news_mine_(user) {
-  const mine = {};
+  const mine = {}, courses = db_rows_('Courses');
   db_rows_('Enrollments').forEach(e => { if (String(e.email) === user.email && e.status === 'approved') mine[e.courseId] = true; });
+  // ประกาศถึงทุกคน/วิชาที่ตนอยู่ (ระบบ) และประกาศในวิชาที่ตนลงทะเบียน
+  const rows = db_rows_('Announcements').filter(a => a.status === 'published' &&
+    ((a.scope === 'system' && (a.target === 'all' || mine[a.target])) || (a.scope === 'course' && mine[a.courseId])));
   return {
     ok: true,
-    news: news_newest_(db_rows_('Announcements').filter(a => a.scope === 'system' && a.status === 'published' && (a.target === 'all' || mine[a.target])))
-      .slice(0, 5).map(news_view_)
+    news: news_newest_(rows).slice(0, 8).map(a => {
+      const cid = a.scope === 'course' ? a.courseId : a.target !== 'all' ? a.target : '';
+      const c = cid && courses.find(r => r.courseId === cid);
+      return Object.assign(news_view_(a), { courseId: c ? String(c.courseId) : '', courseTitle: c ? String(c.title) : '' });
+    })
   };
 }
 

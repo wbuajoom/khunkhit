@@ -9,7 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // คำสั่งที่ส่งซ้ำได้โดยไม่สร้างข้อมูลซ้ำ ใช้ลองใหม่เมื่อไม่ได้คำตอบ
-  var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
+  var REPEATABLE = ['login', 'me', 'invite', 'myCourses', 'myResults', 'editEnrollment', 'join', 'myPath', 'mark', 'myWorks', 'submit', 'photo',
     'teacherCourses', 'courseRoom', 'setRoom', 'content', 'setSequential', 'works', 'workDetail', 'grade',
     'gradeBook', 'progress', 'setPlan', 'file', 'quizStart', 'quizSave', 'quizLeave', 'quizSubmit', 'quizResult', 'quizControl', 'myNews', 'newsList', 'newsDecide', 'newsDelete', 'saveGradeConfig', 'setOverride', 'courseInfo', 'saveCourseInfo', 'terms', 'saveTerm', 'teacherHome', 'myHome', 'setPause', 'closeCourse', 'regradeQuiz', 'listTeachers'];
   var TRIES = 3;

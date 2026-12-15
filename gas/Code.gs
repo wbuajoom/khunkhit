@@ -36,7 +36,9 @@ function route_(action, body) {
   if (action === 'myCourses') return course_mine_(user);
   if (action === 'join') return course_join_(body, user);
   if (action === 'myNews') return news_mine_(user);
-  if (action === 'myHome') return home_student_(user);
+  if (action === 'myHome') return home_student_(user, body.all === true);
+  if (action === 'myResults') return home_results_(user);
+  if (action === 'editEnrollment') return course_editEnroll_(body, user);
   if (action === 'requestExtension') return extend_request_(body, user);
 
   if (action === 'myPath') return content_myPath_(body, user);

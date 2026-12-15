@@ -61,39 +61,125 @@ function home_teacher_(user) {
   return out;
 }
 
-function home_student_(user) {
-  const now = Date.now(), week = now - 7 * DAY_MS;
-  const subs = db_rows_('Submissions').filter(s => String(s.email) === user.email);
-  const courses = db_rows_('Courses');
-  const enrolled = db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'approved');
-  const todo = [];
-  let meets = [];
-  enrolled.forEach(e => {
+const HOME_BAD_RESULTS = ['ร', 'มส', 'มผ', '0'];
+
+// วิชาของนักเรียนที่แสดงบนภาพรวม: วิชาของภาคเรียนปัจจุบัน (หรือยังไม่เริ่ม) และวิชาของเทอมก่อนที่ยังไม่จบ
+// ไม่จบ = ยังไม่ประกาศผล หรือประกาศแล้วได้ ร มส มผ เกรด 0 (นักเรียนถอนวิชาไม่ได้ จึงไม่มีวันหลุดจากรายการเอง)
+function home_courses_(user) {
+  const courses = db_rows_('Courses'), today = plan_today_(), out = [];
+  db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'approved').forEach(e => {
     const c = courses.find(r => r.courseId === e.courseId);
-    if (!c || course_isClosed_(c)) return;
-    const tag = { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color) };
-    content_path_(c, user.email).units.forEach(u => { meets = meets.concat(home_meets_(u.items, tag)); });
+    if (!c) return;
+    const term = term_info_(String(c.term || '')), past = !!term && term.end < today;
+    let result = '', carry = false;
+    if (past) {
+      const cfg = grade_config_(c);
+      if (cfg.announcedAt) {
+        const row = grade_rows_(c, true).rows.find(r => r.email === user.email);
+        result = row ? row.result : '';
+        carry = !row || HOME_BAD_RESULTS.indexOf(result) >= 0;
+      } else carry = true;
+      if (!carry) return;
+    }
+    out.push({ c: c, e: e, carry: carry, result: result, locked: course_locked_(c, user.email) });
+  });
+  return out;
+}
+
+function home_student_(user, all) {
+  const now = Date.now(), week = now - 7 * DAY_MS, today = plan_today_();
+  const subs = db_rows_('Submissions').filter(s => String(s.email) === user.email);
+  const list = home_courses_(user);
+  const todo = [], bars = [], reminders = [], line = [];
+  let meets = [], resume = null;
+  const soonMs = now + HOME_SOON_DAYS * DAY_MS;
+  list.forEach(x => {
+    const c = x.c, tag = { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color) };
+    const path = content_path_(c, user.email), prog = course_progress_(c, user.email);
+    const cfg = grade_config_(c);
+    let next = null;
+    for (const u of path.units) {
+      const it = u.items.find(i => !i.done && i.kind !== 'work') || u.items.find(i => !i.done);
+      if (it) { next = { kind: it.kind, refId: it.refId, itemId: it.itemId, title: it.title }; break; }
+    }
+    bars.push(Object.assign({}, tag, { term: String(c.term), carry: x.carry, result: x.result, closed: course_isClosed_(c), locked: x.locked,
+      percent: prog.percent, complete: prog.complete, waiting: prog.waiting, late: prog.late, next: next }));
+    if (!resume && !x.carry && !x.locked && next) resume = Object.assign({}, tag, next);
+    if (x.locked) return;
+    path.units.forEach(u => {
+      meets = meets.concat(home_meets_(u.items, tag));
+      if (u.due && !u.complete && u.due >= today && u.due <= plan_addDays_(today, 30)) {
+        line.push(Object.assign({}, tag, { type: 'unit', title: u.title, at: u.due + ' 23:59' }));
+      }
+    });
     const hidden = content_hiddenWorks_(c, user.email), dues = plan_workDues_(c.courseId, user.email);
     work_list_(c.courseId).forEach(w => {
       if (!content_true_(w.published) || hidden[w.workId] || w.mode === 'manual') return;
-      const s = subs.find(x => x.workId === w.workId), st = s ? String(s.status) : 'none';
+      const s = subs.find(y => y.workId === w.workId), st = s ? String(s.status) : 'none';
       if (['none', 'returned', 'doing'].indexOf(st) < 0) return;
       const dueAt = dues[w.workId] || String(w.dueAt), ms = home_dueMs_(dueAt);
-      todo.push({ courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), workId: w.workId, title: String(w.title),
-        mode: String(w.mode), dueAt: dueAt, late: !isNaN(ms) && ms < now, returned: st === 'returned', doing: st === 'doing' });
+      const row = Object.assign({}, tag, { workId: w.workId, title: String(w.title), mode: String(w.mode), dueAt: dueAt,
+        late: !isNaN(ms) && ms < now, returned: st === 'returned', doing: st === 'doing' });
+      todo.push(row);
+      if (row.late) reminders.push(Object.assign({ kind: 'late', rank: 1 }, row));
+      else if (!isNaN(ms) && ms <= soonMs) reminders.push(Object.assign({ kind: 'soon', rank: 4 }, row));
+      if (!row.late && dueAt && dueAt.slice(0, 10) <= plan_addDays_(today, 30)) line.push(Object.assign({}, tag, { type: 'work', title: row.title, at: dueAt.length > 10 ? dueAt : dueAt + ' 23:59', workId: w.workId }));
     });
+    if (x.carry) reminders.push(Object.assign({ kind: 'carry', rank: 0, term: String(c.term), result: x.result }, tag));
+    else if (prog.late) reminders.push(Object.assign({ kind: 'behind', rank: 2 }, tag));
+    if (!x.carry && (cfg.criteria.submitPct !== null || cfg.criteria.scorePct !== null || cfg.criteria.requireAll)) {
+      const row = grade_rows_(c, false).rows.find(r => r.email === user.email);
+      const miss = row && row.criteria ? row.criteria.checks.filter(k => !k.ok) : [];
+      if (miss.length) reminders.push(Object.assign({ kind: 'criteria', rank: 3, labels: miss.map(k => k.label) }, tag));
+    }
+  });
+  const known = {};
+  list.forEach(x => { known[x.c.courseId] = true; });
+  // คำขอเลื่อนที่ครูตอบแล้วใน 7 วัน และคำขอเข้าเรียนที่ยังรออนุมัติ
+  db_rows_('Extensions').filter(x => String(x.email) === user.email && known[x.courseId] && x.status !== 'pending' && Number(x.decidedAt) > week).forEach(x => {
+    const w = db_rows_('Works').find(r => r.workId === x.workId), c = list.find(y => y.c.courseId === x.courseId).c;
+    reminders.push({ kind: 'ext', rank: 5, courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), workId: x.workId, title: w ? String(w.title) : '', approved: x.status === 'approved' });
+  });
+  const courses = db_rows_('Courses');
+  db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'pending').forEach(e => {
+    const c = courses.find(r => r.courseId === e.courseId);
+    if (c) reminders.push({ kind: 'pending', rank: 6, courseId: c.courseId, courseTitle: String(c.title), color: String(c.color) });
   });
   todo.sort((a, b) => (a.dueAt || '9999').localeCompare(b.dueAt || '9999'));
-  const latest = subs.filter(s => work_hasScore_(s)).sort((a, b) => (Number(b.gradedAt) || 0) - (Number(a.gradedAt) || 0)).slice(0, 5).map(s => {
+  reminders.sort((a, b) => a.rank - b.rank);
+  line.sort((a, b) => a.at < b.at ? -1 : 1);
+  meets.sort((a, b) => a.liveAt < b.liveAt ? -1 : 1);
+  meets.forEach(m => line.push(Object.assign({}, m, { type: 'meet', at: m.liveAt })));
+  line.sort((a, b) => a.at < b.at ? -1 : 1);
+  const latest = subs.filter(s => work_hasScore_(s) && known[s.courseId]).sort((a, b) => (Number(b.gradedAt) || 0) - (Number(a.gradedAt) || 0)).slice(0, 5).map(s => {
     const w = db_rows_('Works').find(r => r.workId === s.workId), c = w && courses.find(r => r.courseId === w.courseId);
     return w && c ? { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), workId: w.workId, title: String(w.title),
       score: Number(s.score), maxScore: Number(w.maxScore), feedback: String(s.feedback) } : null;
   }).filter(Boolean);
+  const key = term_keyOf_(today), ti = term_info_(key);
   return {
-    ok: true, meets: meets.sort((a, b) => a.liveAt < b.liveAt ? -1 : 1).slice(0, HOME_LIMIT), todo: todo.slice(0, HOME_LIMIT), todoTotal: todo.length, latest: latest,
+    ok: true, meets: meets.slice(0, HOME_LIMIT), todo: all ? todo : todo.slice(0, HOME_LIMIT), todoTotal: todo.length, latest: latest,
+    term: { key: key, daysLeft: ti ? Math.max(0, Math.round((Date.parse(ti.end) - Date.parse(today)) / DAY_MS)) : null },
+    courses: bars, reminders: reminders.slice(0, 12), timeline: line.slice(0, 14), resume: resume,
     week: {
       lessons: db_rows_('Progress').filter(p => String(p.email) === user.email && Number(p.openedAt) > week).length,
       works: subs.filter(s => Number(s.submittedAt) > week).length
     }
   };
+}
+
+// ผลการเรียนรวมทุกวิชาที่เรียนอยู่ (ทุกภาคเรียน) สำหรับหน้า "ผลการเรียน"
+function home_results_(user) {
+  const out = [];
+  const courses = db_rows_('Courses');
+  db_rows_('Enrollments').filter(e => String(e.email) === user.email && e.status === 'approved').forEach(e => {
+    const c = courses.find(r => r.courseId === e.courseId);
+    if (!c) return;
+    const m = work_mine_({ courseId: c.courseId }, user);
+    if (!m.ok) return;
+    out.push({ courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), term: String(c.term), teacher: String(c.teacherName),
+      earned: m.earned, max: m.max, graded: m.works.filter(w => w.sub && w.sub.status === 'graded').length, total: m.works.length,
+      grade: m.grade || null, criteria: m.criteria ? { pass: m.criteria.pass, left: m.criteria.checks.filter(k => !k.ok).length } : null });
+  });
+  return { ok: true, results: out };
 }

@@ -2,24 +2,24 @@
 (function () {
   var $ = khit.$, el = khit.el, link = khit.link;
   var LAST = 'khit_last';
-  var ICONS = {
-    home: ['หน้าแรก', 'house'], join: ['ลงทะเบียน', 'user-plus'], works: ['งานของฉัน', 'clipboard-list'], scores: ['ผลการเรียน', 'chart-column']
-  };
+  var ICONS = [['home', 'ภาพรวม', 'house'], ['courses', 'วิชาของฉัน', 'book-open-text'], ['works', 'งานของฉัน', 'clipboard-list'], ['scores', 'ผลการเรียน', 'chart-column']];
+  var COURSE_ICONS = [['course', 'บทเรียน', 'book-open-text'], ['plan', 'แผน', 'calendar-days'], ['works', 'งาน', 'clipboard-list'], ['scores', 'ผลการเรียน', 'chart-column']];
 
   khit.lastCourse = function (id) {
     try { if (id) localStorage.setItem(LAST, id); return localStorage.getItem(LAST) || ''; } catch (e) { return id || ''; }
   };
 
-  // งานและผลการเรียนชี้ไปวิชาที่เปิดล่าสุด ; ยังไม่มีวิชาแสดงแค่หน้าแรกกับลงทะเบียน
+  // เมนูล่าง: หน้าหลักมี 4 เมนูรวมทุกวิชา ; เมื่ออยู่ในวิชาเปลี่ยนเป็นเมนูของวิชานั้น
   khit.nav = function (current, courseId) {
     var box = $('nav');
     box.hidden = false;
     document.body.classList.add('navgap');
-    var keys = Object.keys(ICONS).filter(function (k) { return courseId || k === 'home' || k === 'join'; });
-    box.replaceChildren.apply(box, keys.map(function (k) {
-      var a = link('', '', k === 'home' ? '#' : k === 'join' ? '#join' : '#' + k + '/' + courseId);
-      a.append(khit.icon(ICONS[k][1]), document.createTextNode(ICONS[k][0]));
-      if (k === current) a.setAttribute('aria-current', 'page');
+    var items = courseId ? COURSE_ICONS : ICONS;
+    box.setAttribute('aria-label', courseId ? 'เมนูของวิชา' : 'เมนูนักเรียน');
+    box.replaceChildren.apply(box, items.map(function (k) {
+      var a = link('', '', k[0] === 'home' ? '#' : '#' + k[0] + (courseId ? '/' + courseId : ''));
+      a.append(khit.icon(k[2]), document.createTextNode(k[1]));
+      if (k[0] === current) a.setAttribute('aria-current', 'page');
       return a;
     }));
   };
@@ -28,7 +28,7 @@
   khit.hero = function (color, title, sub, back) {
     var box = el('header', 'hero');
     box.style.setProperty('--c', color);
-    box.append(link('', '← กลับ', back || '#'), el('h1', '', title));
+    box.append(link('', '← กลับ', back || '#courses'), el('h1', '', title));
     if (sub) box.append(el('p', '', sub));
     return box;
   };
@@ -68,98 +68,6 @@
       return null;
     };
     return pick(true) || pick(false);
-  };
-
-  function planCard(path, courseId) {
-    if (!path.plan) return null;
-    var p = path.plan, box = link('card', '', '#plan/' + courseId), top = el('div', 'line2');
-    var bad = path.units.filter(function (u) { return u.late; }).length;
-    top.append(el('b', '', p.week < 1 ? 'แผนเริ่ม ' + khit.thaiDate(p.startDate) : 'แผนของฉัน: สัปดาห์ที่ ' + p.week + (p.weeks ? ' จาก ' + p.weeks : '')),
-      el('span', 'chip ' + (bad ? 'back' : 'ok'), bad ? 'ช้ากว่าแผน' : 'ตามแผน'));
-    box.append(top, khit.bar(path.percent),
-      el('p', 'mut', 'เรียน ' + khit.thaiDate(p.startDate) + (p.endDate ? ' ถึง ' + khit.thaiDate(p.endDate) : '') + ' · ดูแผนทั้งหมด'));
-    return box;
-  }
-
-  // การ์ดบนหน้าแรก: แผน เรียนต่อ และรายการของหน่วยนี้
-  khit.homeCards = function (path, courseId) {
-    var out = [], sum = planCard(path, courseId), next = khit.currentUnit(path);
-    if (sum) out.push(sum);
-    var card = el('section', 'resume');
-    if (next) {
-      card.append(el('p', '', 'เรียนต่อจากที่ค้างไว้'), el('b', '', 'หน่วย ' + next.n + ': ' + next.unit.title),
-        el('p', '', path.course.title + ' · เหลือ ' + next.left + ' รายการ'), link('btn gold', 'เรียนต่อ', khit.itemHref(courseId, next.item)));
-    } else {
-      card.append(el('p', '', path.course.title), el('b', '', path.units.length ? 'เรียนครบทุกรายการที่เปิดแล้ว' : 'ครูยังไม่ได้เผยแพร่บทเรียน'),
-        link('btn gold', 'เปิดหน้าวิชา', '#course/' + courseId));
-    }
-    out.push(card);
-    var todo = ((path.mine && path.mine.works) || []).filter(function (w) {
-      return w.mode !== 'manual' && (!w.sub || ['none', 'returned', 'doing'].indexOf(w.sub.status) >= 0);
-    }).sort(function (a, b) { return (a.dueAt || '9999').localeCompare(b.dueAt || '9999'); });
-    var inUnit = next ? next.unit.items.slice(0, 5) : [];
-    var rows = inUnit.map(function (it) { return khit.itemRow(courseId, it); });
-    if (rows.length) {
-      var box = el('section', 'card list');
-      box.append.apply(box, rows);
-      out.push(el('h2', '', 'หน่วยที่กำลังเรียน'), box);
-    }
-    return out;
-  };
-
-  // สรุปรวมทุกวิชา: ที่ทำสัปดาห์นี้ งานที่ต้องส่ง และผลล่าสุดจากครู
-  khit.homeBoard = function (r) {
-    var out = [];
-    var week = el('section', 'week');
-    [[r.week.lessons, 'บทเรียนที่เปิดเรียน'], [r.week.works, 'งานที่ส่ง']].forEach(function (x) {
-      var cell = el('div');
-      cell.append(el('b', '', String(x[0])), el('p', '', x[1]));
-      week.append(cell);
-    });
-    out.push(el('h2', '', 'สัปดาห์นี้'), week);
-    function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
-    if (r.meets.length) {
-      var mbox = el('section', 'card list');
-      r.meets.forEach(function (m) {
-        var row = link('row', '', '#lesson/' + m.courseId + '/' + m.itemId), who = el('span', 'who');
-        who.append(el('b', '', m.title), el('p', 'mut', m.courseTitle + ' · ' + khit.thaiWhen(m.liveAt)));
-        row.append(dot(m.color), who);
-        mbox.append(row);
-      });
-      out.push(el('h2', '', 'นัดหมายที่จะถึง'), mbox);
-    }
-    if (r.todo.length) {
-      var box = el('section', 'card list');
-      r.todo.forEach(function (w) {
-        var row = link('row', '', '#work/' + w.courseId + '/' + w.workId), who = el('span', 'who');
-        who.append(el('b', '', w.title), el('p', 'mut', w.courseTitle));
-        var state = w.late ? ['เลยกำหนด', 'back'] : w.returned ? ['ครูให้แก้', 'wait'] : w.doing ? ['ทำค้างอยู่', 'wait']
-          : w.dueAt ? [khit.dueText(w.dueAt), 'wait'] : ['ยังไม่ส่ง', 'off'];
-        row.append(dot(w.color), who, khit.chip(state));
-        box.append(row);
-      });
-      if (r.todoTotal > r.todo.length) box.append(el('p', 'mut', 'และอีก ' + (r.todoTotal - r.todo.length) + ' งาน'));
-      out.push(el('h2', '', 'งานที่ต้องส่ง'), box);
-    }
-    if (r.latest.length) {
-      var res = el('section', 'card list');
-      r.latest.forEach(function (w) {
-        var row = link('row', '', '#work/' + w.courseId + '/' + w.workId), who = el('span', 'who');
-        who.append(el('b', '', w.title), el('p', 'mut', w.courseTitle));
-        if (w.feedback) who.append(el('p', 'mut', 'ครู: ' + w.feedback));
-        row.append(dot(w.color), who, el('b', '', w.score + ' / ' + w.maxScore));
-        res.append(row);
-      });
-      out.push(el('h2', '', 'ผลล่าสุดจากครู'), res);
-    }
-    return out;
-  };
-
-  // เติมความก้าวหน้าลงการ์ดวิชาที่โหลดข้อมูลแล้ว
-  khit.courseProgress = function (list, path, courseId) {
-    var card = list.querySelector('[data-course="' + courseId + '"]');
-    var next = khit.currentUnit(path);
-    if (card && next) card.querySelector('.next').textContent = 'ถัดไป: ' + next.item.title;
   };
 
   function renderPlan(path, id) {
