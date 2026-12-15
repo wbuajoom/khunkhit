@@ -24,10 +24,11 @@ const sheet = () => {
 const ss = { getSheetByName: n => sheets[n], insertSheet: n => (sheets[n] = sheet()), getId: () => 'SS1', getUrl: () => 'url' };
 const files = {};
 // โฟลเดอร์สำรอง: เก็บแค่ชื่อและสถานะถังขยะ
-const copies = [], triggers = [];
+const copies = [], triggers = [], mails = [];
 const copyFile = f => ({ getName: () => f.name, isTrashed: () => f.trashed, setTrashed: v => { f.trashed = v; } });
 const backupFolder = { getId: () => 'BACKUP', getFiles: () => { const list = copies.slice(); let i = 0; return { hasNext: () => i < list.length, next: () => copyFile(list[i++]) }; } };
 const ctx = {
+  quota: 100,
   DriveApp: {
     createFolder: name => name === 'KhunKhit-สำรอง' ? backupFolder : ({ getId: () => 'FOLDER' }),
     getFolderById: id => id === 'BACKUP' ? backupFolder : ({ createFile: b => { const id = 'f' + Object.keys(files).length; files[id] = { bytes: b.bytes, trashed: false }; return { getId: () => id }; } }),
@@ -36,8 +37,9 @@ const ctx = {
   console: { log() {}, error() {} },
   ScriptApp: {
     getProjectTriggers: () => triggers.map(h => ({ getHandlerFunction: () => h })),
-    newTrigger: h => { const b = { timeBased: () => b, everyDays: () => b, atHour: () => b, inTimezone: () => b, create: () => triggers.push(h) }; return b; }
+    newTrigger: h => { const b = { timeBased: () => b, everyDays: () => b, everyMinutes: () => b, atHour: () => b, inTimezone: () => b, create: () => triggers.push(h) }; return b; }
   },
+  MailApp: { getRemainingDailyQuota: () => ctx.quota, sendEmail: m => { if (ctx.mailFail) throw new Error('mail down'); mails.push(m); } },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k], setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss, flush() {} },
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
@@ -54,7 +56,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Mail', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -893,9 +895,60 @@ check(!post('courseRoom', { token: a.token, courseId: c2.courseId }).ok, 'สำ
 check(TA('shareStructure', { shared: false }).ok && !post('copyCourse', { token: b.token, courseId: A }).ok, 'ยกเลิกแชร์แล้วคัดลอกไม่ได้');
 check(post('copyCourse', { token: a.token, courseId: A, title: 'x'.repeat(300) }).ok, 'ชื่อยาวเกินถูกตัด');
 }
+// ---------- แจ้งผลทางอีเมล ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'ml1@bp-school.ac.th', name: 'ครูเมล' });
+const t = login('ml1@bp-school.ac.th'), k1 = login('ml-a@bp-school.ac.th'), k2 = login('ml-b@bp-school.ac.th'), k3 = login('ml-c@bp-school.ac.th');
+const C = post('createCourse', { token: t.token, title: 'วิชาเมล', term: '2/2569' }).courseId;
+const T = (x, y = {}) => post(x, { token: t.token, courseId: C, ...y });
+const queued = () => ctx.db_rows_('Outbox').filter(m => m.status === 'queued');
+const all = () => { ctx.db_reset_(); return ctx.db_rows_('Outbox'); };
+while (ctx.mail_flush_() > 0) {} // ส่งที่ค้างจากการทดสอบก่อนหน้าให้หมดก่อน
+ctx.db_reset_(); const base = all().length;
+T('setRoom', { approval: 'auto' });
+const cd = T('courseRoom').course.joinCode;
+const join = (u, id) => post('join', { token: u.token, code: cd, studentId: id, name: 'นร' + id, classRoom: 'ม.2/1', number: '1' });
+join(k1, '96001');
+let q = all().slice(base);
+check(q.length === 1 && q[0].email === 'ml-a@bp-school.ac.th' && q[0].status === 'queued' && q[0].subject.includes('วิชาเมล') && q[0].body.includes('ไม่ต้องตอบกลับ'), 'เข้าห้องอัตโนมัติ เข้าคิวอีเมลถึงเจ้าตัว');
+check(!JSON.stringify(q).includes('kt_') && !JSON.stringify(q).includes('SPREADSHEET'), 'อีเมลไม่มีรหัสลับ');
+T('setRoom', { approval: 'manual' });
+join(k2, '96002'); join(k3, '96003');
+check(all().length === base + 1, 'รออนุมัติยังไม่ส่งอีเมล');
+const room = T('courseRoom').students;
+check(post('decide', { token: t.token, enrollId: room.find(s => s.studentId === '96002').enrollId, decision: 'approved' }).ok, 'อนุมัติ');
+check(post('decide', { token: t.token, enrollId: room.find(s => s.studentId === '96003').enrollId, decision: 'rejected' }).ok, 'ไม่อนุมัติ');
+q = all().slice(base);
+check(q.length === 3 && q.some(m => m.email === 'ml-b@bp-school.ac.th' && m.subject.includes('สำเร็จ')) && q.some(m => m.email === 'ml-c@bp-school.ac.th' && m.subject.includes('ยังไม่อนุมัติ')), 'อนุมัติและไม่อนุมัติ มีอีเมลถูกคน');
+// ส่งจริง
+mails.length = 0;
+check(ctx.mail_flush_() === 3 && mails.length === 3 && all().slice(base).every(m => m.status === 'sent'), 'ตัวตั้งเวลาส่งอีเมลที่เข้าคิว');
+check(ctx.mail_flush_() === 0 && mails.length === 3, 'ส่งแล้วไม่ส่งซ้ำ');
+// ประกาศผล: ผู้ได้ ร ได้ข้อความแก้ไข
+const w = T('saveWork', { title: 'งาน', maxScore: 10, mode: 'manual', published: true }).workId;
+const en = T('courseRoom').students;
+const enA = en.find(s => s.studentId === '96001').enrollId, enB = en.find(s => s.studentId === '96002').enrollId;
+check(T('grade', { workId: w, rows: [{ enrollId: enA, score: 9 }, { enrollId: enB, score: 2 }] }).ok && T('setOverride', { enrollId: enB, override: 'ร' }).ok, 'ให้คะแนนและตั้ง ร');
+ctx.db_reset_(); const before = all().length;
+check(T('announceResult', { announce: true }).ok, 'ประกาศผล');
+q = all().slice(before);
+check(q.length === 2 && q.find(m => m.email === 'ml-a@bp-school.ac.th').body.includes('เกรด 4') && q.find(m => m.email === 'ml-b@bp-school.ac.th').body.includes('ร (รอการแก้ไข') && q.find(m => m.email === 'ml-b@bp-school.ac.th').body.includes('ไม่มีกำหนดวันตายตัว'), 'ประกาศผลส่งผลรายคน ผล ร มีคำแนะนำ');
+// โควตาและความล้มเหลว
+mails.length = 0; ctx.quota = 1;
+check(ctx.mail_flush_() === 1 && mails.length === 1 && queued().length === 1, 'เกินโควตา ส่งได้เท่าที่เหลือ ที่เหลือรอวันถัดไป');
+ctx.quota = 100; ctx.mailFail = true;
+ctx.mail_flush_(); ctx.mail_flush_(); ctx.mail_flush_();
+check(queued().length === 0 && all().filter(m => m.status === 'failed').length === 1, 'ส่งไม่สำเร็จครบ 3 ครั้งแล้วหยุด');
+ctx.mailFail = false;
+// ล้างรายการเก่า
+const old = all().find(m => m.status === 'sent'); old.createdAt = Date.now() - 10 * 86400000; ctx.db_update_('Outbox', old._row, old);
+const n0 = all().length; ctx.mail_clean_();
+check(all().length === n0 - 1, 'ล้างอีเมลที่ส่งแล้วเกิน 7 วัน');
+}
 // ---------- สำรองชีตและล้าง session ----------
 {
-check(triggers.length === 1 && triggers[0] === 'dailyKhunKhit', 'ตั้งตัวตั้งเวลาครั้งเดียว');
+check(triggers.length === 2 && triggers.indexOf('dailyKhunKhit') >= 0 && triggers.indexOf('mailKhunKhit') >= 0, 'ตั้งตัวตั้งเวลาอย่างละครั้ง');
 const today = ctx.plan_today_();
 check(copies.filter(f => f.name.endsWith(today)).length === 1 && copies.filter(f => f.name.includes('รายเดือน')).length === 1, 'สำรองรายวันและรายเดือนไม่ซ้ำ');
 for (let i = 1; i <= 20; i++) copies.push({ name: 'KhunKhit-DB สำรอง 2020-01-' + String(i).padStart(2, '0'), trashed: false });

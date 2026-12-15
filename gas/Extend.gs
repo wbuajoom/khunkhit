@@ -50,6 +50,7 @@ function extend_decide_(body, user) {
     x.status = body.approve === true ? 'approved' : 'rejected';
     x.decidedBy = user.email; x.decidedAt = Date.now();
     db_update_('Extensions', x._row, x);
+    mail_extend_(c, x, db_rows_('Works').find(w => w.workId === x.workId));
     return { ok: true };
   });
 }

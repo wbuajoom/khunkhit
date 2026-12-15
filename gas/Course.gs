@@ -142,6 +142,7 @@ function course_decide_(body, user) {
     if (e.status !== from) return { ok: false, error: 'รายการนี้เปลี่ยนไปแล้ว กรุณาโหลดใหม่' };
     e.status = body.decision; e.updatedAt = Date.now(); e.decidedBy = user.email;
     db_update_('Enrollments', e._row, e);
+    mail_enroll_(course_own_(e.courseId, user), e, body.decision);
     return { ok: true };
   });
 }
@@ -229,6 +230,7 @@ function course_join_(body, user) {
     };
     if (old) db_update_('Enrollments', old._row, Object.assign(old, data));
     else db_insert_('Enrollments', Object.assign({ enrollId: admin_id_('enr'), createdAt: now }, data));
+    if (status === 'approved') mail_enroll_(c, { email: user.email, name: name }, 'approved');
     return { ok: true, status: status, late: late };
   });
 }

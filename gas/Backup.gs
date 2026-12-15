@@ -59,6 +59,7 @@ function dailyKhunKhit() {
   db_reset_();
   backup_run_();
   sessions_clean_();
+  mail_clean_();
 }
 
 function backup_install_() {

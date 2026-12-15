@@ -65,6 +65,7 @@ function result_announce_(body, user) {
     c.gradeConfig = grade_pack_(cfg);
     c.updatedAt = Date.now();
     db_update_('Courses', c._row, c);
+    if (on) mail_results_(c, grade_rows_(c, true).rows);
     return { ok: true, announcedAt: cfg.announcedAt };
   });
 }
