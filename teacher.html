@@ -77,9 +77,13 @@
     </section>
     <section id="termAdmin" class="card list" hidden>
       <h1>ภาคเรียน</h1>
-      <p class="mut">ไม่บังคับ ถ้าไม่ตั้ง นักเรียนสมัครได้ตลอดภาคเรียน ตั้งเฉพาะเทอมที่ต้องการจำกัดช่วงรับ สมัครหลังปิดรับต้องให้ครูอนุมัติเอง</p>
+      <p class="mut">เพิ่มปีการศึกษาแล้วระบบสร้างเทอม 1 และเทอม 2 ให้ แก้วันเปิดและปิดเทอมได้ ครูเลือกได้เฉพาะเทอมที่เพิ่มไว้ ช่วงรับลงทะเบียนไม่บังคับ ถ้าไม่ตั้ง นักเรียนสมัครได้ตลอดภาคเรียน</p>
+      <form id="yearForm" class="formrow" hidden>
+        <label class="field">เพิ่มปีการศึกษา (พ.ศ.)<input name="year" inputmode="numeric" maxlength="4" placeholder="2570" required></label>
+        <button class="btn" type="submit">เพิ่มปีการศึกษา</button>
+      </form>
       <div id="terms"></div>
-      <label class="field" id="termAddBox" hidden>เพิ่มเทอมอื่น<select id="termAdd"></select></label>
+      <details id="termHidden" class="term" hidden><summary class="row"><span class="who"><b>เทอมที่ซ่อนไว้</b></span></summary><div id="termHiddenList"></div></details>
     </section>
   </main>
 </div>

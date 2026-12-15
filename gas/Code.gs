@@ -74,6 +74,8 @@ function route_(action, body) {
     newsDelete: () => news_delete_(body, user),
     terms: () => term_list_(user),
     saveTerm: () => term_save_(body, user),
+    addYear: () => term_addYear_(body, user),
+    hideTerm: () => term_hide_(body, user),
     closeCourse: () => course_close_(body, user),
     regradeQuiz: () => quiz_regrade_(body, user),
     createCourse: () => course_create_(body, user),

@@ -69,7 +69,7 @@ function plan_set_(body, user) {
   return content_edit_(body, user, c => {
     const e = db_rows_('Enrollments').find(r => r.enrollId === body.enrollId && r.courseId === c.courseId && r.status === 'approved');
     if (!e) return { ok: false, error: 'ไม่พบนักเรียนในห้องนี้' };
-    const term = term_parse_(c.term);
+    const term = term_info_(c.term);
     if (term && (start > term.end || end > term.end)) return { ok: false, error: 'เกินวันจบภาคเรียน (' + term_thai_(term.end) + ')' };
     e.startDate = start; e.endDate = end; e.updatedAt = Date.now();
     db_update_('Enrollments', e._row, e);

@@ -11,7 +11,7 @@ const SCHEMA = {
   Members: ['memberId', 'email', 'name', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'],
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
   Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt'],
-  Terms: ['termKey', 'regStart', 'regEnd', 'updatedBy', 'updatedAt'],
+  Terms: ['termKey', 'regStart', 'regEnd', 'updatedBy', 'updatedAt', 'start', 'end', 'hidden'],
   Units: ['unitId', 'courseId', 'order', 'title', 'published', 'createdAt', 'updatedAt', 'weeks', 'hours'],
   Items: ['itemId', 'unitId', 'courseId', 'order', 'kind', 'title', 'url', 'note', 'liveAt', 'required', 'createdAt', 'updatedAt', 'refId'],
   Progress: ['email', 'courseId', 'itemId', 'done', 'openedAt', 'doneAt'],

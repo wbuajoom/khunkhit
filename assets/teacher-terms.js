@@ -1,6 +1,6 @@
 // ภาคเรียน: ช่องเลือกเทอมของวิชา และหน้าตั้งช่วงรับลงทะเบียนของผู้ดูแล
 (function () {
-  var $ = khit.$, el = khit.el, cache = null, extra = {};
+  var $ = khit.$, el = khit.el, cache = null;
 
   function load(fresh) {
     if (cache && !fresh) return Promise.resolve(cache);
@@ -16,7 +16,7 @@
     select.value = value || '';
     load().then(function (r) {
       if (!r.ok) return khit.toast(r.error, true);
-      var want = select.value || (useCurrent ? r.current : '');
+      var want = select.value || (useCurrent && r.terms.some(function (t) { return t.key === r.current; }) ? r.current : '');
       select.replaceChildren();
       add('', 'ไม่ระบุ');
       r.terms.forEach(function (t) { add(t.key, t.key + ' (' + day(t.start) + ' ถึง ' + day(t.end) + ')'); });
@@ -25,54 +25,83 @@
     });
   };
 
+  function send(name, body, b) {
+    b.disabled = true;
+    khit.api(name, body).then(function (r) {
+      b.disabled = false;
+      if (!r.ok) return khit.toast(r.error, true);
+      khit.toast('บันทึกแล้ว');
+      khit.showTerms();
+    });
+  }
+
   function termRow(t, current, canEdit) {
     var row = el('details', 'term'), sum = el('summary', 'row'), who = el('span', 'who');
-    row.open = !t.regStart;
     who.append(el('b', '', 'ภาคเรียน ' + t.key), el('p', 'mut', day(t.start) + ' ถึง ' + day(t.end)),
-      el('p', 'mut', t.regStart ? 'รับลงทะเบียน ' + day(t.regStart) + ' ถึง ' + day(t.regEnd) : 'ยังไม่กำหนดช่วงรับ (รับตลอด)'));
+      el('p', 'mut', t.regStart ? 'รับลงทะเบียน ' + day(t.regStart) + ' ถึง ' + day(t.regEnd) : 'ไม่จำกัดช่วงรับ (รับตลอดภาคเรียน)'));
     sum.append(who);
     if (t.key === current) sum.append(el('span', 'chip ok', 'เทอมนี้'));
     row.append(sum);
     if (!canEdit) return row;
-    var form = el('form', 'formrow');
-    var from = khit.datePicker('เปิดรับ', t.regStart || t.start), to = khit.datePicker('ปิดรับ', t.regEnd || t.start.slice(0, 8) + '15'); // ค่าตั้งต้น 2 สัปดาห์แรกของเทอม
-    var save = el('button', 'btn', 'บันทึกช่วงรับ'); save.type = 'submit';
-    function send(body, b) {
-      b.disabled = true;
-      khit.api('saveTerm', body).then(function (r) {
-        b.disabled = false;
-        if (!r.ok) return khit.toast(r.error, true);
-        khit.toast('บันทึกแล้ว');
-        khit.showTerms(true);
-      });
+    if (t.custom) {
+      var dates = el('form', 'formrow');
+      var open = khit.datePicker('เปิดเทอม', t.start), close = khit.datePicker('ปิดเทอม', t.end);
+      var saveDates = el('button', 'btn', 'บันทึกวันเปิด-ปิดเทอม'); saveDates.type = 'submit';
+      dates.append(open.box, close.box, saveDates);
+      dates.onsubmit = function (ev) { ev.preventDefault(); send('saveTerm', { termKey: t.key, start: open.value(), end: close.value() }, saveDates); };
+      row.append(dates);
     }
+    var form = el('form', 'formrow');
+    var from = khit.datePicker('เปิดรับลงทะเบียน', t.regStart || t.start), to = khit.datePicker('ปิดรับลงทะเบียน', t.regEnd || t.start.slice(0, 8) + '15');
+    var save = el('button', 'btn line', 'บันทึกช่วงรับ'); save.type = 'submit';
     form.append(from.box, to.box, save);
     if (t.regStart) {
       var clear = el('button', 'btn line', 'ยกเลิกช่วงรับ'); clear.type = 'button';
-      clear.onclick = function () { send({ termKey: t.key, regStart: '', regEnd: '' }, clear); };
+      clear.onclick = function () { send('saveTerm', { termKey: t.key, regStart: '', regEnd: '' }, clear); };
       form.append(clear);
     }
-    form.onsubmit = function (ev) { ev.preventDefault(); send({ termKey: t.key, regStart: from.value(), regEnd: to.value() }, save); };
+    form.onsubmit = function (ev) { ev.preventDefault(); send('saveTerm', { termKey: t.key, regStart: from.value(), regEnd: to.value() }, save); };
     row.append(form);
+    if (t.custom) {
+      var hide = el('button', 'btn line', 'ซ่อนเทอมนี้'); hide.type = 'button';
+      hide.onclick = function () { send('hideTerm', { termKey: t.key, hidden: true }, hide); };
+      row.append(hide);
+    }
     return row;
   }
 
-  khit.showTerms = function (fresh) {
+  khit.showTerms = function () {
     var box = $('terms');
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
     load(true).then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
-      // แสดงเฉพาะเทอมที่ตั้งช่วงรับไว้ หรือที่เพิ่งเลือกเพิ่ม ; เทอมอื่นเลือกเพิ่มได้จากรายการ
-      var shown = r.terms.filter(function (t) { return t.regStart || extra[t.key]; });
-      var rest = r.terms.filter(function (t) { return shown.indexOf(t) < 0; });
-      box.replaceChildren.apply(box, shown.map(function (t) { return termRow(t, r.current, r.canEdit); }));
-      if (!shown.length) box.append(el('p', 'mut', 'ยังไม่ได้ตั้งช่วงรับลงทะเบียนของเทอมใด ตอนนี้รับสมัครได้ตลอดภาคเรียน'));
-      var add = $('termAdd');
-      $('termAddBox').hidden = !r.canEdit || !rest.length;
-      add.replaceChildren();
-      var first = el('option', '', 'เลือกเทอม'); first.value = ''; add.append(first);
-      rest.forEach(function (t) { var o = el('option', '', t.key + ' (' + day(t.start) + ' ถึง ' + day(t.end) + ')'); o.value = t.key; add.append(o); });
-      add.onchange = function () { if (add.value) { extra[add.value] = true; khit.showTerms(); } };
+      $('yearForm').hidden = !r.canEdit;
+      box.replaceChildren.apply(box, r.terms.map(function (t) { return termRow(t, r.current, r.canEdit); }));
+      if (!r.custom) box.prepend(el('p', 'mut', 'ตอนนี้ใช้เทอมอัตโนมัติ (เทอมก่อน เทอมนี้ และ 2 เทอมถัดไป) เมื่อเพิ่มปีการศึกษา ครูจะเลือกได้เฉพาะเทอมที่เพิ่มไว้'));
+      var hid = r.hidden || [], hbox = $('termHiddenList');
+      $('termHidden').hidden = !hid.length;
+      hbox.replaceChildren.apply(hbox, hid.map(function (t) {
+        var line = el('div', 'row'), who = el('span', 'who'), back = el('button', 'btn line', 'เอากลับมา'); back.type = 'button';
+        who.append(el('b', '', 'ภาคเรียน ' + t.key), el('p', 'mut', day(t.start) + ' ถึง ' + day(t.end)));
+        back.onclick = function () { send('hideTerm', { termKey: t.key, hidden: false }, back); };
+        line.append(who, back);
+        return line;
+      }));
+    });
+  };
+
+  var yearForm = $('yearForm');
+  yearForm.onsubmit = function (ev) {
+    ev.preventDefault();
+    var b = yearForm.querySelector('button');
+    b.disabled = true;
+    khit.api('addYear', { year: yearForm.elements.year.value.trim() }).then(function (r) {
+      b.disabled = false;
+      if (!r.ok) return khit.toast(r.error, true);
+      yearForm.reset();
+      khit.toast('เพิ่มปีการศึกษาแล้ว');
+      cache = null;
+      khit.showTerms();
     });
   };
 })();

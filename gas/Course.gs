@@ -29,7 +29,7 @@ function course_locked_(c, email) {
 const COURSE_CLOSED = 'วิชานี้ปิดแล้ว ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)';
 
 function course_view_(c) {
-  const term = term_parse_(c.term);
+  const term = term_info_(c.term);
   return {
     closed: course_isClosed_(c), termEnded: !!term && term.end < plan_today_(),
     courseId: c.courseId, title: String(c.title), code: String(c.code), term: String(c.term),

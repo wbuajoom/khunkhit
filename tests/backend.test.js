@@ -623,6 +623,41 @@ check(send().ok, 'คนติด ร ส่งงานได้');
 check(T('grade', { workId: quiz.workId, rows: [{ enrollId: enroll(), score: 1 }] }).ok, 'ให้คะแนนคนติด ร ได้');
 check(!T('closeCourse', { closed: false }).course.closed, 'เปิดวิชากลับได้');
 }
+// ---------- ผู้ดูแลเพิ่มปีการศึกษาและตั้งวันเปิดปิดเทอม ----------
+{
+const boss = login('owner@gmail.com', { hd: undefined }), t = login('t2@bp-school.ac.th');
+const L = who => post('terms', { token: who.token });
+check(L(boss).custom === false, 'ยังไม่เพิ่มปี ใช้รายการอัตโนมัติ');
+check(!post('addYear', { token: t.token, year: 2572 }).ok, 'ครูเพิ่มปีไม่ได้');
+check(!post('addYear', { token: boss.token, year: 25 }).ok && !post('addYear', { token: boss.token, year: 'abc' }).ok, 'ปีไม่ถูกต้อง');
+check(post('addYear', { token: boss.token, year: 2572 }).ok, 'เพิ่มปีการศึกษา 2572');
+let r = L(t);
+check(r.custom && r.terms.length === 2 && r.terms[0].key === '1/2572' && r.terms[1].end === '2030-03-31', 'ได้ 2 เทอมตามวันมาตรฐาน');
+check(!post('addYear', { token: boss.token, year: 2572 }).ok, 'เพิ่มปีซ้ำไม่ได้');
+const sv = b => post('saveTerm', { token: boss.token, termKey: '1/2572', ...b });
+check(!sv({ start: '2029-05-20', end: '2029-05-01' }).ok, 'ปิดก่อนเปิดไม่ได้');
+check(!sv({ start: '2029-05-20' }).ok, 'ต้องใส่วันเปิดและปิดให้ครบ');
+check(sv({ start: '2029-05-16', end: '2029-10-10' }).ok, 'แก้วันเปิดปิดเทอม');
+check(!sv({ start: '2029-05-16', end: '2029-10-10', regStart: '2029-05-01', regEnd: '2029-10-11' }).ok, 'ปิดรับหลังปิดเทอมไม่ได้');
+check(sv({ regStart: '2029-05-01', regEnd: '2029-05-20' }).ok, 'ตั้งช่วงรับโดยไม่แตะวันเทอม');
+const one = L(t).terms.find(x => x.key === '1/2572');
+check(one.start === '2029-05-16' && one.end === '2029-10-10' && one.regEnd === '2029-05-20', 'เก็บวันที่ครบ');
+check(!post('saveTerm', { token: boss.token, termKey: '1/2501', start: '2029-05-16', end: '2029-10-10' }).ok, 'เทอมที่ไม่ได้เพิ่ม แก้วันไม่ได้');
+// ครูเลือกเทอมนี้ แล้ววันจบเทอมที่ตั้งไว้ใช้จริง
+const c2 = post('createCourse', { token: t.token, title: 'ปีใหม่', term: '2/2572' }).courseId;
+check(!post('hideTerm', { token: t.token, termKey: '1/2572', hidden: true }).ok, 'ครูซ่อนเทอมไม่ได้');
+check(post('hideTerm', { token: boss.token, termKey: '1/2572', hidden: true }).ok, 'ซ่อนเทอมที่ไม่มีวิชา');
+r = L(boss);
+check(r.terms.length === 1 && r.hidden.length === 1 && L(t).hidden.length === 0, 'เทอมที่ซ่อนหายจากรายการ ผู้ดูแลเห็นแยก');
+check(!post('hideTerm', { token: boss.token, termKey: '2/2572', hidden: true }).ok, 'มีวิชาใช้อยู่ ซ่อนไม่ได้');
+check(post('hideTerm', { token: boss.token, termKey: '1/2572', hidden: false }).ok && L(t).terms.length === 2, 'เอากลับมาได้');
+check(post('addYear', { token: boss.token, year: 2572 }).ok === false, 'ปีที่ซ่อนแล้วเอากลับ ไม่ซ้ำ');
+// ปิดเทอม 2/2572 ให้เป็นอดีต: สมัครไม่ได้
+post('saveTerm', { token: boss.token, termKey: '2/2572', start: '2020-01-01', end: '2020-02-01' });
+const code2 = post('courseRoom', { token: t.token, courseId: c2 }).course.joinCode;
+const st = login('late1@bp-school.ac.th');
+check(post('join', { token: st.token, code: code2, studentId: '91001', name: 'n', classRoom: 'ม.2/1', number: '1' }).error.includes('จบแล้ว'), 'ใช้วันจบเทอมที่ผู้ดูแลตั้ง');
+}
 // ---------- สำรองชีตและล้าง session ----------
 {
 check(triggers.length === 1 && triggers[0] === 'dailyKhunKhit', 'ตั้งตัวตั้งเวลาครั้งเดียว');
