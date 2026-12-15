@@ -50,6 +50,18 @@ function db_insert_(name, obj) {
   sh.appendRow(SCHEMA[name].map(h => db_cell_(obj[h])));
 }
 
+// เก็บเฉพาะแถวที่ keep(row) เป็นจริง เขียนทับทั้งชีตในครั้งเดียว (เร็วกว่าลบทีละแถว) คืนจำนวนแถวที่ถูกลบ
+function db_keep_(name, keep) {
+  const rows = db_rows_(name), kept = rows.filter(keep), gone = rows.length - kept.length;
+  if (!gone) return 0;
+  const sh = db_sheet_(name), head = SCHEMA[name];
+  if (kept.length) sh.getRange(2, 1, kept.length, head.length).setValues(kept.map(r => head.map(h => db_cell_(r[h]))));
+  sh.insertRowAfter(sh.getMaxRows()); // ชีตต้องเหลือแถวว่างอย่างน้อยหนึ่งแถวจึงลบได้
+  sh.deleteRows(kept.length + 2, gone);
+  delete DB_ROWS_[name];
+  return gone;
+}
+
 // เพิ่มหลายแถวในครั้งเดียว (เร็วกว่า appendRow ทีละแถวมาก)
 function db_insertMany_(name, objs) {
   delete DB_ROWS_[name];

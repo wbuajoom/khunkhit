@@ -68,7 +68,7 @@
         khit.toast('บันทึกแล้ว');
       });
     };
-    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), form, khit.shareCard(id, !!r.course.shared), closing(id, r.course));
+    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), form, khit.shareCard(id, !!r.course.shared), closing(id, r.course), khit.deleteCard(id, r.course));
   }
 
   // ปิดวิชาเมื่อจบเทอม: ข้อมูลยังอยู่ครบ เปิดกลับได้

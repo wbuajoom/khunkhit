@@ -175,11 +175,13 @@
     var s = r.students.filter(function (x) { return x.enrollId === enrollId && x.status === 'approved'; })[0];
     var back = link('btn line small', 'กลับไปรายชื่อ', '#room/' + courseId), head = el('div', 'head');
     head.append(el('h1', '', 'แผนรายคน'), back);
+    var evid = link('btn line small', 'แฟ้มหลักฐานการเรียน', '#evidence/' + courseId + '/' + enrollId);
     if (!s) return show([head, el('p', 'mut', 'ไม่พบนักเรียนคนนี้ในห้อง')]);
     var row = p.ok && p.students.filter(function (x) { return x.enrollId === enrollId; })[0];
     var grid = el('div', 'cols narrow-left');
     var left = el('div', 'stack');
     left.append(planCard(s), pauseCard(s));
+    head.append(evid);
     grid.append(left, scheduleCard(p, row));
     show([head, grid]);
   }

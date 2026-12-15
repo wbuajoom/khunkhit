@@ -22,11 +22,12 @@ function course_newCode_(used) {
 
 function course_isClosed_(c) { return !!String(c.closedAt || ''); }
 // ปิดวิชาแล้วส่งงานหรือเริ่มทำแบบทดสอบไม่ได้ ยกเว้นคนที่ติด ร
+// ปิดรับงาน: วิชาที่ปิดแล้ว หรือประกาศผลแล้ว ; คนที่ติด ร ยังส่งงานแก้ได้ (ครูต้องยกเลิกประกาศก่อนให้คะแนนใหม่)
 function course_locked_(c, email) {
-  if (!course_isClosed_(c)) return false;
+  if (!course_isClosed_(c) && !result_locked_(c)) return false;
   return !db_rows_('Enrollments').some(e => e.courseId === c.courseId && String(e.email) === email && e.override === 'ร');
 }
-const COURSE_CLOSED = 'วิชานี้ปิดแล้ว ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)';
+const COURSE_CLOSED = 'วิชานี้ปิดแล้ว หรือประกาศผลแล้ว จึงส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)';
 
 function course_view_(c) {
   const term = term_info_(c.term);

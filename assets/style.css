@@ -426,6 +426,9 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .card p.ok{color:#0B5D56;font-weight:700}
 @media print{
   body{background:#fff}
+  .noprint{display:none!important}
+  .evidence button,.evidence .btn{display:none!important}
+  .evwork{break-inside:avoid}
   header,nav,.tabs,.bottomnav,.btns,.formrow,details,.toast,.tablewrap~*,.hide-print{display:none!important}
   .tablewrap{overflow:visible}
   select{appearance:none;border:0;background:none}
@@ -458,3 +461,18 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 }
 
 canvas.qr{display:block;margin:4px auto;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px}
+
+.evphotos{display:flex;flex-wrap:wrap;gap:8px}
+img.evphoto{max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:8px}
+
+.printsheet .ptitle{margin:0}
+.pwho{margin:16px 0}
+.pq{margin:14px 0;break-inside:avoid}
+.pqt{margin:0 0 6px}
+.pline{border-bottom:1px solid #999;height:28px}
+.pframe{border:1px dashed #999;height:180px}
+.ptable{width:100%;border-collapse:collapse}
+.ptable th,.ptable td{border:1px solid #666;padding:6px;text-align:left}
+.pcell{height:40px}
+.popts p{margin:4px 0 4px 16px}
+@media print{body.printing .printsheet{padding:0}}

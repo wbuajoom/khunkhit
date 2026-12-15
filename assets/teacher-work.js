@@ -171,6 +171,7 @@
         var info = el('section', 'card');
         info.append(el('h2', '', w.title), el('p', 'mut', workMeta(w).join(' · ')));
         if (w.detail) info.append(el('p', 'note', w.detail));
+        if (w.mode !== 'manual') info.append(button('btn line small', 'พิมพ์ใบงานเปล่า', function () { khit.printBlank(w, khit.$('hello').textContent); }));
         if (quiz) {
           var key = check('ให้นักเรียนเห็นเฉลยและข้อที่ถูกผิด (เปิดเมื่อทุกคนทำเสร็จแล้ว)', w.quiz.showKey);
           key.input.onchange = function () { send('quizControl', { workId: workId, cmd: 'key', show: key.input.checked }, key.input, 'บันทึกแล้ว', function () {}); };

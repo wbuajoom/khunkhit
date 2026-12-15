@@ -56,7 +56,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Mail', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Delete', 'Evidence', 'Mail', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -947,6 +947,69 @@ ctx.mailFail = false;
 const old = all().find(m => m.status === 'sent'); old.createdAt = Date.now() - 10 * 86400000; ctx.db_update_('Outbox', old._row, old);
 const n0 = all().length; ctx.mail_clean_();
 check(all().length === n0 - 1, 'ล้างอีเมลที่ส่งแล้วเกิน 7 วัน');
+}
+// ---------- ประกาศผลแล้วปิดรับงาน ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'lk1@bp-school.ac.th', name: 'ครูล็อก' });
+const t = login('lk1@bp-school.ac.th'), a = login('lk-a@bp-school.ac.th'), b = login('lk-b@bp-school.ac.th');
+const C = post('createCourse', { token: t.token, title: 'ล็อก' }).courseId;
+post('setRoom', { token: t.token, courseId: C, approval: 'auto' });
+const cd = post('courseRoom', { token: t.token, courseId: C }).course.joinCode;
+[a, b].forEach((u, i) => post('join', { token: u.token, code: cd, studentId: '9700' + i, name: 'ล' + i, classRoom: 'ม.2/1', number: String(i + 1) }));
+const unit = post('saveUnit', { token: t.token, courseId: C, title: 'u', published: true }).unitId;
+const w = post('saveWork', { token: t.token, courseId: C, title: 'ใบงาน', maxScore: 10, mode: 'submit', published: true, blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+post('saveItem', { token: t.token, courseId: C, unitId: unit, kind: 'work', refId: w, required: true });
+const ans = () => { ctx.db_reset_(); return { [ctx.work_blocks_(ctx.work_list_(C).find(x => x.workId === w))[0].id]: 'ok' }; };
+const en = post('courseRoom', { token: t.token, courseId: C }).students;
+check(post('setOverride', { token: t.token, courseId: C, enrollId: en.find(s => s.studentId === '97001').enrollId, override: 'ร' }).ok, 'ตั้ง ร ให้คนที่สอง');
+check(post('announceResult', { token: t.token, courseId: C, announce: true }).ok, 'ประกาศผล');
+const r1 = post('submit', { token: a.token, courseId: C, workId: w, answers: ans() });
+check(!r1.ok && r1.error.includes('ประกาศผลแล้ว'), 'ประกาศผลแล้วนักเรียนส่งงานไม่ได้');
+check(post('submit', { token: b.token, courseId: C, workId: w, answers: ans() }).ok, 'คนที่ติด ร ยังส่งงานแก้ได้');
+check(post('announceResult', { token: t.token, courseId: C, announce: false }).ok && post('submit', { token: a.token, courseId: C, workId: w, answers: ans() }).ok, 'ยกเลิกประกาศแล้วส่งได้อีก');
+}
+// ---------- ลบข้อมูลถาวร ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+['dl1', 'dl2'].forEach(n => post('inviteTeacher', { token: ow.token, email: n + '@bp-school.ac.th', name: 'ครู' + n }));
+const t = login('dl1@bp-school.ac.th'), t2 = login('dl2@bp-school.ac.th'), a = login('dl-a@bp-school.ac.th'), b = login('dl-b@bp-school.ac.th');
+const mkc = title => { const id = post('createCourse', { token: t.token, title }).courseId; post('setRoom', { token: t.token, courseId: id, approval: 'auto' }); return id; };
+const X = mkc('วิชาที่จะลบ'), Y = mkc('วิชาที่อยู่ต่อ');
+const cd = id => post('courseRoom', { token: t.token, courseId: id }).course.joinCode;
+[X, Y].forEach(id => [a, b].forEach((u, i) => post('join', { token: u.token, code: cd(id), studentId: '9800' + i, name: 'ด' + i, classRoom: 'ม.2/1', number: String(i + 1) })));
+const mk = id => {
+  const unit = post('saveUnit', { token: t.token, courseId: id, title: 'u', published: true }).unitId;
+  const w = post('saveWork', { token: t.token, courseId: id, title: 'งาน', maxScore: 10, mode: 'submit', published: true, blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+  post('saveItem', { token: t.token, courseId: id, unitId: unit, kind: 'work', refId: w, required: true });
+  return w;
+};
+const wx = mk(X), wy = mk(Y);
+const sub = (u, id, w) => { ctx.db_reset_(); return post('submit', { token: u.token, courseId: id, workId: w, answers: { [ctx.work_blocks_(ctx.work_list_(id).find(x => x.workId === w))[0].id]: 'ok' } }); };
+check(sub(a, X, wx).ok && sub(b, X, wx).ok && sub(a, Y, wy).ok && sub(b, Y, wy).ok, 'ส่งงานในสองวิชา');
+const count = n => { ctx.db_reset_(); return ctx.db_rows_(n).length; };
+// ลบวิชา
+check(!post('deleteCourse', { token: t.token, courseId: X, confirm: 'วิชาที่จะลบ' }).ok, 'ต้องปิดวิชาก่อนลบ');
+post('closeCourse', { token: t.token, courseId: X, closed: true });
+check(!post('deleteCourse', { token: t.token, courseId: X, confirm: 'ผิด' }).ok, 'ต้องพิมพ์ชื่อวิชายืนยัน');
+check(!post('deleteCourse', { token: t2.token, courseId: X, confirm: 'วิชาที่จะลบ' }).ok && !post('deleteCourse', { token: a.token, courseId: X, confirm: 'วิชาที่จะลบ' }).ok, 'ครูอื่นและนักเรียนลบไม่ได้');
+const sb = count('Submissions'), eb = count('Enrollments');
+const d1 = post('deleteCourse', { token: t.token, courseId: X, confirm: 'วิชาที่จะลบ' });
+check(d1.ok && d1.files >= 0, 'ลบวิชา');
+check(count('Submissions') === sb - 2 && count('Enrollments') === eb - 2 && !post('courseRoom', { token: t.token, courseId: X }).ok, 'ข้อมูลของวิชาที่ลบหายหมด');
+check(post('courseRoom', { token: t.token, courseId: Y }).students.length === 2 && post('myWorks', { token: a.token, courseId: Y }).works.length === 1, 'วิชาอื่นไม่กระทบ');
+const evid = post('evidenceFile', { token: t.token, courseId: Y, enrollId: post('courseRoom', { token: t.token, courseId: Y }).students[0].enrollId });
+check(evid.ok && evid.works.length === 1 && evid.works[0].sub.status === 'submitted' && evid.works[0].blocks.length === 1 && evid.student.studentId && evid.course.title === 'วิชาที่อยู่ต่อ', 'แฟ้มหลักฐาน: ข้อมูลนักเรียน งาน และคำตอบ');
+check(!post('evidenceFile', { token: t2.token, courseId: Y, enrollId: evid.ok ? post('courseRoom', { token: t.token, courseId: Y }).students[0].enrollId : '' }).ok && !post('evidenceFile', { token: a.token, courseId: Y, enrollId: 'x' }).ok, 'แฟ้มหลักฐาน: ครูอื่นและนักเรียนดูไม่ได้');
+check(!post('studentData', { token: t.token, email: 'dl-a@bp-school.ac.th' }).ok, 'ครูดูข้อมูลนักเรียนข้ามวิชาไม่ได้ (เฉพาะผู้ดูแล)');
+// ลบนักเรียน
+const info = post('studentData', { token: ow.token, email: 'DL-A@bp-school.ac.th' });
+check(info.ok && info.enrollments.length === 1 && info.submissions === 1, 'สรุปข้อมูลนักเรียนก่อนลบ');
+check(!post('studentData', { token: ow.token, email: 'dl1@bp-school.ac.th' }).ok, 'ลบครูจากหน้านี้ไม่ได้');
+check(!post('deleteStudent', { token: ow.token, email: 'dl-a@bp-school.ac.th', confirm: 'x' }).ok && !post('deleteStudent', { token: t.token, email: 'dl-a@bp-school.ac.th', confirm: 'dl-a@bp-school.ac.th' }).ok, 'ต้องพิมพ์อีเมลยืนยัน และครูลบไม่ได้');
+check(post('deleteStudent', { token: ow.token, email: 'dl-a@bp-school.ac.th', confirm: 'dl-a@bp-school.ac.th' }).ok, 'ลบข้อมูลนักเรียน');
+check(post('studentData', { token: ow.token, email: 'dl-a@bp-school.ac.th' }).submissions === 0 && post('studentData', { token: ow.token, email: 'dl-b@bp-school.ac.th' }).submissions === 1, 'ข้อมูลคนที่ลบหาย คนอื่นอยู่ครบ');
+check(!post('me', { token: a.token }).ok, 'เซสชันของคนที่ลบหมดอายุ');
 }
 // ---------- สำรองชีตและล้าง session ----------
 {

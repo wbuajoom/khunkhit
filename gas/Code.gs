@@ -27,10 +27,12 @@ function route_(action, body) {
   if (action === 'me') return { ok: true, user: user };
   if (action === 'logout') return auth_logout_(body.token);
 
-  if (['listTeachers', 'inviteTeacher', 'setTeacherActive'].indexOf(action) >= 0) {
+  if (['listTeachers', 'inviteTeacher', 'setTeacherActive', 'studentData', 'deleteStudent'].indexOf(action) >= 0) {
     if (!user.isAdmin) return { ok: false, error: 'เฉพาะผู้ดูแลระบบ' };
     if (action === 'listTeachers') return admin_listTeachers_();
     if (action === 'inviteTeacher') return admin_inviteTeacher_(body, user);
+    if (action === 'studentData') return delete_studentInfo_(body, user);
+    if (action === 'deleteStudent') return delete_student_(body, user);
     return admin_setTeacherActive_(body, user);
   }
   if (action === 'myCourses') return course_mine_(user);
@@ -67,6 +69,8 @@ function route_(action, body) {
     setOverride: () => grade_override_(body, user),
     announceResult: () => result_announce_(body, user),
     copySources: () => copy_sources_(user),
+    deleteCourse: () => delete_course_(body, user),
+    evidenceFile: () => evidence_file_(body, user),
     copyCourse: () => copy_course_(body, user),
     shareStructure: () => copy_share_(body, user),
     markIncomplete: () => result_markIncomplete_(body, user),
