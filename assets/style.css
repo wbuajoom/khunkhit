@@ -501,5 +501,5 @@ img.evphoto{max-width:100%;max-height:420px;border:1px solid var(--line);border-
 dialog.guidebox{width:min(720px,94vw);max-height:88vh;overflow:auto;border:0;border-radius:16px;padding:16px;background:var(--bg,#f6f6fb)}
 dialog.guidebox::backdrop{background:rgba(20,20,40,.5)}
 .landing .role{flex:none}
-.landing .lockup{width:min(150px,44vw)}
+.landing .lockup{width:min(260px,62vw)}
 @media (min-width:900px){.lgrid{grid-template-columns:1fr 1.1fr}.lgrid .lcol.card{order:-1}}
