@@ -414,3 +414,11 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .term summary::-webkit-details-marker{display:none}
 .term form{padding:0 0 14px}
 .keyrow{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+
+/* หน้าแรกรวมทุกวิชา */
+.cdot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.week{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.week>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.week b{font-size:26px;display:block;color:var(--pri)}
+.week p{font-size:13px;color:var(--mut)}
+.wideboard{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}

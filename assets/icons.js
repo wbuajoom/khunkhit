@@ -28,7 +28,7 @@
     'ข้อมูลทั่วไป': 'info', 'คำอธิบายรายวิชา': 'book-open', 'ตัวชี้วัดหรือผลการเรียนรู้': 'target', 'คะแนนและการวัดผล': 'chart-pie',
     'อื่น ๆ': 'shapes', 'สมรรถนะและคุณลักษณะอันพึงประสงค์': 'shapes', 'สื่อและอุปกรณ์ที่ต้องเตรียม': 'package', 'ติดต่อครู': 'message-circle',
     'แผนการเรียนของฉัน': 'calendar-days', 'แผนรายคน': 'calendar-days', 'กำหนดรายหน่วย*': 'calendar-days',
-    'ต้องตามก่อน': 'triangle-alert', 'ความก้าวหน้าเทียบกับแผน': 'trending-up', 'รายหน่วยของนักเรียน*': 'table-2',
+    'ต้องตามก่อน': 'triangle-alert', 'ต้องทำวันนี้': 'clipboard-list', 'คำขอเข้าเรียน': 'user-check', 'งานใกล้ครบกำหนด': 'calendar-days', 'ผลล่าสุดจากครู': 'message-square', 'งานที่ต้องส่ง': 'clipboard-pen', 'สัปดาห์นี้': 'trending-up', 'หน่วยที่กำลังเรียน': 'list-tree', 'ความก้าวหน้าเทียบกับแผน': 'trending-up', 'รายหน่วยของนักเรียน*': 'table-2',
     'วิชาของฉัน': 'book-open', 'งานของฉัน': 'clipboard-list', 'ผลการเรียน': 'chart-column', 'ลงทะเบียนเรียน': 'user-plus',
     'ต้องทำตอนนี้': 'clipboard-list', 'งานที่มอบหมาย': 'clipboard-list', 'คะแนนนักเรียน': 'chart-column',
     'คะแนนระหว่างเทอม': 'chart-column', 'ผลตัดเกรด': 'chart-column', 'เชิญนักเรียน': 'user-plus', 'การรับเข้า': 'door-open',

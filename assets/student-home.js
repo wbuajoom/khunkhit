@@ -99,14 +99,48 @@
     }).sort(function (a, b) { return (a.dueAt || '9999').localeCompare(b.dueAt || '9999'); });
     var inUnit = next ? next.unit.items.slice(0, 5) : [];
     var rows = inUnit.map(function (it) { return khit.itemRow(courseId, it); });
-    todo.forEach(function (w) {
-      if (rows.length >= 6 || inUnit.some(function (it) { return it.refId === w.workId; })) return;
-      rows.push(khit.itemRow(courseId, { kind: 'work', mode: w.mode, refId: w.workId, title: w.title, dueAt: w.dueAt, sub: w.sub }));
-    });
     if (rows.length) {
       var box = el('section', 'card list');
       box.append.apply(box, rows);
-      out.push(el('h2', '', 'ต้องทำตอนนี้'), box);
+      out.push(el('h2', '', 'หน่วยที่กำลังเรียน'), box);
+    }
+    return out;
+  };
+
+  // สรุปรวมทุกวิชา: ที่ทำสัปดาห์นี้ งานที่ต้องส่ง และผลล่าสุดจากครู
+  khit.homeBoard = function (r) {
+    var out = [];
+    var week = el('section', 'week');
+    [[r.week.lessons, 'บทเรียนที่เปิดเรียน'], [r.week.works, 'งานที่ส่ง']].forEach(function (x) {
+      var cell = el('div');
+      cell.append(el('b', '', String(x[0])), el('p', '', x[1]));
+      week.append(cell);
+    });
+    out.push(el('h2', '', 'สัปดาห์นี้'), week);
+    function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
+    if (r.todo.length) {
+      var box = el('section', 'card list');
+      r.todo.forEach(function (w) {
+        var row = link('row', '', '#work/' + w.courseId + '/' + w.workId), who = el('span', 'who');
+        who.append(el('b', '', w.title), el('p', 'mut', w.courseTitle));
+        var state = w.late ? ['เลยกำหนด', 'back'] : w.returned ? ['ครูให้แก้', 'wait'] : w.doing ? ['ทำค้างอยู่', 'wait']
+          : w.dueAt ? [khit.dueText(w.dueAt), 'wait'] : ['ยังไม่ส่ง', 'off'];
+        row.append(dot(w.color), who, khit.chip(state));
+        box.append(row);
+      });
+      if (r.todoTotal > r.todo.length) box.append(el('p', 'mut', 'และอีก ' + (r.todoTotal - r.todo.length) + ' งาน'));
+      out.push(el('h2', '', 'งานที่ต้องส่ง'), box);
+    }
+    if (r.latest.length) {
+      var res = el('section', 'card list');
+      r.latest.forEach(function (w) {
+        var row = link('row', '', '#work/' + w.courseId + '/' + w.workId), who = el('span', 'who');
+        who.append(el('b', '', w.title), el('p', 'mut', w.courseTitle));
+        if (w.feedback) who.append(el('p', 'mut', 'ครู: ' + w.feedback));
+        row.append(dot(w.color), who, el('b', '', w.score + ' / ' + w.maxScore));
+        res.append(row);
+      });
+      out.push(el('h2', '', 'ผลล่าสุดจากครู'), res);
     }
     return out;
   };

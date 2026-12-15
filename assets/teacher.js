@@ -112,6 +112,7 @@
   function loadCourses() {
     var box = $('courseList');
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
+    khit.showBoard();
     khit.api('teacherCourses').then(function (r) {
       if (!r.ok) { box.replaceChildren(el('p', 'mut', r.error)); return; }
       $('newsCount').hidden = !r.pendingNews;

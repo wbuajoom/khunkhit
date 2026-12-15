@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -657,6 +657,52 @@ post('saveTerm', { token: boss.token, termKey: '2/2572', start: '2020-01-01', en
 const code2 = post('courseRoom', { token: t.token, courseId: c2 }).course.joinCode;
 const st = login('late1@bp-school.ac.th');
 check(post('join', { token: st.token, code: code2, studentId: '91001', name: 'n', classRoom: 'ม.2/1', number: '1' }).error.includes('จบแล้ว'), 'ใช้วันจบเทอมที่ผู้ดูแลตั้ง');
+}
+// ---------- หน้าแรกรวมทุกวิชา ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'home1@bp-school.ac.th', name: 'ครูบ้าน' });
+const t = login('home1@bp-school.ac.th'), t2 = login('t2@bp-school.ac.th');
+const today = ctx.plan_today_(), day = k => ctx.plan_addDays_(today, k);
+const mk = title => {
+  const id = post('createCourse', { token: t.token, title }).courseId;
+  post('setRoom', { token: t.token, courseId: id, approval: 'auto' });
+  return id;
+};
+const A = mk('วิชา A'), B = mk('วิชา B');
+const codeOf = id => post('courseRoom', { token: t.token, courseId: id }).course.joinCode;
+const kid = login('hk1@bp-school.ac.th'), kid2 = login('hk2@bp-school.ac.th');
+const enter = (u, id, sid) => post('join', { token: u.token, code: codeOf(id), studentId: sid, name: 'น' + sid, classRoom: 'ม.2/1', number: '1' });
+enter(kid, A, '92001'); enter(kid, B, '92001'); enter(kid2, A, '92002');
+const mkWork = (course, title, due) => {
+  const unit = post('saveUnit', { token: t.token, courseId: course, title: 'u' + title, published: true }).unitId;
+  const w = post('saveWork', { token: t.token, courseId: course, title, maxScore: 10, mode: 'submit', published: true, dueAt: due, blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+  post('saveItem', { token: t.token, courseId: course, unitId: unit, kind: 'work', refId: w, required: true });
+  return w;
+};
+const soon = mkWork(A, 'ใกล้ส่ง', day(2) + ' 23:00'), far = mkWork(A, 'ไกล', day(30) + ' 23:00'), late = mkWork(B, 'เลยแล้ว', day(-2) + ' 23:00');
+let h = post('myHome', { token: kid.token });
+check(h.ok && h.todoTotal === 3, 'งานที่ต้องทำรวมทุกวิชา ' + h.todoTotal);
+check(h.todo[0].title === 'เลยแล้ว' && h.todo[0].late && h.todo[0].courseTitle === 'วิชา B', 'เรียงตามกำหนดส่ง งานเลยกำหนดก่อน');
+const ans = w => { ctx.db_reset_(); const b = ctx.work_blocks_(ctx.work_list_(w === soon || w === far ? A : B).find(x => x.workId === w))[0].id; return { [b]: 'ok' }; };
+check(post('submit', { token: kid.token, courseId: A, workId: soon, answers: ans(soon) }).ok, 'ส่งงาน');
+h = post('myHome', { token: kid.token });
+check(h.todoTotal === 2 && h.week.works === 1, 'ส่งแล้วหายจากรายการ นับในสัปดาห์นี้');
+check(post('myHome', { token: login('nobody@bp-school.ac.th').token }).todoTotal === 0, 'คนไม่มีวิชา ไม่มีงาน');
+// ครู
+let th = post('teacherHome', { token: t.token });
+check(th.ok && th.waiting === 1 && th.queue[0].title === 'ใกล้ส่ง' && th.queue[0].courseTitle === 'วิชา A', 'งานรอตรวจรวม');
+check(th.soon.length === 1 && th.soon[0].title === 'ใกล้ส่ง' && th.soon[0].missing === 1, 'งานใกล้ครบกำหนด: ยังไม่ส่ง 1 คน');
+check(th.follow.some(f => f.name === 'น92001' && f.overdue === 1 && f.courseTitle === 'วิชา B'), 'ต้องตาม: ค้างงานเลยกำหนด');
+const enr = th.queue[0].enrollId;
+post('grade', { token: t.token, courseId: A, workId: soon, rows: [{ enrollId: enr, score: 9, feedback: 'ดีมาก' }] });
+h = post('myHome', { token: kid.token });
+check(h.latest.length === 1 && h.latest[0].score === 9 && h.latest[0].feedback === 'ดีมาก' && h.latest[0].maxScore === 10, 'ผลล่าสุดจากครู');
+check(post('teacherHome', { token: t.token }).waiting === 0, 'ตรวจแล้วคิวว่าง');
+check(!post('teacherHome', { token: t2.token }).queue.some(q => q.courseId === A), 'ครูอื่นไม่เห็นข้อมูลของวิชานี้');
+check(!post('teacherHome', { token: kid.token }).ok, 'นักเรียนเรียกหน้าแรกครูไม่ได้');
+post('closeCourse', { token: t.token, courseId: B, closed: true });
+check(post('myHome', { token: kid.token }).todoTotal === 1 && post('teacherHome', { token: t.token }).follow.length === 0, 'วิชาที่ปิดแล้วไม่นับ');
 }
 // ---------- สำรองชีตและล้าง session ----------
 {

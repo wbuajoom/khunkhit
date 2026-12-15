@@ -1,0 +1,72 @@
+// หน้าแรกครู: สิ่งที่ต้องทำรวมทุกวิชา
+(function () {
+  var $ = khit.$, el = khit.el, link = khit.link;
+
+  function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
+  function card(cls, title) { var b = el('section', 'card list ' + cls); b.append(el('h2', '', title)); return b; }
+  function line(who, sub, color) {
+    var row = el('div', 'row'), w = el('span', 'who');
+    w.append(el('b', '', who), el('p', 'mut', sub));
+    row.append(dot(color), w);
+    return row;
+  }
+
+  function queue(r) {
+    var box = card('queue', 'รอตรวจ');
+    r.queue.forEach(function (q) {
+      var row = line(q.name + ' · ' + q.title, q.courseTitle, q.color);
+      row.append(link('btn small', 'ตรวจ', '#work/' + q.courseId + '/' + q.workId + '/' + q.enrollId));
+      box.append(row);
+    });
+    if (r.waiting > r.queue.length) box.append(el('p', 'mut', 'และอีก ' + (r.waiting - r.queue.length) + ' ชิ้น เปิดดูที่แท็บงานของแต่ละวิชา'));
+    return box;
+  }
+  function follow(r) {
+    var box = card('follow', 'ต้องตามก่อน');
+    r.follow.forEach(function (f) {
+      var bits = [];
+      if (f.overdue) bits.push('ค้างงาน ' + f.overdue);
+      if (f.behind) bits.push('ช้ากว่าแผน ' + f.behind + ' หน่วย');
+      if (f.daysAway >= 7) bits.push('หายไป ' + f.daysAway + ' วัน'); else if (f.daysAway < 0) bits.push('ยังไม่เคยเข้า');
+      var row = line(f.name, f.courseTitle + ' · ' + f.classRoom + ' เลขที่ ' + f.number + ' · ' + bits.join(' · '), f.color);
+      row.append(link('btn line small', 'ดูแผน', '#room/' + f.courseId + '/' + f.enrollId));
+      box.append(row);
+    });
+    if (r.followTotal > r.follow.length) box.append(el('p', 'mut', 'และอีก ' + (r.followTotal - r.follow.length) + ' คน ดูรายวิชาที่ภาพรวม'));
+    return box;
+  }
+  function pending(r) {
+    var box = card('', 'คำขอเข้าเรียน');
+    r.pending.forEach(function (p) {
+      var row = line(p.courseTitle, 'รออนุมัติ ' + p.count + ' คน', p.color);
+      row.append(link('btn small', 'พิจารณา', '#room/' + p.courseId));
+      box.append(row);
+    });
+    return box;
+  }
+  function soon(r) {
+    var box = card('', 'งานใกล้ครบกำหนด');
+    r.soon.forEach(function (s) {
+      var row = line(s.title, s.courseTitle + ' · ยังไม่ส่ง ' + s.missing + ' คน', s.color);
+      row.append(khit.chip([khit.dueText(s.dueAt), 'wait']));
+      box.append(row);
+    });
+    return box;
+  }
+
+  khit.showBoard = function () {
+    var box = $('board');
+    khit.api('teacherHome').then(function (r) {
+      if (!r.ok) { box.replaceChildren(); return; }
+      var cards = [];
+      if (r.queue.length) cards.push(queue(r));
+      if (r.follow.length) cards.push(follow(r));
+      if (r.pending.length) cards.push(pending(r));
+      if (r.soon.length) cards.push(soon(r));
+      if (!cards.length) { box.replaceChildren(); return; }
+      var head = el('h2', 'plain', 'ต้องทำวันนี้'), grid = el('div', 'cgrid wideboard');
+      grid.append.apply(grid, cards);
+      box.replaceChildren(head, grid);
+    });
+  };
+})();

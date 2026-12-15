@@ -66,6 +66,11 @@
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
       box.replaceChildren.apply(box, khit.homeCards(r, id));
       khit.courseProgress($('mine'), r, id);
+      khit.api('myHome').then(function (h) {
+        if (!h.ok || location.hash.slice(1)) return;
+        var board = $('board');
+        board.replaceChildren.apply(board, khit.homeBoard(h));
+      });
     });
   }
 
