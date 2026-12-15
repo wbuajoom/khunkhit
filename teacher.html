@@ -26,7 +26,7 @@
       <a class="brand" href="#"><img src="assets/logo-mark.png" alt=""><span>คุณ<em>คิด</em></span></a>
       <a class="btn line small" id="backLink" href="#" hidden>← วิชาของฉัน</a>
       <div class="ctitle"><b id="hello"></b><p class="mut" id="subtitle"></p></div>
-      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการผู้ใช้งาน</a><a class="btn tonal" id="termsLink" href="#terms" hidden>ภาคเรียน</a><a class="btn tonal" href="help.html" target="_blank" rel="noopener">คู่มือ</a><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
+      <details class="me"><summary id="avatar" aria-label="บัญชีของฉัน"></summary><div class="menu"><p class="mut" id="who"></p><a class="btn tonal" id="adminLink" href="#teachers" hidden>จัดการผู้ใช้งาน</a><a class="btn tonal" id="termsLink" href="#terms" hidden>ภาคเรียน</a><button class="btn tonal" type="button" onclick="khitGuide.open(['all','teacher'].concat(document.getElementById('adminLink').hidden?[]:['admin']))">คู่มือ</button><button class="btn line" type="button" onclick="khit.logout()">ออกจากระบบ</button></div></details>
     </div>
     <nav id="tabs" class="tabs" aria-label="เมนูวิชา" hidden></nav>
   </header>
@@ -97,6 +97,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="assets/config.js"></script>
+<script src="assets/guide.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/answers.js"></script>
 <script src="assets/icons.js"></script>

@@ -10,15 +10,45 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<main class="center">
-  <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
-  <h1>ห้องเรียนของคุณ</h1>
-  <div class="roles">
-    <a class="card role" href="student.html"><i class="t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg></i><b>นักเรียน</b><span class="mut">เรียนบทเรียน ส่งงาน และดูคะแนน</span><span class="btn teal">เข้าห้องเรียน</span></a>
-    <a class="card role" href="teacher.html"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></i><b>ครู</b><span class="mut">สร้างวิชา ตรวจงาน และติดตามนักเรียน</span><span class="btn">เข้าห้องทำงาน</span></a>
+<main class="landing">
+  <header class="lhead">
+    <img class="lockup" src="assets/logo-lockup.png" alt="คุณคิด Think Anywhere, Learn Anytime.">
+    <h1>ห้องเรียนของคุณ</h1>
+  </header>
+  <div class="lgrid">
+    <section class="lcol" aria-label="เข้าสู่ระบบ">
+      <h2 class="lh">เข้าสู่ระบบ</h2>
+      <a class="card role" id="goStudent" href="student.html"><i class="t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg></i><span class="rt"><b>นักเรียน</b><span class="mut">เรียนบทเรียน ส่งงาน และดูคะแนน</span></span><span class="btn teal">เข้าห้องเรียน</span></a>
+      <a class="card role" id="goTeacher" href="teacher.html"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></i><span class="rt"><b>ครู</b><span class="mut">สร้างวิชา ตรวจงาน และติดตามนักเรียน</span></span><span class="btn">เข้าห้องทำงาน</span></a>
+      <p class="mut">เข้าใช้ด้วยอีเมลโรงเรียน @bp-school.ac.th</p>
+    </section>
+    <section class="lcol card" aria-label="เริ่มต้นใช้งาน">
+      <h2 class="lh">เริ่มต้นใช้งาน</h2>
+      <div class="gtabs" role="tablist" id="quickTabs">
+        <button type="button" role="tab" data-k="student" aria-selected="true">นักเรียน</button>
+        <button type="button" role="tab" data-k="teacher" aria-selected="false">ครู</button>
+      </div>
+      <div id="quick"></div>
+      <p class="mut small">ใช้ได้ทั้งมือถือและคอมพิวเตอร์ ไม่ต้องติดตั้งแอป</p>
+      <p><a class="btn line small" id="fullGuide" href="help.html#student">ดูคู่มือฉบับเต็ม</a></p>
+    </section>
   </div>
-  <p class="mut">เข้าใช้ด้วยอีเมลโรงเรียน @bp-school.ac.th</p>
-  <p><a href="help.html">คู่มือใช้งาน</a></p>
 </main>
+<script src="assets/guide.js"></script>
+<script>
+(function () {
+  var tabs = document.querySelectorAll('#quickTabs button'), box = document.getElementById('quick');
+  function pick(k) {
+    Array.prototype.forEach.call(tabs, function (t) { t.setAttribute('aria-selected', String(t.dataset.k === k)); });
+    box.replaceChildren(window.khitGuide.quick(k));
+    document.getElementById('fullGuide').href = 'help.html#' + k;
+  }
+  Array.prototype.forEach.call(tabs, function (t) { t.onclick = function () { pick(t.dataset.k); }; });
+  document.getElementById('goStudent').addEventListener('pointerenter', function () { pick('student'); });
+  document.getElementById('goTeacher').addEventListener('pointerenter', function () { pick('teacher'); });
+  pick('student');
+})();
+</script>
+
 </body>
 </html>
