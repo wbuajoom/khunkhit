@@ -231,6 +231,7 @@ function course_join_(body, user) {
     if (old) db_update_('Enrollments', old._row, Object.assign(old, data));
     else db_insert_('Enrollments', Object.assign({ enrollId: admin_id_('enr'), createdAt: now }, data));
     if (status === 'approved') mail_enroll_(c, { email: user.email, name: name }, 'approved');
+    else mail_join_(c, { name: name, classRoom: classRoom, number: number });
     return { ok: true, status: status, late: late };
   });
 }

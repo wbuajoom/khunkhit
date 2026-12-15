@@ -6,11 +6,13 @@ const MAIL_MAX_TRIES = 3;
 const MAIL_KEEP_DAYS = 7;
 const MAIL_FOOT = '\n\nอีเมลนี้ส่งอัตโนมัติจากระบบ คุณคิด ไม่ต้องตอบกลับ ถ้ามีข้อสงสัยให้สอบถามครูผู้สอน\nเข้าระบบ: ' + APP_URL;
 
-function mail_row_(email, kind, subject, body) {
-  return { mailId: admin_id_('mail'), email: String(email).toLowerCase(), kind: kind, subject: 'คุณคิด: ' + subject, body: body + MAIL_FOOT,
+function mail_row_(email, kind, subject, body, foot) {
+  return { mailId: admin_id_('mail'), email: String(email).toLowerCase(), kind: kind, subject: 'คุณคิด: ' + subject, body: body + (foot || MAIL_FOOT),
     status: 'queued', tries: 0, createdAt: Date.now(), sentAt: '' };
 }
 function mail_queue_(email, kind, subject, body) { db_insert_('Outbox', mail_row_(email, kind, subject, body)); }
+
+const MAIL_TEACHER_FOOT = '\n\nอีเมลนี้ส่งอัตโนมัติจากระบบ คุณคิด ไม่ต้องตอบกลับ\nอนุมัติได้ที่: ' + APP_URL.replace('student.html', 'teacher.html');
 
 function mail_name_(e) { return String(e.name || '').trim() || 'นักเรียน'; }
 function mail_course_(c) { return String(c.title) + (c.term ? ' (' + c.term + ')' : ''); }
@@ -25,6 +27,16 @@ function mail_enroll_(c, e, decision) {
     return mail_queue_(e.email, 'enroll', 'ครูยังไม่อนุมัติการลงทะเบียน ' + c.title, head + 'คำขอเข้าเรียนวิชา ' + cn + ' ยังไม่ได้รับการอนุมัติ\nตรวจสอบเลขประจำตัว ชั้น และเลขที่ที่กรอกให้ถูกต้อง แล้วส่งคำขอใหม่ หรือสอบถามครูผู้สอน');
   }
   mail_queue_(e.email, 'enroll', 'คุณถูกนำออกจากวิชา ' + c.title, head + 'ครูนำคุณออกจากวิชา ' + cn + ' หากคิดว่าไม่ถูกต้องให้สอบถามครูผู้สอน');
+}
+
+// แจ้งครูเมื่อมีคำขอเข้าเรียนใหม่ : รวมเป็นฉบับเดียวต่อวิชาในรอบที่ยังไม่ส่ง (ลงทะเบียนพร้อมกันหลายคนก็ได้อีเมลเดียว)
+function mail_join_(c, student) {
+  const pending = db_rows_('Enrollments').filter(e => e.courseId === c.courseId && e.status === 'pending').length;
+  const subject = 'คุณคิด: มีนักเรียนรออนุมัติวิชา ' + c.title;
+  const body = 'วิชา ' + mail_course_(c) + ' มีนักเรียนรออนุมัติ ' + pending + ' คน\nล่าสุด: ' + String(student.name) + ' ' + String(student.classRoom) + ' เลขที่ ' + String(student.number) + MAIL_TEACHER_FOOT;
+  const waiting = db_rows_('Outbox').find(m => m.status === 'queued' && m.kind === 'join' && String(m.email) === String(c.ownerEmail).toLowerCase() && String(m.subject) === subject);
+  if (waiting) { waiting.body = body; return db_update_('Outbox', waiting._row, waiting); }
+  db_insert_('Outbox', mail_row_(c.ownerEmail, 'join', 'มีนักเรียนรออนุมัติวิชา ' + c.title, body, ''));
 }
 
 function mail_extend_(c, x, work) {

@@ -915,16 +915,18 @@ check(q.length === 1 && q[0].email === 'ml-a@bp-school.ac.th' && q[0].status ===
 check(!JSON.stringify(q).includes('kt_') && !JSON.stringify(q).includes('SPREADSHEET'), 'อีเมลไม่มีรหัสลับ');
 T('setRoom', { approval: 'manual' });
 join(k2, '96002'); join(k3, '96003');
-check(all().length === base + 1, 'รออนุมัติยังไม่ส่งอีเมล');
+q = all().slice(base);
+check(q.length === 2 && q.filter(m => m.kind === 'join').length === 1 && q.find(m => m.kind === 'join').email === 'ml1@bp-school.ac.th', 'รออนุมัติ: ไม่ส่งถึงนักเรียน แต่แจ้งครู 1 ฉบับรวมกัน');
+check(q.find(m => m.kind === 'join').body.includes('รออนุมัติ 2 คน') && q.find(m => m.kind === 'join').body.includes('teacher.html'), 'อีเมลครูรวมจำนวนคนรอ มีลิงก์หน้าครู');
 const room = T('courseRoom').students;
 check(post('decide', { token: t.token, enrollId: room.find(s => s.studentId === '96002').enrollId, decision: 'approved' }).ok, 'อนุมัติ');
 check(post('decide', { token: t.token, enrollId: room.find(s => s.studentId === '96003').enrollId, decision: 'rejected' }).ok, 'ไม่อนุมัติ');
 q = all().slice(base);
-check(q.length === 3 && q.some(m => m.email === 'ml-b@bp-school.ac.th' && m.subject.includes('สำเร็จ')) && q.some(m => m.email === 'ml-c@bp-school.ac.th' && m.subject.includes('ยังไม่อนุมัติ')), 'อนุมัติและไม่อนุมัติ มีอีเมลถูกคน');
+check(q.length === 4 && q.some(m => m.email === 'ml-b@bp-school.ac.th' && m.subject.includes('สำเร็จ')) && q.some(m => m.email === 'ml-c@bp-school.ac.th' && m.subject.includes('ยังไม่อนุมัติ')), 'อนุมัติและไม่อนุมัติ มีอีเมลถูกคน');
 // ส่งจริง
 mails.length = 0;
-check(ctx.mail_flush_() === 3 && mails.length === 3 && all().slice(base).every(m => m.status === 'sent'), 'ตัวตั้งเวลาส่งอีเมลที่เข้าคิว');
-check(ctx.mail_flush_() === 0 && mails.length === 3, 'ส่งแล้วไม่ส่งซ้ำ');
+check(ctx.mail_flush_() === 4 && mails.length === 4 && all().slice(base).every(m => m.status === 'sent'), 'ตัวตั้งเวลาส่งอีเมลที่เข้าคิว');
+check(ctx.mail_flush_() === 0 && mails.length === 4, 'ส่งแล้วไม่ส่งซ้ำ');
 // ประกาศผล: ผู้ได้ ร ได้ข้อความแก้ไข
 const w = T('saveWork', { title: 'งาน', maxScore: 10, mode: 'manual', published: true }).workId;
 const en = T('courseRoom').students;
