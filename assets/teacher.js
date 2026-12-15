@@ -90,6 +90,8 @@
     $('news').hidden = !(part[0] === 'news');
     $('courses').hidden = !!hash;
     $('newCourse').hidden = hash !== 'new';
+    $('copyPage').hidden = part[0] !== 'copy';
+    if (part[0] === 'copy') khit.showCopy(part[1] || '');
     $('admin').hidden = !(hash === 'teachers' && me.isAdmin);
     document.querySelector('.me').open = false;
     $('termAdmin').hidden = !(hash === 'terms' && me.isAdmin);

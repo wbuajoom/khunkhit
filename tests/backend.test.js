@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 const dir = path.join(__dirname, '..', 'gas');
-vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
+vm.runInContext(['Config', 'Db', 'Auth', 'Admin', 'Extend', 'Home', 'Term', 'Backup', 'Course', 'Content', 'Work', 'Grade', 'Result', 'Copy', 'Info', 'Progress', 'Plan', 'Quiz', 'Worksheet', 'News', 'Code'].map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n'), ctx);
 
 const post = (action, body = {}) => ctx.doPost({ postData: { contents: JSON.stringify({ action, ...body }) } });
 const google = (email, extra = {}) => {
@@ -847,6 +847,51 @@ check(edit().ok && post('myCourses', { token: kid2.token }).enrollments[0].name 
 check(!post('editEnrollment', { token: kid.token, courseId: NOW, studentId: '94001', name: 'x', classRoom: 'ม.2/1', number: '1' }).ok, 'อนุมัติแล้วแก้เองไม่ได้');
 check(!post('editEnrollment', { token: login('nobody3@bp-school.ac.th').token, courseId: NOW, studentId: '94003', name: 'x', classRoom: 'ม.2/1', number: '1' }).ok, 'ไม่ได้ลงทะเบียนแก้ไม่ได้');
 check(!post('leaveCourse', { token: kid.token, courseId: NOW }).ok, 'ไม่มีคำสั่งถอนวิชา');
+}
+// ---------- คัดลอกวิชาและแชร์โครงสร้าง ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+['cp1', 'cp2'].forEach(n => post('inviteTeacher', { token: ow.token, email: n + '@bp-school.ac.th', name: 'ครู' + n }));
+const a = login('cp1@bp-school.ac.th'), b = login('cp2@bp-school.ac.th'), kid = login('cp-k@bp-school.ac.th');
+const A = post('createCourse', { token: a.token, title: 'ต้นฉบับ', code: 'ง22101', term: '2/2569' }).courseId;
+const TA = (x, y = {}) => post(x, { token: a.token, courseId: A, ...y });
+post('setRoom', { token: a.token, courseId: A, approval: 'auto' });
+const cc = TA('courseRoom').course.joinCode;
+post('join', { token: kid.token, code: cc, studentId: '95001', name: 'น', classRoom: 'ม.2/1', number: '1' });
+check(TA('saveGradeConfig', { config: { categories: [{ name: 'เก็บ', weight: 100 }], mins: [80, 75, 70, 65, 60, 55, 50], passMin: 50, criteria: { submitPct: 60 } } }).ok, 'ตั้งเกณฑ์ต้นฉบับ');
+const cat = TA('gradeBook').config.categories[0].id;
+const u1 = TA('saveUnit', { title: 'หน่วย 1', published: true }).unitId;
+const w1 = TA('saveWork', { title: 'ใบงาน 1', maxScore: 10, mode: 'submit', categoryId: cat, published: true, dueAt: '2026-12-31 23:00', blocks: [{ type: 'essay', text: 'ตอบ' }] }).workId;
+check(TA('saveItem', { unitId: u1, kind: 'work', refId: w1, required: true }).ok && TA('saveItem', { unitId: u1, kind: 'live', title: 'นัด', liveAt: '2026-12-20 10:00', url: 'https://x.example/m' }).ok && TA('saveItem', { unitId: u1, kind: 'video', title: 'คลิป', url: 'https://www.youtube.com/watch?v=abcdefghijk' }).ok, 'เตรียมเนื้อหา');
+check(TA('saveCourseInfo', { info: { title: 'ต้นฉบับ', contact: 'ไลน์ครู', about: 'อธิบาย' } }).ok, 'ข้อมูลรายวิชา');
+check(!post('copyCourse', { token: b.token, courseId: A }).ok, 'ครูอื่นคัดลอกก่อนแชร์ไม่ได้');
+check(!post('shareStructure', { token: b.token, courseId: A, shared: true }).ok, 'ครูอื่นตั้งแชร์ให้ไม่ได้');
+check(!post('copyCourse', { token: kid.token, courseId: A }).ok, 'นักเรียนคัดลอกไม่ได้');
+const c1 = post('copyCourse', { token: a.token, courseId: A, title: 'ต้นฉบับ ปี 2570', term: '1/2570' });
+check(c1.ok && c1.units === 1 && c1.works === 1 && c1.items === 3, 'ครูคัดลอกวิชาตัวเอง');
+const N = (x, y = {}) => post(x, { token: a.token, courseId: c1.courseId, ...y });
+const ct = N('content');
+check(ct.units.length === 1 && ct.units[0].published === false && ct.units[0].items.length === 3, 'หน่วยที่คัดลอกเป็นฉบับร่าง');
+const items = ct.units[0].items, live = items.find(i => i.kind === 'live'), wk = items.find(i => i.kind === 'work');
+check(live.liveAt === '' && live.url === '' && wk.refId !== w1 && N('workDetail', { workId: wk.refId }).ok, 'ล้างวันนัดและผูกใบงานใหม่');
+check(N('works').works.every(w => w.dueAt === '') && N('works').works[0].workId !== w1, 'ล้างกำหนดส่ง');
+const gb = N('gradeBook').config;
+check(gb.categories[0].id === cat && gb.criteria.submitPct === 60 && gb.announcedAt === 0, 'คัดลอกเกณฑ์คะแนนและเกณฑ์จบวิชา');
+check(N('courseRoom').students.length === 0 && N('courseRoom').course.joinCode !== cc && N('courseRoom').course.term === '1/2570', 'ไม่คัดลอกนักเรียน รหัสเชิญใหม่');
+check(TA('works').works.some(w => w.workId === w1 && w.dueAt === '2026-12-31 23:00'), 'ต้นฉบับไม่เปลี่ยน');
+// แชร์
+check(post('copySources', { token: b.token }).shared.length === 0, 'ยังไม่แชร์ ครูอื่นไม่เห็น');
+check(TA('shareStructure', { shared: true }).shared === true, 'แชร์โครงสร้าง');
+const src = post('copySources', { token: b.token });
+check(src.shared.length === 1 && src.shared[0].title === 'ต้นฉบับ' && src.mine.length === 0, 'ครูอื่นเห็นวิชาที่แชร์');
+check(!post('copySources', { token: kid.token }).ok, 'นักเรียนดูคลังแชร์ไม่ได้');
+const c2 = post('copyCourse', { token: b.token, courseId: A });
+check(c2.ok && post('courseRoom', { token: b.token, courseId: c2.courseId }).course.title === 'สำเนา ต้นฉบับ', 'ครูอื่นคัดลอกวิชาที่แชร์ได้');
+const i2 = post('courseInfo', { token: b.token, courseId: c2.courseId }).info, i1 = post('courseInfo', { token: a.token, courseId: c1.courseId }).info;
+check(i2.about === 'อธิบาย' && i2.contact === '' && i1.contact === 'ไลน์ครู', 'คัดลอกคำอธิบาย แต่ไม่คัดลอกช่องทางติดต่อของครูท่านอื่น');
+check(!post('courseRoom', { token: a.token, courseId: c2.courseId }).ok, 'สำเนาเป็นของผู้คัดลอก');
+check(TA('shareStructure', { shared: false }).ok && !post('copyCourse', { token: b.token, courseId: A }).ok, 'ยกเลิกแชร์แล้วคัดลอกไม่ได้');
+check(post('copyCourse', { token: a.token, courseId: A, title: 'x'.repeat(300) }).ok, 'ชื่อยาวเกินถูกตัด');
 }
 // ---------- สำรองชีตและล้าง session ----------
 {

@@ -30,7 +30,9 @@
   function inviteCard(c) {
     var box = el('section', 'card');
     var url = new URL('student.html?code=' + c.joinCode, location.href).href;
-    box.append(el('h2', '', 'เชิญนักเรียน'), el('p', 'code', c.joinCode), el('p', 'mut link', url),
+    var qr = khit.qrCanvas(url, 240);
+    box.append(el('h2', '', 'เชิญนักเรียน'), el('p', 'code', c.joinCode), qr, el('p', 'mut link', url),
+      button('btn line full', 'ดาวน์โหลดรูป QR', function () { khit.qrDownload(qr, 'QR-' + (c.code || c.joinCode) + '.png'); }),
       button('btn full', 'คัดลอกลิงก์เชิญ', function () {
         var fail = function () { khit.toast('คัดลอกไม่ได้ ให้เลือกลิงก์แล้วคัดลอกเอง', true); };
         if (!navigator.clipboard) return fail();

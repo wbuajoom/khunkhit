@@ -50,6 +50,14 @@ function db_insert_(name, obj) {
   sh.appendRow(SCHEMA[name].map(h => db_cell_(obj[h])));
 }
 
+// เพิ่มหลายแถวในครั้งเดียว (เร็วกว่า appendRow ทีละแถวมาก)
+function db_insertMany_(name, objs) {
+  delete DB_ROWS_[name];
+  if (!objs.length) return;
+  const sh = db_sheet_(name), head = SCHEMA[name];
+  sh.getRange(sh.getLastRow() + 1, 1, objs.length, head.length).setValues(objs.map(o => head.map(h => db_cell_(o[h]))));
+}
+
 function db_update_(name, row, obj) {
   delete DB_ROWS_[name];
   const sh = db_sheet_(name);

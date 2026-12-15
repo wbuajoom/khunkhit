@@ -10,7 +10,7 @@ const DAY_MS = 86400000;
 const SCHEMA = {
   Members: ['memberId', 'email', 'name', 'role', 'active', 'invitedBy', 'createdAt', 'updatedAt'],
   Sessions: ['sessionHash', 'email', 'name', 'createdAt', 'lastUsedAt', 'expiresAt', 'revokedAt'],
-  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt'],
+  Courses: ['courseId', 'ownerEmail', 'teacherName', 'title', 'code', 'term', 'rooms', 'description', 'color', 'joinCode', 'open', 'approval', 'createdAt', 'updatedAt', 'sequential', 'gradeConfig', 'info', 'closedAt', 'shared'],
   Extensions: ['extId', 'courseId', 'workId', 'email', 'newDue', 'reason', 'status', 'decidedBy', 'createdAt', 'decidedAt'],
   Terms: ['termKey', 'regStart', 'regEnd', 'updatedBy', 'updatedAt', 'start', 'end', 'hidden'],
   Units: ['unitId', 'courseId', 'order', 'title', 'published', 'createdAt', 'updatedAt', 'weeks', 'hours'],
