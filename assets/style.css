@@ -648,3 +648,19 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .rpt.pdf .rtable{display:table!important;overflow:visible!important}
 .rpt.pdf .rdiv{padding-top:340px!important}
 .rpt.pdf .rsg{margin-top:50px}
+
+/* เมนูล่างบนมือถือ: แถบลอย มุมโค้ง ; แท็บที่เลือกขยายเป็นแคปซูลแสดงชื่อ แท็บอื่นแสดงเฉพาะไอคอน */
+@media (max-width:899px){
+  body.student .bottomnav:not([hidden]),.mnav:not([hidden]){display:flex;align-items:center;gap:4px;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
+  body.student .bottomnav a,.mnav a,.mnav button{position:relative;flex:1 1 0;min-width:0;min-height:48px;height:48px;flex-direction:row;gap:8px;padding:0;border-radius:999px;font-size:14px;font-weight:700;color:var(--mut);white-space:nowrap}
+  body.student .bottomnav a span,.mnav a span,.mnav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body.student .bottomnav a[aria-current],.mnav [aria-current]{flex:0 0 auto;padding:0 18px;background:var(--pri);color:#fff}
+  body.student .bottomnav a[aria-current] span,.mnav [aria-current] span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .mnav .badge{top:2px;left:calc(50% + 4px)}
+  .mnav [aria-current] .badge{position:static;margin-left:2px}
+  .navgap{padding-bottom:104px}
+  .navgap .toast,.mnav~.toast{bottom:104px}
+  body.teacher{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  .msheet:not([hidden]){padding:0 12px calc(86px + env(safe-area-inset-bottom))}
+  .msheet .panel{border-radius:24px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
+}

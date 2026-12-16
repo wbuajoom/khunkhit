@@ -18,7 +18,7 @@
     box.setAttribute('aria-label', courseId ? 'เมนูของวิชา' : 'เมนูนักเรียน');
     box.replaceChildren.apply(box, items.map(function (k) {
       var a = link('', '', k[0] === 'home' ? '#' : '#' + k[0] + (courseId ? '/' + courseId : ''));
-      a.append(khit.icon(k[2]), document.createTextNode(k[1]));
+      a.append(khit.icon(k[2]), el('span', '', k[1]));
       if (k[0] === current) a.setAttribute('aria-current', 'page');
       return a;
     }));
