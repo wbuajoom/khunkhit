@@ -116,7 +116,8 @@
     state.teachers.forEach(function (n) { t.append(signBox('ผู้จัดทำรายงาน', n, 'ครูผู้สอน')); });
     if (!state.teachers.length) t.append(signBox('ผู้จัดทำรายงาน', '', 'ครูผู้สอน'));
     var x = el('div', 'rsg');
-    x.append(signBox('เห็นชอบ', state.exec.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ'), signBox('อนุมัติ', state.exec.director, 'ผู้อำนวยการโรงเรียน'));
+    x.style.gridTemplateColumns = 'repeat(3,1fr)'; x.style.gap = '44px 20px';
+    x.append(signBox('ตรวจสอบ', state.exec.head, 'หัวหน้ากลุ่มสาระการเรียนรู้'), signBox('เห็นชอบ', state.exec.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ'), signBox('อนุมัติ', state.exec.director, 'ผู้อำนวยการโรงเรียน'));
     s.append(t, x);
     return s;
   }
@@ -152,9 +153,13 @@
       };
       row.append(keep);
     }
+    var hl = el('label', 'field'), hi = el('input');
+    hi.maxLength = 100; hi.value = state.exec.head || ''; hi.placeholder = 'คำนำหน้า ชื่อ นามสกุล';
+    hi.oninput = function () { state.exec.head = hi.value.replace(/\s+/g, ' ').trim(); onChange(); };
+    hl.append(document.createTextNode('หัวหน้ากลุ่มสาระการเรียนรู้ (แก้เฉพาะตอนพิมพ์ได้)'), hi);
     var exec = el('p', 'rmut', 'ผู้บริหาร: รองผู้อำนวยการกลุ่มบริหารวิชาการ ' + (state.exec.deputy || '(ยังไม่ตั้งชื่อ)') + ' · ผู้อำนวยการ ' + (state.exec.director || '(ยังไม่ตั้งชื่อ)') +
       (khit.isAdmin ? ' (แก้ได้ที่หน้ารายงาน > ตั้งค่ารายงาน)' : ' (ผู้ดูแลระบบเป็นผู้ตั้งชื่อ)'));
-    p.append(el('b', '', 'ผู้ลงนาม (ครู)'), chips, row, list, exec);
+    p.append(el('b', '', 'ผู้ลงนาม (ครู)'), chips, row, list, hl, exec);
     draw();
     return p;
   }
@@ -246,7 +251,7 @@
   khit.printReport = function (r, who, full) {
     var host = khit.$('reportAdmin'), sh = shell(host, full ? 'ตัวอย่างรายงานของครูก่อนพิมพ์' : 'ตัวอย่างรายงานสรุปก่อนพิมพ์', true, '');
     r.scopeName = r.scope ? (r.teachers.filter(function (t) { return t.email === r.scope; })[0] || {}).name : (r.admin ? 'คุณครูทุกคน' : '');
-    var st = { teachers: (r.signers.length <= 4 ? r.signers.slice() : (who ? [who] : [])), exec: { deputy: r.settings.deputy, director: r.settings.director } };
+    var st = { teachers: (r.signers.length <= 4 ? r.signers.slice() : (who ? [who] : [])), exec: { head: r.settings.head, deputy: r.settings.deputy, director: r.settings.director } };
     var n = r.rows.length, signNo = full ? 4 + n : 4;
     sh.doc.append(sumCover(r, who, full), sumOverview(r), sumTable(r));
     var holder = el('div');
@@ -422,7 +427,7 @@
       var d = res[0], o = res[1];
       if (!sh.alive) return;
       if (!d.ok) return (sh.status.textContent = d.error);
-      var st = { teachers: d.signers.slice(), exec: { deputy: d.settings.deputy, director: d.settings.director } };
+      var st = { teachers: d.signers.slice(), exec: { head: d.settings.head, deputy: d.settings.deputy, director: d.settings.director } };
       sh.doc.append(courseCover(d, who), courseInfo(d), courseStructure(d), courseAssess(d), courseWorks(d), courseSummary(d), courseStudents(d), courseFollow(d));
       var holder = el('div');
       function drawSign() { holder.replaceChildren(signs(9, st)); }

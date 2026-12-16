@@ -1,11 +1,11 @@
 // รายงาน: สรุปรวมหลายวิชา (ครูเห็นเฉพาะของตัวเอง ผู้ดูแลเห็นทั้งโรงเรียนหรือเลือกรายครู) และรายงานรายวิชาฉบับสมบูรณ์
-// ผู้ลงนาม: ผู้บริหารมี 2 ตำแหน่งตายตัว (รองผู้อำนวยการกลุ่มบริหารวิชาการ และผู้อำนวยการ) ผู้ดูแลตั้งชื่อ ; ครูผู้ลงนามเพิ่มได้ต่อวิชา
+// ผู้ลงนาม: หัวหน้ากลุ่มสาระการเรียนรู้ (ค่าตั้งต้น แก้ตอนพิมพ์ได้) และผู้บริหาร 2 ตำแหน่งตายตัว (รองผู้อำนวยการกลุ่มบริหารวิชาการ และผู้อำนวยการ) ผู้ดูแลตั้งชื่อ ; ครูผู้ลงนามเพิ่มได้ต่อวิชา
 
-const REPORT_SETTING_KEYS = { school: 120, deputy: 100, director: 100 };
+const REPORT_SETTING_KEYS = { school: 120, head: 100, deputy: 100, director: 100 };
 const REPORT_SIGNERS_MAX = 10;
 
 function report_settings_() {
-  const out = { school: '', deputy: '', director: '' };
+  const out = { school: '', head: '', deputy: '', director: '' };
   db_rows_('Settings').forEach(r => { if (Object.prototype.hasOwnProperty.call(out, String(r.key))) out[String(r.key)] = String(r.value); });
   return out;
 }
