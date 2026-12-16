@@ -651,14 +651,14 @@ select:disabled{opacity:.6;cursor:not-allowed}
 
 /* เมนูล่างบนมือถือ: แถบลอย มุมโค้ง ; แท็บที่เลือกขยายเป็นแคปซูลแสดงชื่อ แท็บอื่นแสดงเฉพาะไอคอน */
 @media (max-width:899px){
-  body.student .bottomnav:not([hidden]),.mnav:not([hidden]){display:flex;align-items:center;gap:4px;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
+  body.student .bottomnav:not([hidden]),.mnav:not([hidden]){display:flex;align-items:center;gap:4px;left:12px;right:12px;bottom:calc(26px + env(safe-area-inset-bottom));padding:6px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
   body.student .bottomnav a,.mnav a,.mnav button{position:relative;flex:1 1 0;min-width:0;min-height:54px;height:54px;flex-direction:column;justify-content:center;gap:2px;padding:0;border-radius:999px;font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap}
   body.student .bottomnav a[aria-current],.mnav [aria-current]{flex:0 0 auto;flex-direction:row;gap:8px;padding:0 18px;background:var(--pri);color:#fff;font-size:14px}
   .mnav .badge{top:2px;left:calc(50% + 4px)}
   .mnav [aria-current] .badge{position:static;margin-left:2px}
-  .navgap{padding-bottom:104px}
-  .navgap .toast,.mnav~.toast{bottom:104px}
-  body.teacher{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-  .msheet:not([hidden]){padding:0 12px calc(86px + env(safe-area-inset-bottom))}
+  .navgap{padding-bottom:118px}
+  .navgap .toast,.mnav~.toast{bottom:118px}
+  body.teacher{padding-bottom:calc(114px + env(safe-area-inset-bottom))}
+  .msheet:not([hidden]){padding:0 12px calc(100px + env(safe-area-inset-bottom))}
   .msheet .panel{border-radius:24px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
 }
