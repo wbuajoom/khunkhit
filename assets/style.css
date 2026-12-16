@@ -671,3 +671,18 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .check.sw input:checked::after{transform:translateX(18px)}
 .check.sw input:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 40%,transparent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.check.sw input,.check.sw input::after{transition:none}}
+
+/* ฟอร์มใบงาน/แบบทดสอบ: จอกว้างแบ่งซ้ายเนื้อหา ขวาตั้งค่า */
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.fgrid>.fhead{margin:0}
+.fgrid .fside{flex-direction:column;align-items:stretch;gap:8px;align-content:flex-start}
+.fgrid .fside>h3{margin:0 0 4px;font-size:16px}
+.fgrid .fside>.field{flex:none}
+.fgrid .fside>.btn{margin-top:8px}
+@media (min-width:1100px){
+  .fgrid{grid-template-columns:minmax(0,1fr) 300px;column-gap:24px}
+  .fgrid>.fhead{grid-column:1/-1}
+  .fgrid .fside{border-left:1px solid var(--line);padding-left:20px;align-self:start;position:sticky;top:12px}
+}
+.fgrid .fmain{align-content:flex-start;align-items:flex-start}
+.fgrid .fmain>.field{flex:1 1 100%}

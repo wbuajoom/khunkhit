@@ -68,18 +68,19 @@
   // ---------- รายการงาน และฟอร์มมอบหมาย ----------
   // kind = 'quiz' แบบทดสอบ ; อื่น ๆ = ใบงาน/งาน
   function workForm(categories, work, done, kind, started) {
-    var quiz = kind === 'quiz', f = el('form', 'card formrow');
+    var quiz = kind === 'quiz', f = el('form', 'card fgrid'), main = el('div', 'formrow fmain'), side = el('aside', 'formrow fside');
     var name = input(work && work.title, '', 160); name.required = true;
     var detail = el('textarea'); detail.rows = quiz ? 2 : 4; detail.maxLength = 3000; detail.value = work ? work.detail : '';
     var cat = select([['', 'ไม่ระบุ']].concat(categories.map(function (c) { return [c.id, c.name]; })), work ? work.categoryId : (categories[0] ? categories[0].id : ''));
     var hasDue = check('มีกำหนดส่ง', !!(work && work.dueAt));
     var due = khit.whenPicker('กำหนดส่ง', work && work.dueAt, 23, 59);
     var pub = check('เผยแพร่ให้นักเรียนเห็น', work ? work.published : true);
-    var graded = check('นับคะแนนในสมุดคะแนน (ปิดไว้สำหรับสอบก่อนเรียนหรืองานฝึกหัด: ทำและเห็นผลได้ แต่ไม่รวมในคะแนนรวม เกณฑ์จบวิชา และรายงาน)', work ? work.counted !== false : true);
+    var graded = check('นับคะแนนในสมุดคะแนน (ปิดสำหรับสอบก่อนเรียน/งานฝึกหัด: ทำได้แต่ไม่รวมคะแนนรวม เกณฑ์จบวิชา และรายงาน)', work ? work.counted !== false : true);
     due.box.hidden = !hasDue.input.checked;
     hasDue.input.onchange = function () { due.box.hidden = !hasDue.input.checked; };
     var save = el('button', 'btn', work ? 'บันทึกงาน' : quiz ? 'สร้างแบบทดสอบ' : 'มอบหมายงาน'); save.type = 'submit';
-    f.append(el('h2', 'wide', work ? (quiz ? 'แก้ไขแบบทดสอบ' : 'แก้ไขงาน') : quiz ? 'สร้างแบบทดสอบใหม่' : 'สร้างใบงานใหม่'),
+    f.append(el('h2', 'fhead', work ? (quiz ? 'แก้ไขแบบทดสอบ' : 'แก้ไขงาน') : quiz ? 'สร้างแบบทดสอบใหม่' : 'สร้างใบงานใหม่'));
+    main.append(
       field(quiz ? 'ชื่อแบบทดสอบ' : 'ชื่องาน', name, true), field(quiz ? 'คำชี้แจง' : 'คำสั่งงาน', detail, true));
     var max, mode, editor, extra;
     if (quiz) {
@@ -91,22 +92,26 @@
       var timesField = field('จำนวนครั้งที่ออกได้ก่อนส่ง', times);
       leave.onchange = function () { timesField.hidden = leave.value !== 'limit'; }; leave.onchange();
       var shuffle = check('สลับลำดับข้อและตัวเลือกของแต่ละคน', set.shuffle);
-      f.append(editor.node, field('จับเวลา (นาที)', minutes), field('เมื่อนักเรียนออกจากหน้าข้อสอบ', leave), timesField, shuffle.box);
+      main.append(editor.node);
+      side.append(field('จับเวลา (นาที)', minutes), field('เมื่อนักเรียนออกจากหน้าข้อสอบ', leave), timesField, shuffle.box);
       extra = function () { return { mode: 'quiz', blocks: editor.value(), settings: { minutes: minutes.value.trim(), leave: leave.value, maxLeaves: times.value.trim(), shuffle: shuffle.input.checked } }; };
     } else {
       max = input(work ? work.maxScore : 10, 'decimal', 7); max.required = true;
       mode = select([['submit', 'นักเรียนส่งในระบบ'], ['manual', 'ครูกรอกคะแนนเอง (เช่น สอบปฏิบัติ)']], work ? work.mode : 'submit');
       editor = khit.blockEditor('submit', work ? work.blocks : [], started);
       mode.onchange = function () { editor.node.hidden = mode.value !== 'submit'; }; mode.onchange();
-      f.append(field('คะแนนเต็ม', max), field('วิธีรับงาน', mode), editor.node);
+      side.append(field('คะแนนเต็ม', max), field('วิธีรับงาน', mode));
+      main.append(editor.node);
       extra = function () {
         var out = { mode: mode.value, maxScore: max.value.trim() };
         if (mode.value === 'submit' && !started) out.blocks = editor.value();
         return out;
       };
     }
-    if (categories.length) f.append(field('หมวดคะแนน', cat));
-    f.append(el('h3', 'wide', 'ตั้งค่า (ติ๊กเลือกตามต้องการ)'), hasDue.box, due.box, pub.box, graded.box, save);
+    if (categories.length) side.append(field('หมวดคะแนน', cat));
+    side.append(hasDue.box, due.box, pub.box, graded.box, save);
+    side.prepend(el('h3', '', quiz ? 'ตั้งค่าแบบทดสอบ' : 'ตั้งค่าใบงาน'));
+    f.append(main, side);
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var body = Object.assign({ workId: work ? work.workId : '', title: name.value, detail: detail.value,
