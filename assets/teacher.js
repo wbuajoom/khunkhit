@@ -31,12 +31,19 @@
     if (pending) a.append(el('i', 'badge', String(pending)));
   }
   function closeSheet() { $('msheet').hidden = true; $('msheet').replaceChildren(); }
-  function openSheet(courseId, tab) {
+  function openSheet(items) {
     var box = $('msheet'), panel = el('div', 'panel');
     if (!box.hidden) return closeSheet();
-    MORE.forEach(function (t) { panel.append(item(t[1], t[2], '#' + t[0] + '/' + courseId, t[0] === tab)); });
+    items.forEach(function (i) { panel.append(i); });
     panel.onclick = closeSheet;
     box.replaceChildren(panel); box.hidden = false;
+  }
+  function moreButton(on, items) {
+    var more = el('button', ''); more.type = 'button';
+    more.append(khit.icon('menu'), el('span', '', 'เพิ่มเติม'));
+    if (on) more.setAttribute('aria-current', 'page');
+    more.onclick = function () { openSheet(items()); };
+    return more;
   }
   $('msheet').addEventListener('click', function (ev) { if (ev.target === $('msheet')) closeSheet(); });
   function drawMobile(tab, courseId, hash) {
@@ -44,16 +51,15 @@
     closeSheet();
     if (courseId) {
       list = MAIN.map(function (t) { return item(t[1], t[2], '#' + t[0] + '/' + courseId, t[0] === tab); });
-      var more = el('button', ''); more.type = 'button';
-      more.append(khit.icon('menu'), el('span', '', 'เพิ่มเติม'));
-      if (MORE.some(function (t) { return t[0] === tab; })) more.setAttribute('aria-current', 'page');
-      more.onclick = function () { openSheet(courseId, tab); };
-      list.push(more);
+      list.push(moreButton(MORE.some(function (t) { return t[0] === tab; }), function () {
+        return MORE.map(function (t) { return item(t[1], t[2], '#' + t[0] + '/' + courseId, t[0] === tab); });
+      }));
     } else {
-      list = [item('วิชาของฉัน', 'book-open', '#', !hash), item('ประกาศ', 'megaphone', '#news', hash === 'news')];
+      list = [item('วิชาของฉัน', 'book-open', '#', !hash), item('ประกาศ', 'megaphone', '#news', hash === 'news'), item('รายงาน', 'chart-column', '#report', hash.indexOf('report') === 0), item('สร้างวิชา', 'circle-plus', '#new', hash === 'new')];
       badge(list[1]);
-      if (me.isAdmin) list.push(item('ผู้ใช้งาน', 'user-cog', '#teachers', hash === 'teachers' || hash === 'data'), item('ภาคเรียน', 'calendar-days', '#terms', hash === 'terms'), item('รายงาน', 'chart-column', '#report', hash.indexOf('report') === 0));
-      list.push(item('สร้างวิชา', 'circle-plus', '#new', hash === 'new'));
+      if (me.isAdmin) list.push(moreButton(hash === 'teachers' || hash === 'data' || hash === 'terms', function () {
+        return [item('จัดการผู้ใช้งาน', 'user-cog', '#teachers', hash === 'teachers' || hash === 'data'), item('ภาคเรียน', 'calendar-days', '#terms', hash === 'terms')];
+      }));
     }
     box.replaceChildren.apply(box, list);
     box.hidden = false;
