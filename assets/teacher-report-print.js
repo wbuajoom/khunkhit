@@ -94,159 +94,312 @@
   }
   function state(c) { return c.announced ? 'ประกาศผลแล้ว' : c.closed ? 'ปิดแล้ว' : 'เปิดอยู่'; }
 
-  // ---------- ปกและสรุปภาพรวม ----------
-  function cover(r, admin) {
+  function fact(label, value) { var f = el('div', 'rf'); f.append(el('span', '', label), el('b', '', String(value))); return f; }
+  function school(settings) { return settings && settings.school ? settings.school : ''; }
+  var KIND = { video: 'วิดีโอ', reading: 'บทอ่าน', link: 'ลิงก์', live: 'นัดหมาย', note: 'ข้อความ', work: 'ใบงาน/แบบทดสอบ' };
+  function when(ms) { var d = new Date(ms); return d.getDate() + ' ' + khit.months[d.getMonth()] + ' ' + (d.getFullYear() + 543); }
+  function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+
+  // ---------- ลงนาม: ครูผู้จัดทำ (เพิ่มได้) + ผู้บริหาร 2 ตำแหน่ง ----------
+  function signBox(role, name, pos) {
+    var b = el('div', 'rsb');
+    b.append(el('p', 'rsr', role), el('p', 'rsl', ''), el('p', '', '(' + (name || '................................................') + ')'),
+      el('p', 'rmut', pos), el('p', 'rmut', 'วันที่ ......../......../........'));
+    return b;
+  }
+  function signs(no, state) {
+    var s = el('section', 'rpage rsign');
+    s.append(sec(no, 'ลงนามรับรอง'), el('p', 'rtext', 'ขอรับรองว่าข้อมูลในรายงานฉบับนี้ถูกต้องตามที่ปรากฏในระบบคุณคิด ณ วันที่ ' + today()));
+    var t = el('div', 'rsg rsg-t');
+    t.style.gridTemplateColumns = 'repeat(' + Math.min(3, Math.max(1, state.teachers.length)) + ',1fr)';
+    state.teachers.forEach(function (n) { t.append(signBox('ผู้จัดทำรายงาน', n, 'ครูผู้สอน')); });
+    if (!state.teachers.length) t.append(signBox('ผู้จัดทำรายงาน', '', 'ครูผู้สอน'));
+    var x = el('div', 'rsg');
+    x.append(signBox('เห็นชอบ', state.exec.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ'), signBox('อนุมัติ', state.exec.director, 'ผู้อำนวยการโรงเรียน'));
+    s.append(t, x);
+    return s;
+  }
+  // แผงเลือกผู้ลงนาม (ไม่พิมพ์) ; onChange วาดส่วนลงนามใหม่ ; save = บันทึกเป็นค่าตั้งต้นของวิชา (ไม่มีถ้าเป็นรายงานสรุป)
+  function signPanel(state, names, onChange, save) {
+    var p = el('div', 'rpanel noprint'), chips = el('div', 'rchips'), add = el('input'), list = el('datalist'), btn = el('button', 'btn line small', 'เพิ่ม');
+    list.id = 'rsList'; add.setAttribute('list', 'rsList'); add.maxLength = 80; add.placeholder = 'เลือกครูในระบบ หรือพิมพ์ชื่อเอง';
+    add.setAttribute('aria-label', 'ชื่อครูผู้ลงนาม'); btn.type = 'button';
+    names.forEach(function (n) { list.append(new Option(n, n)); });
+    function draw() {
+      chips.replaceChildren();
+      state.teachers.forEach(function (n, i) {
+        var c = el('span', 'rsc'), x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'เอา ' + n + ' ออก');
+        x.onclick = function () { state.teachers.splice(i, 1); draw(); onChange(); };
+        c.append(document.createTextNode(n), x); chips.append(c);
+      });
+      if (!state.teachers.length) chips.append(el('span', 'rmut', 'ยังไม่มีครูผู้ลงนาม'));
+    }
+    function addName() {
+      var v = add.value.replace(/\s+/g, ' ').trim();
+      if (!v || state.teachers.indexOf(v) >= 0) return;
+      if (state.teachers.length >= 10) return khit.toast('ผู้ลงนามได้ไม่เกิน 10 คน', true);
+      state.teachers.push(v); add.value = ''; draw(); onChange();
+    }
+    btn.onclick = addName;
+    add.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addName(); } };
+    var row = el('div', 'acts'); row.append(add, btn);
+    if (save) {
+      var keep = el('button', 'btn tonal small', 'บันทึกเป็นค่าตั้งต้นของวิชานี้'); keep.type = 'button';
+      keep.onclick = function () {
+        keep.disabled = true;
+        khit.api('saveSigners', { courseId: save, signers: state.teachers }).then(function (r) { keep.disabled = false; khit.toast(r.ok ? 'บันทึกผู้ลงนามแล้ว' : r.error, !r.ok); });
+      };
+      row.append(keep);
+    }
+    var exec = el('p', 'rmut', 'ผู้บริหาร: รองผู้อำนวยการกลุ่มบริหารวิชาการ ' + (state.exec.deputy || '(ยังไม่ตั้งชื่อ)') + ' · ผู้อำนวยการ ' + (state.exec.director || '(ยังไม่ตั้งชื่อ)') +
+      (khit.isAdmin ? ' (แก้ได้ที่หน้ารายงาน > ตั้งค่ารายงาน)' : ' (ผู้ดูแลระบบเป็นผู้ตั้งชื่อ)'));
+    p.append(el('b', '', 'ผู้ลงนาม (ครู)'), chips, row, list, exec);
+    draw();
+    return p;
+  }
+
+  // ---------- โครงหน้าตัวอย่างก่อนพิมพ์ ----------
+  function shell(host, title, restore, backTo) {
+    var hold = document.createDocumentFragment();
+    if (restore) while (host.firstChild) hold.append(host.firstChild);
+    var oldTitle = document.title, doc = el('div', 'rpt'), bar = el('div', 'rbar noprint'), status = el('p', 'rmut', 'กำลังรวบรวมข้อมูล');
+    var back = el('button', 'btn line small', 'กลับ'), go = el('button', 'btn small', 'พิมพ์ / บันทึก PDF'), tools = el('div', 'acts');
+    back.type = go.type = 'button'; go.disabled = true; go.prepend(khit.icon('printer'));
+    tools.append(back, go);
+    bar.append(el('b', '', title), status, tools);
+    var panel = el('div');
+    host.replaceChildren(bar, panel, doc);
+    document.body.classList.add('printing');
+    var sh = { doc: doc, status: status, panel: panel, alive: true, go: go };
+    function leave() {
+      sh.alive = false;
+      document.body.classList.remove('printing'); document.title = oldTitle;
+      window.removeEventListener('hashchange', leave);
+      if (restore) { host.replaceChildren(); host.append(hold); }
+    }
+    back.onclick = function () { if (backTo) location.hash = backTo; else leave(); };
+    window.addEventListener('hashchange', leave);
+    window.addEventListener('afterprint', function () { document.title = oldTitle; });
+    sh.ready = function (docTitle, text) {
+      status.textContent = text; go.disabled = false;
+      go.onclick = function () { document.title = docTitle; window.print(); };
+    };
+    return sh;
+  }
+  function loadSettings() { return khit.api('reportSettings', {}); }
+
+  // ================= รายงานสรุปรวม (ไม่มีชื่อนักเรียน) =================
+  function sumCover(r, who) {
     var d = el('section', 'rcover'), logo = el('img'); logo.src = 'assets/logo-lockup.png'; logo.alt = 'คุณคิด';
-    d.append(logo, el('h1', 'rtitle', 'รายงานผลการจัดการเรียนรู้ออนไลน์'),
-      el('p', 'rsubt', 'ระบบคุณคิด · ภาคเรียนที่ ' + r.term), el('p', 'rmut', 'จัดทำเมื่อ ' + today() + (admin ? ' โดย ' + admin : '')));
+    d.append(logo);
+    if (school(r.settings)) d.append(el('p', 'rschool', r.settings.school));
+    d.append(el('h1', 'rtitle', 'รายงานสรุปผลการจัดการเรียนรู้ออนไลน์'), el('p', 'rsubt', 'ภาคเรียนที่ ' + r.term + (r.scopeName ? ' · ' + r.scopeName : '')),
+      el('p', 'rmut', 'จัดทำเมื่อ ' + today() + (who ? ' โดย ' + who : '')));
     var T = r.total, k = el('div', 'rkpis');
     k.append(kpi(T.courses, 'รายวิชา', ''), kpi(T.teachers, 'ครูผู้สอน', 'g'), kpi(T.students, 'นักเรียน (คน)', ''), kpi(pct(T.submitPct), 'อัตราส่งงานเฉลี่ย', 'g'),
       kpi(T.risk, 'ต้องติดตาม (คน-วิชา)', 'p'), kpi(T.waiting, 'งานรอตรวจ', 'y'), kpi(T.pending, 'รออนุมัติเข้าเรียน', 'y'), kpi(T.announced, 'วิชาที่ประกาศผลแล้ว', 'g'));
     d.append(k);
-    var contents = el('ol', 'rtoc');
-    ['สรุปภาพรวมและกราฟ', 'ตารางสรุปรายวิชา', 'รายละเอียดรายวิชา (' + r.rows.length + ' วิชา)', 'ลงนามรับรอง'].forEach(function (t) { contents.append(el('li', '', t)); });
-    d.append(el('p', 'rbt', 'สารบัญ'), contents);
-    d.append(el('p', 'rmut rpriv', 'เอกสารนี้มีข้อมูลส่วนบุคคลของนักเรียน ใช้ภายในโรงเรียนตามวัตถุประสงค์ทางการศึกษาเท่านั้น'));
+    var toc = el('ol', 'rtoc');
+    ['สรุปภาพรวมและกราฟ', 'ตารางสรุปรายวิชา', 'ผลการเรียนรายวิชา', 'ลงนามรับรอง'].forEach(function (t) { toc.append(el('li', '', t)); });
+    d.append(el('p', 'rbt', 'สารบัญ'), toc, el('p', 'rmut rpriv', 'รายงานสรุปนี้แสดงเป็นตัวเลข ไม่มีชื่อนักเรียน'));
     return d;
   }
-
-  function overview(r, det) {
+  function sumOverview(r) {
     var s = el('section', 'rpage');
     s.append(sec(1, 'สรุปภาพรวมและกราฟ'));
     var open = r.rows.filter(function (x) { return !x.closed && !x.announced; }).length, ann = r.rows.filter(function (x) { return x.announced; }).length;
-    var closed = r.rows.filter(function (x) { return x.closed && !x.announced; }).length;
-    var grid = el('div', 'rgrid2');
-    grid.append(
-      box('สถานะรายวิชา', donut([{ label: 'เปิดอยู่', value: open, color: '#4338CA' }, { label: 'ปิดแล้ว', value: closed, color: '#9CA3AF' }, { label: 'ประกาศผลแล้ว', value: ann, color: '#0F766E' }])),
-      box('การกระจายผลการเรียน (ทุกวิชา)', columns(distList(sumDist(det)))));
+    var closed = r.rows.filter(function (x) { return x.closed && !x.announced; }).length, grid = el('div', 'rgrid2');
+    grid.append(box('สถานะรายวิชา', donut([{ label: 'เปิดอยู่', value: open, color: '#4338CA' }, { label: 'ปิดแล้ว', value: closed, color: '#9CA3AF' }, { label: 'ประกาศผลแล้ว', value: ann, color: '#0F766E' }])),
+      box('การกระจายผลการเรียน (ทุกวิชา)', columns(distList(r.dist))));
     s.append(grid);
     s.append(box('อัตราการส่งงานรายวิชา', hbars(r.rows.map(function (x) { return { label: x.title, value: x.submitPct || 0, text: pct(x.submitPct) }; }), 100, '#0F766E')));
-    s.append(box('จำนวนนักเรียนที่ต้องติดตามเทียบกับนักเรียนทั้งหมด', hbars(r.rows.map(function (x) {
+    s.append(box('คะแนนเฉลี่ยรายวิชา', hbars(r.rows.map(function (x) { return { label: x.title, value: x.avgTotal || 0, text: pct(x.avgTotal) }; }), 100, '#4338CA')));
+    s.append(box('นักเรียนที่ต้องติดตามเทียบกับนักเรียนทั้งหมด', hbars(r.rows.map(function (x) {
       return { label: x.title, value: x.students ? Math.round(x.risk * 100 / x.students) : 0, text: x.risk + ' จาก ' + x.students + ' คน' };
     }), 100, '#BE185D')));
-    var teachers = {};
-    r.rows.forEach(function (x) { var t = teachers[x.teacher] || (teachers[x.teacher] = { courses: 0, students: 0 }); t.courses++; t.students += x.students; });
-    s.append(box('ภาระงานสอนของครู (จำนวนนักเรียนในวิชาที่รับผิดชอบ)', hbars(Object.keys(teachers).map(function (k) {
-      return { label: k, value: teachers[k].students, text: teachers[k].courses + ' วิชา · ' + teachers[k].students + ' คน' };
-    }), Object.keys(teachers).reduce(function (m, k) { return Math.max(m, teachers[k].students); }, 1), '#4338CA')));
+    if (r.admin && !r.scope) {
+      var tt = {};
+      r.rows.forEach(function (x) { var t = tt[x.teacher] || (tt[x.teacher] = { courses: 0, students: 0 }); t.courses++; t.students += x.students; });
+      s.append(box('ภาระงานสอนของครู', hbars(Object.keys(tt).map(function (k) { return { label: k, value: tt[k].students, text: tt[k].courses + ' วิชา · ' + tt[k].students + ' คน' }; }),
+        Object.keys(tt).reduce(function (m, k) { return Math.max(m, tt[k].students); }, 1), '#4338CA')));
+    }
     s.append(el('p', 'rmut', 'อัตราส่งงาน = งานที่ส่งแล้ว ÷ (นักเรียน × งานที่เผยแพร่) ต้องติดตาม = มีงานค้างส่ง ช้ากว่าแผน หรือไม่ได้เข้าระบบเกิน 7 วัน'));
     return s;
   }
-
-  function summaryTable(r, det) {
+  function sumTable(r) {
     var s = el('section', 'rpage');
     s.append(sec(2, 'ตารางสรุปรายวิชา'));
-    var rows = r.rows.map(function (x, i) {
-      var d = det[i];
-      return [String(i + 1), x.title, x.teacher, x.students + (x.pending ? ' (+' + x.pending + ')' : ''), x.works, pct(x.submitPct), d ? pct(d.avgTotal) : '–', x.risk, x.waiting, state(x)];
-    });
-    s.append(table(['ที่', 'รายวิชา', 'ครูผู้สอน', 'นักเรียน', 'งาน', 'ส่งงาน', 'คะแนนเฉลี่ย', 'ต้องติดตาม', 'รอตรวจ', 'สถานะ'], rows, ['c', 'l', 'l', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
+    s.append(table(['ที่', 'รายวิชา', 'ครูผู้สอน', 'นักเรียน', 'งาน', 'ส่งงาน', 'คะแนนเฉลี่ย', 'ต้องติดตาม', 'รอตรวจ', 'สถานะ'],
+      r.rows.map(function (x, i) { return [String(i + 1), x.title, x.teacher, x.students + (x.pending ? ' (+' + x.pending + ')' : ''), x.works, pct(x.submitPct), pct(x.avgTotal), x.risk, x.waiting, state(x)]; }),
+      ['c', 'l', 'l', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
     s.append(el('p', 'rmut', 'นักเรียนในวงเล็บคือผู้ที่รอครูอนุมัติเข้าเรียน · คะแนนเฉลี่ยคิดจากคะแนนรวมร้อยละของนักเรียนที่มีคะแนน'));
+    s.append(sec(3, 'ผลการเรียนรายวิชา'));
+    s.append(table(['รายวิชา', 'จำนวน', 'คะแนนเฉลี่ย', 'ผ่านเกณฑ์', 'การกระจายผลการเรียน'],
+      r.rows.map(function (x) {
+        return [x.title, x.students, pct(x.avgTotal), pct(x.passPct), ORDER.filter(function (k) { return x.dist[k]; }).map(function (k) { return (k === '–' ? 'ยังไม่มีผล' : k) + ': ' + x.dist[k]; }).join('  ') || '–'];
+      }), ['l', 'c', 'c', 'c', 'l']));
     return s;
   }
 
-  // ---------- รายละเอียดรายวิชา ----------
-  function fact(label, value) { var f = el('div', 'rf'); f.append(el('span', '', label), el('b', '', String(value))); return f; }
+  khit.printReport = function (r, who) {
+    var host = khit.$('reportAdmin'), sh = shell(host, 'ตัวอย่างรายงานสรุปก่อนพิมพ์', true, '');
+    r.scopeName = r.scope ? (r.teachers.filter(function (t) { return t.email === r.scope; })[0] || {}).name : (r.admin ? 'ทุกครู' : '');
+    var st = { teachers: (r.signers.length <= 4 ? r.signers.slice() : (who ? [who] : [])), exec: { deputy: r.settings.deputy, director: r.settings.director } };
+    sh.doc.append(sumCover(r, who), sumOverview(r), sumTable(r));
+    var holder = el('div');
+    function drawSign() { holder.replaceChildren(signs(4, st)); }
+    drawSign(); sh.doc.append(holder);
+    loadSettings().then(function (o) {
+      if (!sh.alive) return;
+      sh.panel.replaceChildren(signPanel(st, o.ok ? o.teachers.map(function (t) { return t.name; }) : [], drawSign, ''));
+    });
+    sh.ready('รายงานสรุป-' + r.term.replace('/', '-'), 'พร้อมพิมพ์ · ' + r.rows.length + ' วิชา');
+  };
 
-  function courseSection(no, x, d) {
-    var s = el('section', 'rpage rcourse'), c = d.course, info = d.info;
+  // ================= รายงานรายวิชาฉบับสมบูรณ์ =================
+  function courseCover(d, who) {
+    var c = d.course, e = el('section', 'rcover'), logo = el('img'); logo.src = 'assets/logo-lockup.png'; logo.alt = 'คุณคิด';
+    e.append(logo);
+    if (school(d.settings)) e.append(el('p', 'rschool', d.settings.school));
+    e.append(el('h1', 'rtitle', 'รายงานผลการจัดการเรียนรู้รายวิชา'), el('p', 'rsubt', c.title),
+      el('p', 'rmut', [c.code, 'ภาคเรียนที่ ' + c.term, c.rooms ? 'ห้อง ' + c.rooms : '', 'ครูผู้สอน ' + d.signers.join(', ')].filter(Boolean).join(' · ')),
+      el('p', 'rmut', 'จัดทำเมื่อ ' + today() + (who ? ' โดย ' + who : '')));
+    var k = el('div', 'rkpis'), n = d.students.length;
+    var done = d.students.filter(function (x) { return x.total !== null; }).length;
+    k.append(kpi(n, 'นักเรียน (คน)', ''), kpi(d.workCount, 'ใบงาน/แบบทดสอบ', 'g'), kpi(pct(d.avgTotal), 'คะแนนเฉลี่ย', 'g'), kpi(state(c), 'สถานะวิชา', ''),
+      kpi(d.follow.overdue, 'ค้างส่งงาน (คน)', 'p'), kpi(d.follow.behind, 'ช้ากว่าแผน (คน)', 'y'), kpi(d.follow.away, 'หายเกิน 7 วัน (คน)', 'y'), kpi(done, 'มีคะแนนแล้ว (คน)', 'g'));
+    e.append(k);
+    var toc = el('ol', 'rtoc');
+    ['ข้อมูลรายวิชา', 'โครงสร้างรายวิชา', 'การวัดและประเมินผล', 'ใบงานและแบบทดสอบ', 'สรุปผลการเรียน', 'รายชื่อนักเรียนและผลรายคน', 'การติดตามนักเรียน', 'ประกาศในวิชา', 'ลงนามรับรอง']
+      .forEach(function (t) { toc.append(el('li', '', t)); });
+    e.append(el('p', 'rbt', 'สารบัญ'), toc, el('p', 'rmut rpriv', 'เอกสารนี้มีข้อมูลส่วนบุคคลของนักเรียน ใช้ภายในโรงเรียนตามวัตถุประสงค์ทางการศึกษาเท่านั้น'));
+    return e;
+  }
+  function textBlock(label, value) { return value ? [sub(label), el('p', 'rtext', value)] : []; }
+
+  function courseInfo(d) {
+    var s = el('section', 'rpage'), info = d.info, c = d.course;
+    s.append(sec(1, 'ข้อมูลรายวิชา'));
     var head = el('div', 'rch');
-    head.append(el('div', 'rct', c.title), el('div', 'rcs', [c.code, 'ครู' + c.teacher, 'ภาคเรียนที่ ' + c.term, c.rooms ? 'ห้อง ' + c.rooms : ''].filter(Boolean).join(' · ')));
-    s.append(sec('3.' + no, 'รายวิชา'), head);
+    head.append(el('div', 'rct', c.title), el('div', 'rcs', [c.code, 'ครู' + d.signers.join(', '), 'ภาคเรียนที่ ' + c.term, c.rooms ? 'ห้อง ' + c.rooms : ''].filter(Boolean).join(' · ')));
+    s.append(head);
     var facts = el('div', 'rfacts');
     [['กลุ่มสาระฯ', info.learningArea], ['ประเภทรายวิชา', info.courseType], ['ระดับชั้น', info.level], ['หน่วยกิต', info.credits], ['ชั่วโมงทั้งรายวิชา', info.hours]]
       .forEach(function (p) { if (p[1] !== '' && p[1] !== undefined) facts.append(fact(p[0], p[1])); });
-    facts.append(fact('นักเรียน', d.students.length + ' คน'), fact('งานที่เผยแพร่', d.workCount + ' ชิ้น'), fact('สถานะ', state(c)), fact('คะแนนเฉลี่ย', pct(d.avgTotal)));
+    facts.append(fact('นักเรียน', d.students.length + ' คน'), fact('งานที่เผยแพร่', d.workCount + ' ชิ้น'), fact('สถานะ', state(c)));
     s.append(facts);
-    if (info.about) s.append(sub('คำอธิบายรายวิชา'), el('p', 'rtext', info.about));
+    textBlock('คำอธิบายรายวิชา', info.about).forEach(function (n) { s.append(n); });
     var outcomes = String(info.outcomes || '').split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
     if (outcomes.length) { var ol = el('ol', 'rlist'); outcomes.forEach(function (t) { ol.append(el('li', '', t)); }); s.append(sub('ตัวชี้วัดหรือผลการเรียนรู้'), ol); }
-    if (info.assessment || d.config.categories.length) {
-      s.append(sub('การวัดและประเมินผล'));
-      if (info.assessment) s.append(el('p', 'rtext', info.assessment));
-      if (d.config.categories.length) s.append(hbars(d.config.categories.map(function (k) { return { label: k.name, value: k.weight, text: k.weight + '%' }; }), 100, '#4338CA'));
-      s.append(el('p', 'rmut', d.config.type === 'passfail' ? 'ผลการเรียน ผ / มผ (ผ่านตั้งแต่ ' + d.config.passMin + '%)' : 'ผลการเรียนเป็นเกรด 4 ถึง 0'));
-    }
-    ['competencies', 'materials'].forEach(function (k) {
-      if (info[k]) s.append(sub(k === 'competencies' ? 'สมรรถนะและคุณลักษณะอันพึงประสงค์' : 'สื่อและอุปกรณ์ที่ต้องเตรียม'), el('p', 'rtext', info[k]));
+    textBlock('สมรรถนะและคุณลักษณะอันพึงประสงค์', info.competencies).concat(textBlock('สื่อและอุปกรณ์ที่ต้องเตรียม', info.materials), textBlock('ช่องทางติดต่อครู', info.contact))
+      .forEach(function (n) { s.append(n); });
+    return s;
+  }
+  function courseStructure(d) {
+    var s = el('section', 'rpage');
+    s.append(sec(2, 'โครงสร้างรายวิชา'));
+    if (!d.units.length) s.append(el('p', 'rmut', 'ยังไม่มีหน่วยการเรียน'));
+    var totalH = d.units.reduce(function (n, u) { return n + u.hours; }, 0);
+    d.units.forEach(function (u, i) {
+      s.append(sub('หน่วยที่ ' + (i + 1) + ' ' + u.title + (u.weeks || u.hours ? ' (' + [u.weeks ? u.weeks + ' สัปดาห์' : '', u.hours ? u.hours + ' ชั่วโมง' : ''].filter(Boolean).join(' · ') + ')' : '')));
+      s.append(table(['ที่', 'รายการ', 'ชนิด', 'บังคับ', 'นัดหมาย'], u.items.map(function (it, k) {
+        return [String(k + 1), it.title, KIND[it.kind] || it.kind, it.required ? 'ใช่' : '–', it.liveAt ? khit.thaiWhen(it.liveAt).replace(' เวลา', '') : '–'];
+      }), ['c', 'l', 'c', 'c', 'c']));
     });
-    if (d.units.length) {
-      s.append(sub('โครงสร้างรายวิชา'), table(['หน่วย', 'ชื่อหน่วย', 'สัปดาห์', 'ชั่วโมง', 'รายการ', 'ใบงาน/แบบทดสอบ'],
-        d.units.map(function (u, i) { return [String(i + 1), u.title, u.weeks || '–', u.hours || '–', u.items, u.works]; }), ['c', 'l', 'c', 'c', 'c', 'c']));
-    }
-    if (d.works.length) {
-      s.append(sub('ใบงานและแบบทดสอบ'), table(['ชิ้นงาน', 'ประเภท', 'หมวด', 'เต็ม', 'กำหนดส่ง', 'ส่งแล้ว', 'ตรวจแล้ว', 'เฉลี่ย'],
-        d.works.map(function (w) {
-          return [w.title, w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'ครูกรอกคะแนน' : 'ใบงาน', w.category || '–', w.maxScore, w.dueAt ? khit.thaiWhen(w.dueAt).replace(' เวลา', '') : '–',
-            w.submitted + '/' + d.students.length, w.graded, w.avg === null ? '–' : w.avg];
-        }), ['l', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
-    }
+    if (d.units.length) s.append(el('p', 'rmut', 'รวม ' + d.units.length + ' หน่วย' + (totalH ? ' · ' + totalH + ' ชั่วโมง' : '')));
+    return s;
+  }
+  function courseAssess(d) {
+    var s = el('section', 'rpage'), cfg = d.config;
+    s.append(sec(3, 'การวัดและประเมินผล'));
+    if (d.info.assessment) s.append(el('p', 'rtext', d.info.assessment));
+    if (cfg.categories.length) s.append(sub('สัดส่วนคะแนนตามหมวด'), hbars(cfg.categories.map(function (k) { return { label: k.name, value: k.weight, text: k.weight + '%' }; }), 100, '#4338CA'));
+    else s.append(el('p', 'rmut', 'ไม่ได้แบ่งหมวดคะแนน ใช้คะแนนดิบรวมทุกงาน'));
+    s.append(sub('เกณฑ์ผลการเรียน'));
+    if (cfg.type === 'passfail') s.append(el('p', 'rtext', 'ผลการเรียน ผ / มผ ผ่านเมื่อได้คะแนนตั้งแต่ ' + cfg.passMin + '%'));
+    else s.append(table(['ผลการเรียน', 'ช่วงคะแนน (ร้อยละ)'], cfg.scheme.map(function (x, i) {
+      return [String(x.gp), i ? x.minScore + ' ถึงต่ำกว่า ' + cfg.scheme[i - 1].minScore : x.minScore + ' ขึ้นไป'];
+    }), ['c', 'c']));
+    var k = cfg.criteria || {}, lines = [];
+    if (k.submitPct !== null && k.submitPct !== undefined) lines.push('ส่งงานอย่างน้อย ' + k.submitPct + '%');
+    if (k.scorePct !== null && k.scorePct !== undefined) lines.push('คะแนนรวมอย่างน้อย ' + k.scorePct + '%');
+    if (k.requireAll) lines.push('ส่งงานบังคับครบทุกชิ้น');
+    s.append(sub('เกณฑ์จบวิชา'), el('p', 'rtext', lines.length ? lines.join(' · ') : 'ครูไม่ได้กำหนดเกณฑ์จบวิชาเพิ่มเติม'));
+    return s;
+  }
+  function courseWorks(d) {
+    var s = el('section', 'rpage'), n = d.students.length;
+    s.append(sec(4, 'ใบงานและแบบทดสอบ'));
+    s.append(table(['ชิ้นงาน', 'ประเภท', 'หมวด', 'เต็ม', 'กำหนดส่ง', 'ส่งแล้ว', 'ส่งช้า', 'ตรวจแล้ว', 'เฉลี่ย'],
+      d.works.map(function (w) {
+        return [w.title, w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'ครูกรอกคะแนน' : 'ใบงาน', w.category || '–', w.maxScore, w.dueAt ? khit.thaiWhen(w.dueAt).replace(' เวลา', '') : '–',
+          w.submitted + '/' + n, w.late || '–', w.graded, w.avg === null ? '–' : w.avg];
+      }), ['l', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
+    s.append(box('การส่งงานรายชิ้น (จากนักเรียน ' + n + ' คน)', hbars(d.works.map(function (w) { return { label: w.title, value: w.submitted, text: w.submitted + '/' + n }; }), Math.max(1, n), '#0F766E')));
+    s.append(box('คะแนนเฉลี่ยรายชิ้น (ร้อยละของคะแนนเต็ม)', hbars(d.works.map(function (w) { return { label: w.title, value: w.avg === null || !w.maxScore ? 0 : Math.round(w.avg * 100 / w.maxScore), text: w.avg === null ? '–' : w.avg + '/' + w.maxScore }; }), 100, '#4338CA')));
+    return s;
+  }
+  function courseSummary(d) {
+    var s = el('section', 'rpage'), n = d.students.length;
+    s.append(sec(5, 'สรุปผลการเรียน'));
+    var k = el('div', 'rkpis');
+    var pass = d.students.filter(function (x) { return x.criteria === 'ผ่าน'; }).length, hasCrit = d.students.some(function (x) { return x.criteria; });
+    var sentAll = d.workCount ? Math.round(d.students.reduce(function (a, x) { return a + x.sent; }, 0) * 100 / (n * d.workCount || 1)) : null;
+    k.append(kpi(n, 'นักเรียน (คน)', ''), kpi(pct(sentAll), 'อัตราส่งงาน', 'g'), kpi(pct(d.avgTotal), 'คะแนนเฉลี่ย', 'g'), kpi(hasCrit ? pass + '/' + n : '–', 'ผ่านเกณฑ์จบวิชา', 'y'));
+    s.append(k);
     var two = el('div', 'rgrid2');
     two.append(box('การกระจายผลการเรียน', columns(distList(d.dist))),
-      box('การส่งงานรายชิ้น (จากนักเรียน ' + d.students.length + ' คน)', hbars(d.works.map(function (w) { return { label: w.title, value: w.submitted, text: w.submitted + '' }; }), Math.max(1, d.students.length), '#0F766E')));
+      box('การกระจายคะแนนรวม (ร้อยละ)', columns(range(10).map(function (i) { return { label: i === 9 ? '90+' : i * 10 + '', value: d.hist[i], color: i < 5 ? '#BE185D' : '#4338CA' }; }))));
     s.append(two);
-    s.append(sub('รายชื่อนักเรียนและผลการเรียน'), table(['ที่', 'เลขประจำตัว', 'ชื่อ-สกุล', 'ชั้น/เลขที่', 'ส่งงาน', 'ค้าง', 'คะแนนรวม', 'ผล', 'เกณฑ์จบวิชา'],
-      d.students.map(function (st, i) {
-        return [String(i + 1), st.studentId, st.name, st.classRoom + '/' + st.number, st.sent + '/' + d.workCount, st.overdue || '–', st.total === null ? '–' : st.total + '%', el('b', '', st.result), st.criteria || '–'];
-      }), ['c', 'c', 'l', 'c', 'c', 'c', 'c', 'c', 'c']));
     return s;
   }
-
-  function signs() {
-    var s = el('section', 'rpage rsign');
-    s.append(sec(4, 'ลงนามรับรอง'), el('p', 'rtext', 'ขอรับรองว่าข้อมูลในรายงานฉบับนี้ถูกต้องตามที่ปรากฏในระบบคุณคิด ณ วันที่ ' + today()));
-    var g = el('div', 'rsg');
-    ['ผู้จัดทำรายงาน', 'หัวหน้ากลุ่มสาระการเรียนรู้', 'รองผู้อำนวยการฝ่ายวิชาการ', 'ผู้อำนวยการโรงเรียน'].forEach(function (t) {
-      var b = el('div', 'rsb');
-      b.append(el('p', '', '(................................................)'), el('p', 'rmut', t), el('p', 'rmut', 'วันที่ ......../......../........'));
-      g.append(b);
+  function courseStudents(d) {
+    var s = el('section', 'rpage'), cats = d.config.categories;
+    s.append(sec(6, 'รายชื่อนักเรียนและผลรายคน'));
+    var rooms = [];
+    d.students.forEach(function (x) { if (rooms.indexOf(x.classRoom) < 0) rooms.push(x.classRoom); });
+    rooms.forEach(function (room) {
+      var list = d.students.filter(function (x) { return x.classRoom === room; });
+      s.append(sub('ห้อง ' + room + ' (' + list.length + ' คน)'));
+      s.append(table(['เลขที่', 'เลขประจำตัว', 'ชื่อ-สกุล', 'ส่งงาน'].concat(cats.map(function (k) { return k.name; }), ['รวม', 'ผล', 'เกณฑ์']),
+        list.map(function (x) {
+          return [x.number, x.studentId, x.name, x.sent + '/' + d.workCount].concat(x.cats.map(function (v) { return v === null ? '–' : v; }),
+            [x.total === null ? '–' : x.total + '%', el('b', '', x.result), x.criteria || '–']);
+        }), ['c', 'c', 'l', 'c'].concat(cats.map(function () { return 'c'; }), ['c', 'c', 'c'])));
     });
-    s.append(g);
+    if (!d.students.length) s.append(el('p', 'rmut', 'ยังไม่มีนักเรียนในวิชา'));
+    return s;
+  }
+  function courseFollow(d) {
+    var s = el('section', 'rpage');
+    s.append(sec(7, 'การติดตามนักเรียน'));
+    var k = el('div', 'rkpis');
+    k.append(kpi(d.follow.overdue, 'ค้างส่งงาน (คน)', 'p'), kpi(d.follow.behind, 'ช้ากว่าแผน (คน)', 'y'), kpi(d.follow.away, 'หายเกิน 7 วัน (คน)', 'y'), kpi(d.paused, 'พักแผน (คน)', ''));
+    s.append(k);
+    s.append(el('p', 'rtext', 'คำขอเลื่อนกำหนดส่ง ' + d.extensions.total + ' ครั้ง (อนุมัติ ' + d.extensions.approved + ' · ไม่อนุมัติ ' + d.extensions.rejected + ' · รอพิจารณา ' + d.extensions.pending + ')'));
+    var risk = d.students.filter(function (x) { return x.overdue || x.behind || x.daysAway >= 7 || x.daysAway < 0; });
+    s.append(sub('รายชื่อนักเรียนที่ต้องติดตาม (' + risk.length + ' คน)'), table(['ชื่อ-สกุล', 'ชั้น/เลขที่', 'ค้างส่ง', 'ช้ากว่าแผน', 'เข้าระบบล่าสุด'],
+      risk.map(function (x) { return [x.name, x.classRoom + '/' + x.number, x.overdue || '–', x.behind ? x.behind + ' หน่วย' : '–', x.daysAway < 0 ? 'ยังไม่เคย' : x.daysAway === 0 ? 'วันนี้' : x.daysAway + ' วันก่อน']; }),
+      ['l', 'c', 'c', 'c', 'c']));
+    s.append(sec(8, 'ประกาศในวิชา'));
+    if (!d.news.length) s.append(el('p', 'rmut', 'ไม่มีประกาศ'));
+    else s.append(table(['วันที่', 'หัวข้อ', 'ผู้ประกาศ'], d.news.map(function (a) { return [when(a.createdAt), a.title, a.author]; }), ['c', 'l', 'l']));
     return s;
   }
 
-  // ---------- เปิดหน้าตัวอย่างและพิมพ์ ----------
-  khit.printReport = function (r, adminName) {
-    var host = khit.$('reportAdmin'), hold = document.createDocumentFragment();
-    while (host.firstChild) hold.append(host.firstChild);
-    var oldTitle = document.title, doc = el('div', 'rpt'), bar = el('div', 'rbar noprint'), status = el('p', 'rmut', 'กำลังรวบรวมข้อมูล 0/' + r.rows.length);
-    var back = el('button', 'btn line small', 'กลับ'), go = el('button', 'btn small', 'พิมพ์ / บันทึก PDF');
-    back.type = go.type = 'button'; go.disabled = true;
-    go.prepend(khit.icon('printer'));
-    var tools = el('div', 'acts'); tools.append(back, go);
-    bar.append(el('b', '', 'ตัวอย่างรายงานก่อนพิมพ์'), status, tools);
-    host.append(bar, doc);
-    document.body.classList.add('printing');
-    var alive = true;
-    function leave() {
-      alive = false;
-      document.body.classList.remove('printing'); document.title = oldTitle;
-      host.replaceChildren(); host.append(hold);
-      window.removeEventListener('hashchange', leave);
-    }
-    back.onclick = leave;
-    window.addEventListener('hashchange', leave);
-    window.addEventListener('afterprint', function () { document.title = oldTitle; });
-    var det = [], i = 0;
-    function next() {
-      if (!alive) return;
-      if (i >= r.rows.length) return finish();
-      khit.api('reportCourse', { courseId: r.rows[i].courseId }).then(function (d) {
-        if (!alive) return;
-        if (!d.ok) { status.textContent = d.error; return; }
-        det.push(d); i++;
-        status.textContent = 'กำลังรวบรวมข้อมูล ' + i + '/' + r.rows.length;
-        next();
-      });
-    }
-    function finish() {
-      status.textContent = 'พร้อมพิมพ์ · ' + r.rows.length + ' วิชา';
-      doc.append(cover(r, adminName), overview(r, det), summaryTable(r, det));
-      det.forEach(function (d, k) { doc.append(courseSection(k + 1, r.rows[k], d)); });
-      doc.append(signs());
-      go.disabled = false;
-      go.onclick = function () { document.title = 'รายงาน-' + r.term.replace('/', '-'); window.print(); };
-    }
-    next();
+  khit.printCourse = function (courseId, who) {
+    var host = khit.$('content'), sh = shell(host, 'ตัวอย่างรายงานรายวิชาก่อนพิมพ์', false, '#progress/' + courseId);
+    Promise.all([khit.api('reportCourse', { courseId: courseId }), loadSettings()]).then(function (res) {
+      var d = res[0], o = res[1];
+      if (!sh.alive) return;
+      if (!d.ok) return (sh.status.textContent = d.error);
+      var st = { teachers: d.signers.slice(), exec: { deputy: d.settings.deputy, director: d.settings.director } };
+      sh.doc.append(courseCover(d, who), courseInfo(d), courseStructure(d), courseAssess(d), courseWorks(d), courseSummary(d), courseStudents(d), courseFollow(d));
+      var holder = el('div');
+      function drawSign() { holder.replaceChildren(signs(9, st)); }
+      drawSign(); sh.doc.append(holder);
+      sh.panel.replaceChildren(signPanel(st, o.ok ? o.teachers.map(function (t) { return t.name; }) : [], drawSign, courseId));
+      sh.ready('รายงาน-' + (d.course.code || 'วิชา') + '-' + d.course.term.replace('/', '-'), 'พร้อมพิมพ์ · ' + d.course.title);
+    });
   };
 })();

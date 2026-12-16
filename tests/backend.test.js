@@ -1017,11 +1017,18 @@ check(post('setTemplate', { token: ow.token, courseId: Y, on: false }).template 
 // รายงานผู้ดูแล
 const rep = post('report', { token: ow.token });
 const repY = rep.rows.find(r => r.courseId === Y);
-check(rep.ok && repY && repY.students === 2 && repY.works === 2 && rep.total.courses >= 1 && !post('report', { token: t.token }).ok, 'รายงานผู้ดูแล: ต่อวิชา และครูดูไม่ได้');
+check(rep.ok && repY && repY.students === 2 && repY.works === 2 && rep.total.courses >= 1 && !!post('report', { token: t.token }).ok, 'รายงานสรุป: ต่อวิชา');
 check(typeof repY.submitPct === 'number' && repY.submitPct <= 100 && rep.total.students >= 2, 'รายงาน: อัตราส่งงานและจำนวนนักเรียน');
-const repC = post('reportCourse', { token: ow.token, courseId: Y });
-check(repC.ok && repC.students.length === 2 && repC.works.length === 2 && repC.units.length >= 1 && repC.course.title && typeof repC.dist === 'object', 'รายงานฉบับสมบูรณ์รายวิชา: รายชื่อ งาน หน่วย การกระจายผล');
-check(!post('reportCourse', { token: t.token, courseId: Y }).ok && !post('reportCourse', { token: ow.token, courseId: 'nope' }).ok, 'รายงานรายวิชา: ครูดูไม่ได้ วิชาไม่มีแจ้ง');
+const TE = 'dl1@bp-school.ac.th';
+const repT = post('report', { token: t.token }), repT2 = post('report', { token: t2.token });
+check(repT.ok && repT.rows.length >= 1 && repT.rows.every(r => r.teacherEmail === TE) && repT2.ok && !repT2.rows.some(r => r.courseId === Y), 'รายงานสรุป: ครูเห็นเฉพาะวิชาของตัวเอง');
+check(rep.teachers.length >= 1 && post('report', { token: ow.token, teacher: TE }).rows.every(r => r.teacherEmail === TE) && repY.dist && typeof rep.dist === 'object', 'รายงานสรุป: ผู้ดูแลเลือกรายครูได้ และมีการกระจายผล');
+const repC = post('reportCourse', { token: t.token, courseId: Y });
+check(repC.ok && repC.students.length === 2 && repC.works.length === 2 && repC.units.length >= 1 && repC.course.title && typeof repC.dist === 'object' && repC.hist.length === 10 && repC.extensions && repC.config.scheme.length > 0, 'รายงานรายวิชา: เจ้าของวิชาได้ รายชื่อ งาน หน่วย กราฟ');
+check(post('reportCourse', { token: ow.token, courseId: Y }).ok && !post('reportCourse', { token: t2.token, courseId: Y }).ok && !post('reportCourse', { token: ow.token, courseId: 'nope' }).ok, 'รายงานรายวิชา: ผู้ดูแลได้ ครูอื่นดูไม่ได้ วิชาไม่มีแจ้ง');
+check(repC.signers.length === 1 && post('saveReportSettings', { token: ow.token, settings: { school: 'โรงเรียนทดสอบ', deputy: 'นายรอง', director: 'นางผอ' } }).ok && !post('saveReportSettings', { token: t.token, settings: { school: 'x' } }).ok, 'ตั้งค่ารายงาน: เฉพาะผู้ดูแล');
+check(post('reportSettings', { token: t.token }).settings.director === 'นางผอ' && post('reportCourse', { token: t.token, courseId: Y }).settings.deputy === 'นายรอง', 'ครูอ่านชื่อผู้บริหารได้');
+check(post('saveSigners', { token: t.token, courseId: Y, signers: ['ครูหนึ่ง', 'ครูสอง', 'ครูหนึ่ง'] }).signers.length === 2 && post('reportCourse', { token: t.token, courseId: Y }).signers[1] === 'ครูสอง' && !post('saveSigners', { token: t2.token, courseId: Y, signers: ['x'] }).ok, 'ผู้ลงนามรายวิชา: เพิ่มได้ ตัดซ้ำ ครูอื่นแก้ไม่ได้');
 // ข้อความในงาน
 const enrA = post('courseRoom', { token: t.token, courseId: Y }).students.find(x => x.email === 'dl-a@bp-school.ac.th').enrollId;
 check(!post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ครูครับ' }).ok, 'ครูยังไม่เปิด ส่งข้อความไม่ได้');

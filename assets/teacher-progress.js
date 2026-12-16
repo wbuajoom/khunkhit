@@ -149,7 +149,10 @@
       grid.append(followUp(r, courseId), queueCard(r, courseId));
       // ซ้าย: ภาพรวมเดิมทั้งหมด ; ขวา: ประกาศในวิชา (เหมือนหน้าข้อมูลรายวิชา)
       var left = el('div', 'stack'), side = el('div', 'sidecol sticky'), cols = el('div', 'cols info-cols');
-      left.append.apply(left, [stats(r, courseId), grid, pace(r), table(r)].filter(Boolean));
+      var tools = el('div', 'acts');
+      var rp = link('btn line small', 'พิมพ์รายงานรายวิชา', '#creport/' + courseId); rp.prepend(khit.icon('printer'));
+      tools.append(rp);
+      left.append.apply(left, [tools, stats(r, courseId), grid, pace(r), table(r)].filter(Boolean));
       side.append(newsCard(n, courseId));
       cols.append(left, side);
       $('content').replaceChildren(cols);

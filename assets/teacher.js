@@ -78,10 +78,10 @@
   function route() {
     if (!me || !me.isTeacher) return;
     var hash = location.hash.slice(1), part = hash.split('/');
-    var sub = ['room', 'info', 'content', 'works', 'work', 'grades', 'progress', 'news', 'evidence', 'chat'].indexOf(part[0]) >= 0 && !!part[1];
+    var sub = ['room', 'info', 'content', 'works', 'work', 'grades', 'progress', 'news', 'evidence', 'chat', 'creport'].indexOf(part[0]) >= 0 && !!part[1];
     current = sub ? part[1] : '';
     header();
-    var tab = sub ? (part[0] === 'work' ? 'works' : part[0] === 'evidence' ? 'room' : part[0] === 'chat' ? 'works' : part[0] === 'news' ? 'progress' : part[0]) : '';
+    var tab = sub ? (part[0] === 'work' ? 'works' : part[0] === 'evidence' ? 'room' : part[0] === 'chat' ? 'works' : part[0] === 'news' || part[0] === 'creport' ? 'progress' : part[0]) : '';
     drawTabs(tab, current);
     drawMobile(tab, current, hash);
     $('room').hidden = !(sub && part[0] === 'room');
@@ -97,8 +97,8 @@
     $('termAdmin').hidden = !(hash === 'terms' && me.isAdmin);
     $('dataAdmin').hidden = !(hash === 'data' && me.isAdmin);
     if (hash === 'data' && me.isAdmin) khit.showData();
-    $('reportAdmin').hidden = !(part[0] === 'report' && me.isAdmin);
-    if (part[0] === 'report' && me.isAdmin) khit.showReport(part[1] ? part[1].replace('-', '/') : '');
+    $('reportAdmin').hidden = part[0] !== 'report';
+    if (part[0] === 'report') khit.showReport(part[1] ? part[1].replace('-', '/') : '', part[2] || '');
     if (hash === 'teachers' && me.isAdmin) { loadTeachers(); khit.showMailStatus(); }
     if (hash === 'terms' && me.isAdmin) khit.showTerms();
     if (hash === 'new') khit.fillTerms($('newTerm'), $('newTerm').value, true);
@@ -109,6 +109,7 @@
       else if (part[0] === 'info') khit.showInfo(part[1]);
       else if (part[0] === 'content') khit.showContent(part[1]);
       else if (part[0] === 'progress') khit.showProgress(part[1]);
+      else if (part[0] === 'creport') khit.printCourse(part[1], khit.meName);
       else if (part[0] === 'evidence') khit.showEvidence(part[1], part[2] || '');
       else if (part[0] === 'chat') khit.showChat(part[1], part[2] || '', part[3] || '');
       else if (part[0] === 'news') khit.showNews(part[1]);
@@ -206,7 +207,7 @@
     header();
     $('denied').hidden = user.isTeacher;
     $('deniedEmail').textContent = user.email;
-    $('adminLink').hidden = $('usersButton').hidden = $('termsLink').hidden = $('termsButton').hidden = $('reportButton').hidden = !user.isAdmin;
+    $('adminLink').hidden = $('usersButton').hidden = $('termsLink').hidden = $('termsButton').hidden = !user.isAdmin;
     route();
   });
 })();
