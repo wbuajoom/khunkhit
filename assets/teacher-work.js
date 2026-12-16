@@ -75,8 +75,7 @@
     var hasDue = check('มีกำหนดส่ง', !!(work && work.dueAt));
     var due = khit.whenPicker('กำหนดส่ง', work && work.dueAt, 23, 59);
     var pub = check('เผยแพร่ให้นักเรียนเห็น', work ? work.published : true);
-    var graded = check('นับคะแนนในสมุดคะแนน', work ? work.counted !== false : true);
-    var gradedHint = el('p', 'mut', 'ปิดไว้สำหรับสอบก่อนเรียนหรืองานฝึกหัด: นักเรียนทำและเห็นผลได้ แต่ไม่รวมในคะแนนรวม เกณฑ์จบวิชา และรายงาน');
+    var graded = check('นับคะแนนในสมุดคะแนน (ปิดไว้สำหรับสอบก่อนเรียนหรืองานฝึกหัด: ทำและเห็นผลได้ แต่ไม่รวมในคะแนนรวม เกณฑ์จบวิชา และรายงาน)', work ? work.counted !== false : true);
     due.box.hidden = !hasDue.input.checked;
     hasDue.input.onchange = function () { due.box.hidden = !hasDue.input.checked; };
     var save = el('button', 'btn', work ? 'บันทึกงาน' : quiz ? 'สร้างแบบทดสอบ' : 'มอบหมายงาน'); save.type = 'submit';
@@ -107,7 +106,7 @@
       };
     }
     if (categories.length) f.append(field('หมวดคะแนน', cat));
-    f.append(hasDue.box, due.box, pub.box, graded.box, gradedHint, save);
+    f.append(hasDue.box, due.box, pub.box, graded.box, save);
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var body = Object.assign({ workId: work ? work.workId : '', title: name.value, detail: detail.value,
