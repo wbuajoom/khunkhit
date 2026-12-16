@@ -201,7 +201,7 @@
   window.addEventListener('hashchange', route);
   khit.start(function (user) {
     me = user;
-    khit.isAdmin = !!user.isAdmin;
+    khit.isAdmin = !!user.isAdmin; khit.meName = String(user.name || '');
     khit.account(user);
     header();
     $('denied').hidden = user.isTeacher;

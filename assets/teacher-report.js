@@ -31,9 +31,10 @@
       terms.forEach(function (x) { pick.append(new Option('ภาคเรียนที่ ' + x.key, x.key)); });
       pick.value = r.term;
       pick.onchange = function () { location.hash = '#report/' + pick.value.replace('/', '-'); };
-      var print = el('button', 'btn line small', 'พิมพ์ / บันทึก PDF'), exp = el('button', 'btn line small', 'ส่งออก CSV');
+      var print = el('button', 'btn line small', 'พิมพ์รายงานฉบับสมบูรณ์'), exp = el('button', 'btn line small', 'ส่งออก CSV');
       print.type = exp.type = 'button';
-      print.onclick = function () { window.print(); };
+      exp.prepend(khit.icon('table-2')); print.prepend(khit.icon('printer'));
+      print.onclick = function () { khit.printReport(r, khit.meName); };
       exp.onclick = function () { csv(r); };
       tools.append(pickBox, exp, print);
       head.append(el('h1', '', 'รายงานภาพรวม ภาคเรียนที่ ' + r.term), tools);

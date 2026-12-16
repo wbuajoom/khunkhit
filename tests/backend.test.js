@@ -1019,6 +1019,9 @@ const rep = post('report', { token: ow.token });
 const repY = rep.rows.find(r => r.courseId === Y);
 check(rep.ok && repY && repY.students === 2 && repY.works === 2 && rep.total.courses >= 1 && !post('report', { token: t.token }).ok, 'รายงานผู้ดูแล: ต่อวิชา และครูดูไม่ได้');
 check(typeof repY.submitPct === 'number' && repY.submitPct <= 100 && rep.total.students >= 2, 'รายงาน: อัตราส่งงานและจำนวนนักเรียน');
+const repC = post('reportCourse', { token: ow.token, courseId: Y });
+check(repC.ok && repC.students.length === 2 && repC.works.length === 2 && repC.units.length >= 1 && repC.course.title && typeof repC.dist === 'object', 'รายงานฉบับสมบูรณ์รายวิชา: รายชื่อ งาน หน่วย การกระจายผล');
+check(!post('reportCourse', { token: t.token, courseId: Y }).ok && !post('reportCourse', { token: ow.token, courseId: 'nope' }).ok, 'รายงานรายวิชา: ครูดูไม่ได้ วิชาไม่มีแจ้ง');
 // ข้อความในงาน
 const enrA = post('courseRoom', { token: t.token, courseId: Y }).students.find(x => x.email === 'dl-a@bp-school.ac.th').enrollId;
 check(!post('askTeacher', { token: a.token, courseId: Y, workId: wy, text: 'ครูครับ' }).ok, 'ครูยังไม่เปิด ส่งข้อความไม่ได้');

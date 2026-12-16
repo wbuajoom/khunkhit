@@ -27,12 +27,13 @@ function route_(action, body) {
   if (action === 'me') return { ok: true, user: user };
   if (action === 'logout') return auth_logout_(body.token);
 
-  if (['listTeachers', 'inviteTeacher', 'setTeacherActive', 'studentData', 'deleteStudent', 'mailStatus', 'report', 'setTemplate'].indexOf(action) >= 0) {
+  if (['listTeachers', 'inviteTeacher', 'setTeacherActive', 'studentData', 'deleteStudent', 'mailStatus', 'report', 'reportCourse', 'setTemplate'].indexOf(action) >= 0) {
     if (!user.isAdmin) return { ok: false, error: 'เฉพาะผู้ดูแลระบบ' };
     if (action === 'listTeachers') return admin_listTeachers_();
     if (action === 'inviteTeacher') return admin_inviteTeacher_(body, user);
     if (action === 'mailStatus') return mail_status_(body, user);
     if (action === 'report') return report_get_(body, user);
+    if (action === 'reportCourse') return report_course_(body, user);
     if (action === 'setTemplate') return copy_setTemplate_(body, user);
     if (action === 'studentData') return delete_studentInfo_(body, user);
     if (action === 'deleteStudent') return delete_student_(body, user);
