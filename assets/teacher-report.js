@@ -60,10 +60,10 @@
         who.value = r.scope || '';
         who.onchange = function () { go(pick.value, who.value); };
       }
-      var print = el('button', 'btn line small', 'พิมพ์รายงานสรุป'), exp = el('button', 'btn line small', 'ส่งออก CSV');
+      var print = el('button', 'btn line small', r.admin && !r.scope ? 'พิมพ์รายงานสรุป' : 'พิมพ์รายงานของครู'), exp = el('button', 'btn line small', 'ส่งออก CSV');
       print.type = exp.type = 'button';
       exp.prepend(khit.icon('table-2')); print.prepend(khit.icon('printer'));
-      print.onclick = function () { khit.printReport(r, khit.meName); };
+      print.onclick = function () { khit.printReport(r, khit.meName, !(r.admin && !r.scope)); };
       exp.onclick = function () { csv(r); };
       var whoBox = null;
       if (who) { whoBox = el('label', 'pick'); whoBox.append(khit.icon('users'), el('span', '', 'ครู'), who); }

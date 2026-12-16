@@ -634,3 +634,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .rsl{display:none}
 .rsg-t{margin-top:40px}
 @media print{.rsg{margin-top:50px}}
+.rdiv{text-align:center;padding-top:90mm!important}
+.rdn1{color:#6B6A85;font-weight:700}
+.rdn2{font-size:26px;font-weight:800;color:#4338CA;margin:6px 0}
+@media (max-width:699px){.rdiv{padding-top:40px!important}}

@@ -2,6 +2,7 @@
 (function () {
   var el = khit.el, NS = 'http://www.w3.org/2000/svg';
   var ORDER = ['4', '3.5', '3', '2.5', '2', '1.5', '1', '0', 'ผ', 'มผ', 'ร', 'มส', '–'];
+  var pf = ''; // คำนำหน้าเลขหัวข้อเมื่อรวมรายละเอียดหลายวิชาในเล่มเดียว เช่น 4.1.
   var COLORS = ['#4338CA', '#0F766E', '#BE185D', '#F6C23E', '#6D28D9', '#0369A1'];
 
   function today() { var d = new Date(); return d.getDate() + ' ' + khit.months[d.getMonth()] + ' ' + (d.getFullYear() + 543); }
@@ -189,7 +190,7 @@
   function loadSettings() { return khit.api('reportSettings', {}); }
 
   // ================= รายงานสรุปรวม (ไม่มีชื่อนักเรียน) =================
-  function sumCover(r, who) {
+  function sumCover(r, who, full) {
     var d = el('section', 'rcover'), logo = el('img'); logo.src = 'assets/logo-lockup.png'; logo.alt = 'คุณคิด';
     d.append(logo);
     if (school(r.settings)) d.append(el('p', 'rschool', r.settings.school));
@@ -200,8 +201,8 @@
       kpi(T.risk, 'ต้องติดตาม (คน-วิชา)', 'p'), kpi(T.waiting, 'งานรอตรวจ', 'y'), kpi(T.pending, 'รออนุมัติเข้าเรียน', 'y'), kpi(T.announced, 'วิชาที่ประกาศผลแล้ว', 'g'));
     d.append(k);
     var toc = el('ol', 'rtoc');
-    ['สรุปภาพรวมและกราฟ', 'ตารางสรุปรายวิชา', 'ผลการเรียนรายวิชา', 'ลงนามรับรอง'].forEach(function (t) { toc.append(el('li', '', t)); });
-    d.append(el('p', 'rbt', 'สารบัญ'), toc, el('p', 'rmut rpriv', 'รายงานสรุปนี้แสดงเป็นตัวเลข ไม่มีชื่อนักเรียน'));
+    ['สรุปภาพรวมและกราฟ', 'ตารางสรุปรายวิชา', 'ผลการเรียนรายวิชา'].concat(full ? ['รายละเอียดรายวิชา ' + r.rows.length + ' วิชา (ข้อมูลรายวิชา โครงสร้าง การวัดผล งาน สรุปผล รายชื่อนักเรียน การติดตาม ประกาศ)'] : [], ['ลงนามรับรอง']).forEach(function (t) { toc.append(el('li', '', t)); });
+    d.append(el('p', 'rbt', 'สารบัญ'), toc, el('p', 'rmut rpriv', full ? 'เอกสารนี้มีข้อมูลส่วนบุคคลของนักเรียน ใช้ภายในโรงเรียนตามวัตถุประสงค์ทางการศึกษาเท่านั้น' : 'รายงานสรุปนี้แสดงเป็นตัวเลข ไม่มีชื่อนักเรียน'));
     return d;
   }
   function sumOverview(r) {
@@ -241,19 +242,41 @@
     return s;
   }
 
-  khit.printReport = function (r, who) {
-    var host = khit.$('reportAdmin'), sh = shell(host, 'ตัวอย่างรายงานสรุปก่อนพิมพ์', true, '');
+  // full = รวมรายละเอียดทุกวิชาของครูไว้ในเล่มเดียว (รายงานของครูรายบุคคล) ; ไม่ใช่ = สรุปตัวเลขอย่างเดียว (ผู้ดูแลดูทุกครู)
+  khit.printReport = function (r, who, full) {
+    var host = khit.$('reportAdmin'), sh = shell(host, full ? 'ตัวอย่างรายงานของครูก่อนพิมพ์' : 'ตัวอย่างรายงานสรุปก่อนพิมพ์', true, '');
     r.scopeName = r.scope ? (r.teachers.filter(function (t) { return t.email === r.scope; })[0] || {}).name : (r.admin ? 'คุณครูทุกคน' : '');
     var st = { teachers: (r.signers.length <= 4 ? r.signers.slice() : (who ? [who] : [])), exec: { deputy: r.settings.deputy, director: r.settings.director } };
-    sh.doc.append(sumCover(r, who), sumOverview(r), sumTable(r));
+    var n = r.rows.length, signNo = full ? 4 + n : 4;
+    sh.doc.append(sumCover(r, who, full), sumOverview(r), sumTable(r));
     var holder = el('div');
-    function drawSign() { holder.replaceChildren(signs(4, st)); }
+    function drawSign() { holder.replaceChildren(signs(signNo, st)); }
     drawSign(); sh.doc.append(holder);
     loadSettings().then(function (o) {
       if (!sh.alive) return;
       sh.panel.replaceChildren(signPanel(st, o.ok ? o.teachers.map(function (t) { return t.name; }) : [], drawSign, ''));
     });
-    sh.ready('รายงานสรุป-' + r.term.replace('/', '-'), 'พร้อมพิมพ์ · ' + r.rows.length + ' วิชา');
+    var title = 'รายงาน' + (full ? 'ครู' : 'สรุป') + '-' + r.term.replace('/', '-');
+    if (!full || !n) return sh.ready(title, 'พร้อมพิมพ์ · ' + n + ' วิชา');
+    var i = 0;
+    function next() {
+      if (!sh.alive) return;
+      if (i >= n) return sh.ready(title, 'พร้อมพิมพ์ · ' + n + ' วิชา');
+      sh.status.textContent = 'กำลังรวบรวมรายละเอียดรายวิชา ' + (i + 1) + '/' + n;
+      khit.api('reportCourse', { courseId: r.rows[i].courseId }).then(function (d) {
+        if (!sh.alive) return;
+        if (!d.ok) { sh.status.textContent = d.error; return; }
+        var part = el('div');
+        pf = (4 + i) + '.';
+        var band = el('section', 'rpage rdiv');
+        band.append(el('div', 'rdn1', 'รายวิชาที่ ' + (i + 1) + ' จาก ' + n), el('div', 'rdn2', d.course.title), el('p', 'rmut', [d.course.code, 'ภาคเรียนที่ ' + d.course.term].filter(Boolean).join(' · ')));
+        part.append(band, courseInfo(d), courseStructure(d), courseAssess(d), courseWorks(d), courseSummary(d), courseStudents(d), courseFollow(d));
+        pf = '';
+        sh.doc.insertBefore(part, holder);
+        i++; next();
+      });
+    }
+    next();
   };
 
   // ================= รายงานรายวิชาฉบับสมบูรณ์ =================
@@ -279,7 +302,7 @@
 
   function courseInfo(d) {
     var s = el('section', 'rpage'), info = d.info, c = d.course;
-    s.append(sec(1, 'ข้อมูลรายวิชา'));
+    s.append(sec(pf + 1, 'ข้อมูลรายวิชา'));
     var head = el('div', 'rch');
     head.append(el('div', 'rct', c.title), el('div', 'rcs', [c.code, 'ครู' + d.signers.join(', '), 'ภาคเรียนที่ ' + c.term, c.rooms ? 'ห้อง ' + c.rooms : ''].filter(Boolean).join(' · ')));
     s.append(head);
@@ -304,7 +327,7 @@
   }
   function courseStructure(d) {
     var s = el('section', 'rpage');
-    s.append(sec(2, 'โครงสร้างรายวิชา'));
+    s.append(sec(pf + 2, 'โครงสร้างรายวิชา'));
     if (!d.units.length) s.append(el('p', 'rmut', 'ยังไม่มีหน่วยการเรียน'));
     var totalH = d.units.reduce(function (n, u) { return n + u.hours; }, 0);
     d.units.forEach(function (u, i) {
@@ -318,7 +341,7 @@
   }
   function courseAssess(d) {
     var s = el('section', 'rpage'), cfg = d.config;
-    s.append(sec(3, 'การวัดและประเมินผล'));
+    s.append(sec(pf + 3, 'การวัดและประเมินผล'));
     if (cfg.categories.length) s.append(sub('สัดส่วนคะแนนตามหมวด'), hbars(cfg.categories.map(function (k) { return { label: k.name, value: k.weight, text: k.weight + '%' }; }), 100, '#4338CA'));
     else s.append(el('p', 'rmut', 'ไม่ได้แบ่งหมวดคะแนน ใช้คะแนนดิบรวมทุกงาน'));
     s.append(sub('เกณฑ์ผลการเรียน'));
@@ -335,7 +358,7 @@
   }
   function courseWorks(d) {
     var s = el('section', 'rpage'), n = d.students.length;
-    s.append(sec(4, 'ใบงานและแบบทดสอบ'));
+    s.append(sec(pf + 4, 'ใบงานและแบบทดสอบ'));
     s.append(table(['ชิ้นงาน', 'ประเภท', 'หมวด', 'เต็ม', 'กำหนดส่ง', 'ส่งแล้ว', 'ส่งช้า', 'ตรวจแล้ว', 'เฉลี่ย'],
       d.works.map(function (w) {
         return [w.title, w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'ครูกรอกคะแนน' : 'ใบงาน', w.category || '–', w.maxScore, w.dueAt ? khit.thaiWhen(w.dueAt).replace(' เวลา', '') : '–',
@@ -347,7 +370,7 @@
   }
   function courseSummary(d) {
     var s = el('section', 'rpage'), n = d.students.length;
-    s.append(sec(5, 'สรุปผลการเรียน'));
+    s.append(sec(pf + 5, 'สรุปผลการเรียน'));
     var k = el('div', 'rkpis');
     var pass = d.students.filter(function (x) { return x.criteria === 'ผ่าน'; }).length, hasCrit = d.students.some(function (x) { return x.criteria; });
     var sentAll = d.workCount ? Math.round(d.students.reduce(function (a, x) { return a + x.sent; }, 0) * 100 / (n * d.workCount || 1)) : null;
@@ -361,7 +384,7 @@
   }
   function courseStudents(d) {
     var s = el('section', 'rpage'), cats = d.config.categories;
-    s.append(sec(6, 'รายชื่อนักเรียนและผลรายคน'));
+    s.append(sec(pf + 6, 'รายชื่อนักเรียนและผลรายคน'));
     var rooms = [];
     d.students.forEach(function (x) { if (rooms.indexOf(x.classRoom) < 0) rooms.push(x.classRoom); });
     rooms.forEach(function (room) {
@@ -378,7 +401,7 @@
   }
   function courseFollow(d) {
     var s = el('section', 'rpage');
-    s.append(sec(7, 'การติดตามนักเรียน'));
+    s.append(sec(pf + 7, 'การติดตามนักเรียน'));
     var k = el('div', 'rkpis');
     k.append(kpi(d.follow.overdue, 'ค้างส่งงาน (คน)', 'p'), kpi(d.follow.behind, 'ช้ากว่าแผน (คน)', 'y'), kpi(d.follow.away, 'หายเกิน 7 วัน (คน)', 'y'), kpi(d.paused, 'พักแผน (คน)', ''));
     s.append(k);
@@ -387,7 +410,7 @@
     s.append(sub('รายชื่อนักเรียนที่ต้องติดตาม (' + risk.length + ' คน)'), table(['ชื่อ-สกุล', 'ชั้น/เลขที่', 'ค้างส่ง', 'ช้ากว่าแผน', 'เข้าระบบล่าสุด'],
       risk.map(function (x) { return [x.name, x.classRoom + '/' + x.number, x.overdue || '–', x.behind ? x.behind + ' หน่วย' : '–', x.daysAway < 0 ? 'ยังไม่เคย' : x.daysAway === 0 ? 'วันนี้' : x.daysAway + ' วันก่อน']; }),
       ['l', 'c', 'c', 'c', 'c']));
-    s.append(sec(8, 'ประกาศในวิชา'));
+    s.append(sec(pf + 8, 'ประกาศในวิชา'));
     if (!d.news.length) s.append(el('p', 'rmut', 'ไม่มีประกาศ'));
     else s.append(table(['วันที่', 'หัวข้อ', 'ผู้ประกาศ'], d.news.map(function (a) { return [when(a.createdAt), a.title, a.author]; }), ['c', 'l', 'l']));
     return s;
