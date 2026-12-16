@@ -169,9 +169,9 @@
     var hold = document.createDocumentFragment();
     if (restore) while (host.firstChild) hold.append(host.firstChild);
     var oldTitle = document.title, doc = el('div', 'rpt'), bar = el('div', 'rbar noprint'), status = el('p', 'rmut', 'กำลังรวบรวมข้อมูล');
-    var back = el('button', 'btn line small', 'กลับ'), go = el('button', 'btn small', 'พิมพ์ / บันทึก PDF'), tools = el('div', 'acts');
-    back.type = go.type = 'button'; go.disabled = true; go.prepend(khit.icon('printer'));
-    tools.append(back, go);
+    var back = el('button', 'btn line small', 'กลับ'), go = el('button', 'btn line small', 'พิมพ์'), dl = el('button', 'btn small', 'ดาวน์โหลด PDF'), tools = el('div', 'acts');
+    back.type = go.type = dl.type = 'button'; go.disabled = dl.disabled = true; go.prepend(khit.icon('printer')); dl.prepend(khit.icon('download'));
+    tools.append(back, dl, go);
     bar.append(el('b', '', title), status, tools);
     var panel = el('div');
     host.replaceChildren(bar, panel, doc);
@@ -187,8 +187,13 @@
     window.addEventListener('hashchange', leave);
     window.addEventListener('afterprint', function () { document.title = oldTitle; });
     sh.ready = function (docTitle, text) {
-      status.textContent = text; go.disabled = false;
+      status.textContent = text; go.disabled = dl.disabled = false;
       go.onclick = function () { document.title = docTitle; window.print(); };
+      dl.onclick = function () {
+        dl.disabled = go.disabled = true;
+        khit.downloadPdf(doc, docTitle, function (t) { status.textContent = t; }).then(function () { status.textContent = text; khit.toast('บันทึกไฟล์ PDF แล้ว'); }, function (e) { status.textContent = text; khit.toast(e.message || 'สร้าง PDF ไม่สำเร็จ', true); })
+          .then(function () { dl.disabled = go.disabled = false; });
+      };
     };
     return sh;
   }

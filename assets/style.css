@@ -638,3 +638,13 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .rdn1{color:#6B6A85;font-weight:700}
 .rdn2{font-size:26px;font-weight:800;color:#4338CA;margin:6px 0}
 @media (max-width:699px){.rdiv{padding-top:40px!important}}
+/* สร้าง PDF: จัดหน้าเหมือนตอนพิมพ์ ไม่ขึ้นกับความกว้างจอ */
+.rpt.pdf{max-width:none;margin:0}
+.rpt.pdf section{border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+.rpt.pdf .rcover{min-height:940px;padding-top:110px!important}
+.rpt.pdf .rkpis{grid-template-columns:repeat(4,1fr)!important}
+.rpt.pdf .rgrid2{grid-template-columns:1fr 1fr!important}
+.rpt.pdf .rfacts{grid-template-columns:1fr 1fr!important}
+.rpt.pdf .rtable{display:table!important;overflow:visible!important}
+.rpt.pdf .rdiv{padding-top:340px!important}
+.rpt.pdf .rsg{margin-top:50px}
