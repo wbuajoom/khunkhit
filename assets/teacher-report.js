@@ -55,7 +55,7 @@
       pick.onchange = function () { go(pick.value, who ? who.value : ''); };
       if (r.admin && r.teachers.length) {
         who = el('select'); who.setAttribute('aria-label', 'ครู');
-        who.append(new Option('ทุกครู', ''));
+        who.append(new Option('คุณครูทุกคน', ''));
         r.teachers.forEach(function (x) { who.append(new Option(x.name, x.email)); });
         who.value = r.scope || '';
         who.onchange = function () { go(pick.value, who.value); };
