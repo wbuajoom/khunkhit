@@ -28,7 +28,7 @@
     return s;
   }
   function check(text, on) {
-    var l = el('label', 'check'), c = el('input');
+    var l = el('label', 'check sw'), c = el('input');
     c.type = 'checkbox'; c.checked = on;
     l.append(c, document.createTextNode(text));
     return { box: l, input: c };

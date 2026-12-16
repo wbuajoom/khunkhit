@@ -662,3 +662,12 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .msheet:not([hidden]){padding:0 12px calc(100px + env(safe-area-inset-bottom))}
   .msheet .panel{border-radius:24px;box-shadow:0 10px 28px rgba(30,27,58,.2)}
 }
+
+/* สวิตช์ตั้งค่า (ฟอร์มใบงาน/แบบทดสอบ) */
+.check.sw{justify-content:space-between;flex-direction:row-reverse;gap:14px;padding:6px 0;border-bottom:1px solid var(--line,#e6e8ef);cursor:pointer}
+.check.sw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#c5c9d6;position:relative;flex:none;cursor:pointer;transition:background .15s}
+.check.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.check.sw input:checked{background:var(--pri)}
+.check.sw input:checked::after{transform:translateX(18px)}
+.check.sw input:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 40%,transparent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.check.sw input,.check.sw input::after{transition:none}}
