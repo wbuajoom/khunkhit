@@ -106,7 +106,7 @@
       };
     }
     if (categories.length) f.append(field('หมวดคะแนน', cat));
-    f.append(hasDue.box, due.box, pub.box, graded.box, save);
+    f.append(el('h3', 'wide', 'ตั้งค่า (ติ๊กเลือกตามต้องการ)'), hasDue.box, due.box, pub.box, graded.box, save);
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var body = Object.assign({ workId: work ? work.workId : '', title: name.value, detail: detail.value,
