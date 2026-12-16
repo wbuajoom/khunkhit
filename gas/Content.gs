@@ -33,7 +33,7 @@ function content_items_(courseId) {
 
 // รายการใบงาน: ใช้ชื่อ คะแนน และกำหนดส่งจากตัวงานเสมอ
 function content_withWork_(item, w) {
-  return Object.assign(item, { title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), dueAt: String(w.dueAt), workPublished: content_true_(w.published) });
+  return Object.assign(item, { title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), dueAt: String(w.dueAt), workPublished: content_true_(w.published), counted: work_graded_(w) });
 }
 
 // งานที่อยู่ในหน่วยฉบับร่าง: ยังไม่นับคะแนน

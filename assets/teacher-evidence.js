@@ -67,7 +67,7 @@
         line.append(el('b', '', w.title), khit.chip(st));
         card.append(line);
         fact(card, 'ประเภท', w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'กรอกคะแนนโดยครู' : 'ใบงาน');
-        fact(card, 'หมวดคะแนน', w.category);
+        fact(card, 'หมวดคะแนน', w.counted === false ? 'ไม่นับคะแนน' : w.category);
         if (w.sub) {
           fact(card, 'ส่งเมื่อ', when(w.sub.submittedAt) + (w.sub.isLate ? ' (ส่งช้า)' : ''));
           if (w.sub.status === 'graded') fact(card, 'คะแนน', w.sub.score + ' / ' + w.maxScore);

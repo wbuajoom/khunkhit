@@ -54,6 +54,7 @@
   };
   khit.itemRow = function (courseId, it) {
     var row = link('row item', '', khit.itemHref(courseId, it)), who = el('span', 'who', khit.kindLabel(it) + ': ' + it.title);
+    if (it.kind === 'work' && it.counted === false) who.append(el('p', 'mut', 'ไม่นับคะแนน'));
     row.append(khit.kindIcon(it), who, khit.chip(khit.itemState(it)));
     return row;
   };
@@ -123,6 +124,7 @@
       var box = el('section', 'card list');
       r.works.forEach(function (w) {
         var row = link('row', '', '#work/' + id + '/' + w.workId), who = el('span', 'who', w.title), done = w.sub && w.sub.status === 'graded';
+        if (w.counted === false) who.append(el('p', 'mut', 'ไม่นับคะแนน (ไม่รวมในคะแนนรวม)'));
         if (done && w.sub.feedback) who.append(el('p', 'mut', 'ครู: ' + w.sub.feedback));
         row.append(who, done ? el('b', '', w.sub.score + ' / ' + w.maxScore) : khit.chip(w.mode !== 'manual' ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
         box.append(row);

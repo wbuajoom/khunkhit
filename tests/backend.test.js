@@ -1101,4 +1101,58 @@ ctx.dailyKhunKhit();
 check(sheets.Sessions.data.length < before && post('me', { token: keep.token }).ok, 'ล้าง session ที่ออกแล้ว ของที่ใช้อยู่ยังอยู่');
 check(!sheets.Sessions.data.slice(1).some(r => r[6]), 'ไม่เหลือแถวที่ยกเลิก');
 }
+// ---------- สอบก่อนเรียน: งานที่ไม่นับคะแนน ----------
+{
+const ow = login('owner@gmail.com', { hd: undefined });
+post('inviteTeacher', { token: ow.token, email: 'pre1@bp-school.ac.th', name: 'ครูสอบก่อน' });
+const t = login('pre1@bp-school.ac.th');
+const C = post('createCourse', { token: t.token, title: 'สอบก่อนเรียน' }).courseId;
+post('setRoom', { token: t.token, courseId: C, approval: 'auto' });
+const cc = post('courseRoom', { token: t.token, courseId: C }).course.joinCode;
+const a = login('pre-a@bp-school.ac.th');
+post('join', { token: a.token, code: cc, studentId: '95917', name: 'นักเรียนก', classRoom: 'ม.2/1', number: '1' });
+const T = (x, y = {}) => post(x, { token: t.token, courseId: C, ...y });
+const unit = T('saveUnit', { title: 'หน่วย', published: true }).unitId;
+const qz = { type: 'mcq', text: 'ข้อหนึ่ง', options: ['ก', 'ข'], correct: 0, points: 5 };
+const real = T('saveWork', { title: 'งานจริง', maxScore: 10, mode: 'manual', published: true }).workId;
+const pre = T('saveWork', { title: 'สอบก่อนเรียน', mode: 'quiz', published: true, counted: false, blocks: [qz, { ...qz, text: 'ข้อสอง' }], settings: { leave: 'none', shuffle: false } });
+check(pre.ok, 'สร้างแบบทดสอบไม่นับคะแนน ' + JSON.stringify(pre));
+const preId = pre.workId;
+T('saveItem', { unitId: unit, kind: 'work', refId: preId, required: true });
+T('saveItem', { unitId: unit, kind: 'work', refId: real, required: false });
+check(T('works').works.find(w => w.workId === preId).counted === false, 'งานไม่นับคะแนนส่งสถานะกลับ');
+check(T('works').works.find(w => w.workId === real).counted === true, 'งานเดิมยังนับคะแนน');
+const en = T('workDetail', { workId: real }).students[0].enrollId;
+const base = { categories: [], mins: [80, 75, 70, 65, 60, 55, 50], passMin: 50, type: 'grade' };
+T('saveGradeConfig', { config: { ...base, showGrade: true, criteria: { submitPct: 100, scorePct: 50, requireAll: true } } });
+// นักเรียนทำสอบก่อนเรียน ได้เต็ม
+const st = post('quizStart', { token: a.token, courseId: C, workId: preId });
+check(st.ok, 'เริ่มทำ ' + JSON.stringify(st));
+ctx.db_reset_();
+const ans = {}; ctx.work_blocks_(ctx.work_list_(C).find(w => w.workId === preId)).forEach(b => { ans[b.id] = 0; });
+const fin = post('quizSubmit', { token: a.token, courseId: C, workId: preId, answers: ans });
+check(fin.ok, 'ส่งแบบทดสอบ ' + JSON.stringify(fin));
+let bk = T('gradeBook', { final: true });
+check(bk.rows[0].total === 0 && bk.required === 0, 'คะแนนสอบก่อนเรียนไม่เข้ารวม และไม่เป็นงานบังคับของเกณฑ์');
+check(T('grade', { workId: real, rows: [{ enrollId: en, score: 4 }] }).ok, 'ให้คะแนนงานจริง');
+bk = T('gradeBook', { final: true });
+check(bk.rows[0].total === 40, 'รวมเฉพาะงานที่นับคะแนน (40 ไม่ใช่ 60) ได้ ' + bk.rows[0].total);
+const crit = bk.rows[0].criteria.checks;
+check(crit.find(c => c.key === 'submit').have === 0 || crit.find(c => c.key === 'submit').need === 100, 'เกณฑ์ส่งงานดูจากงานที่นับคะแนน');
+const mine = post('myWorks', { token: a.token, courseId: C });
+check(mine.earned === 4 && mine.max === 10, 'ยอดรวมของนักเรียนไม่รวมสอบก่อนเรียน');
+const pw = mine.works.find(w => w.workId === preId);
+check(pw.counted === false && pw.sub.status === 'graded', 'นักเรียนเห็นผลรายชิ้นและป้ายไม่นับคะแนน');
+const rep = post('reportCourse', { token: t.token, courseId: C });
+check(rep.ok && rep.works.find(w => w.title === 'สอบก่อนเรียน').counted === false, 'รายงานระบุว่าไม่นับคะแนน');
+const det = T('workDetail', { workId: preId });
+check(det.analysis && det.analysis.length === 2 && det.analysis[0].correctPct === 100 && det.analysis[0].n === 1, 'สรุปรายข้อสำหรับครู');
+// สลับสถานะ
+check(T('saveWork', { workId: real, title: 'งานจริง', maxScore: 10, mode: 'manual', published: true, counted: false }).ok, 'ปิดนับคะแนนทีหลังได้');
+check(T('gradeBook', { final: true }).rows[0].total === null, 'ปิดแล้วหลุดจากคะแนนรวมทันที');
+T('saveWork', { workId: real, title: 'งานจริง', maxScore: 10, mode: 'manual', published: true, counted: true });
+T('announceResult', { announce: true });
+check(!T('saveWork', { workId: real, title: 'งานจริง', maxScore: 10, mode: 'manual', published: true, counted: false }).ok, 'ประกาศผลแล้วสลับนับ/ไม่นับไม่ได้');
+T('announceResult', { announce: false });
+}
 console.log('ทั้งหมด ' + n + ' ข้อ');

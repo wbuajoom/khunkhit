@@ -14,7 +14,7 @@ function evidence_file_(body, user) {
   const works = work_list_(c.courseId).filter(w => content_true_(w.published) && !draft[w.workId]).map(w => {
     const s = subs.find(x => x.workId === w.workId), sub = work_sub_(s);
     const out = {
-      workId: w.workId, title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), category: cats[w.categoryId] || '',
+      workId: w.workId, title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), category: cats[w.categoryId] || '', counted: work_graded_(w),
       dueAt: String(w.dueAt), sub: sub
     };
     if (s && w.mode === 'submit') { out.blocks = work_blocks_(w); out.answers = work_answers_(s); }

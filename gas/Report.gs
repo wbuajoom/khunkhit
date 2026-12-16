@@ -135,7 +135,7 @@ function report_course_(body, user) {
     const mine = subs.filter(s => s.workId === w.workId && s.status !== 'draft');
     const graded = mine.filter(work_hasScore_);
     return {
-      title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), dueAt: String(w.dueAt), category: catName(w.categoryId),
+      title: String(w.title), mode: String(w.mode), maxScore: Number(w.maxScore), dueAt: String(w.dueAt), category: catName(w.categoryId), counted: work_graded_(w),
       submitted: mine.length, graded: graded.length, late: mine.filter(s => content_true_(s.isLate)).length,
       avg: graded.length ? work_round_(graded.reduce((n, s) => n + Number(s.score), 0) / graded.length) : null
     };

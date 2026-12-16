@@ -23,7 +23,7 @@
         var card = link('card', '', '#work/' + courseId + '/' + w.workId), top = el('div', 'line2'), who = el('div');
         var graded = w.sub && w.sub.status === 'graded';
         who.append(el('b', '', w.title), el('p', 'mut', graded ? w.sub.score + ' จาก ' + w.maxScore + ' คะแนน'
-          : [w.quiz ? 'แบบทดสอบ ' + w.quiz.count + ' ข้อ' : '', w.maxScore + ' คะแนน', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
+          : [w.quiz ? 'แบบทดสอบ ' + w.quiz.count + ' ข้อ' : '', w.maxScore + ' คะแนน', w.counted === false ? 'ไม่นับคะแนน' : '', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · ')));
         top.append(who, khit.chip(w.mode !== 'manual' || graded ? khit.subLabel(w.sub) : ['รอคะแนน', 'off']));
         card.append(top);
         nodes.push(card);
@@ -241,7 +241,7 @@
       if (w.mode === 'quiz') return khit.showQuiz(courseId, w, r.color);
       var status = w.sub ? w.sub.status : 'none';
       var nodes = [khit.hero(r.color || '#0F766E', w.title,
-        ['คะแนนเต็ม ' + w.maxScore, w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId)];
+        ['คะแนนเต็ม ' + w.maxScore, w.counted === false ? 'ไม่นับคะแนน' : '', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId)];
       if (status === 'returned') {
         var backBox = el('div', 'sentback');
         backBox.append(el('b', '', 'ครูส่งกลับให้แก้'), document.createTextNode(w.sub.feedback || ''));

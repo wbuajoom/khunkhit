@@ -20,7 +20,7 @@
   }
 
   function result(courseId, w, color, r) {
-    var head = khit.hero(color, w.title, 'แบบทดสอบ', '#works/' + courseId), box = el('section', 'card');
+    var head = khit.hero(color, w.title, w.counted === false ? 'แบบทดสอบ · ไม่นับคะแนน' : 'แบบทดสอบ', '#works/' + courseId), box = el('section', 'card');
     box.append(el('h2', '', r.score + ' / ' + r.maxScore + ' คะแนน'), khit.chip(['ส่งแล้ว', 'ok']));
     var why = { leave: 'ระบบส่งคำตอบให้ เพราะออกจากหน้าข้อสอบ', time: 'หมดเวลา ระบบส่งคำตอบให้', teacher: 'ครูส่งคำตอบให้' }[r.reason];
     if (why) box.append(el('p', 'warn', why));
@@ -32,7 +32,7 @@
 
   function intro(courseId, w, color) {
     var q = w.quiz, doing = w.sub && w.sub.status === 'doing';
-    var head = khit.hero(color, w.title, [q.count + ' ข้อ', w.maxScore + ' คะแนน', q.minutes ? q.minutes + ' นาที' : 'ไม่จับเวลา',
+    var head = khit.hero(color, w.title, [q.count + ' ข้อ', w.maxScore + ' คะแนน', w.counted === false ? 'ไม่นับคะแนน' : '', q.minutes ? q.minutes + ' นาที' : 'ไม่จับเวลา',
       w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId);
     var rules = el('section', 'card');
     rules.append(el('h2', '', 'ก่อนเริ่มทำ'));

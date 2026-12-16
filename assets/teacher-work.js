@@ -56,7 +56,7 @@
       draw(r);
     });
   }
-  function show(nodes) { $('content').replaceChildren.apply($('content'), nodes); }
+  function show(nodes) { nodes = nodes.filter(Boolean); $('content').replaceChildren.apply($('content'), nodes); }
 
   function title(text, side) {
     var head = el('div', 'head');
@@ -75,6 +75,8 @@
     var hasDue = check('มีกำหนดส่ง', !!(work && work.dueAt));
     var due = khit.whenPicker('กำหนดส่ง', work && work.dueAt, 23, 59);
     var pub = check('เผยแพร่ให้นักเรียนเห็น', work ? work.published : true);
+    var graded = check('นับคะแนนในสมุดคะแนน', work ? work.counted !== false : true);
+    var gradedHint = el('p', 'mut', 'ปิดไว้สำหรับสอบก่อนเรียนหรืองานฝึกหัด: นักเรียนทำและเห็นผลได้ แต่ไม่รวมในคะแนนรวม เกณฑ์จบวิชา และรายงาน');
     due.box.hidden = !hasDue.input.checked;
     hasDue.input.onchange = function () { due.box.hidden = !hasDue.input.checked; };
     var save = el('button', 'btn', work ? 'บันทึกงาน' : quiz ? 'สร้างแบบทดสอบ' : 'มอบหมายงาน'); save.type = 'submit';
@@ -105,11 +107,11 @@
       };
     }
     if (categories.length) f.append(field('หมวดคะแนน', cat));
-    f.append(hasDue.box, due.box, pub.box, save);
+    f.append(hasDue.box, due.box, pub.box, graded.box, gradedHint, save);
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var body = Object.assign({ workId: work ? work.workId : '', title: name.value, detail: detail.value,
-        categoryId: cat.value, dueAt: hasDue.input.checked ? due.value() : '', published: pub.input.checked }, extra());
+        categoryId: cat.value, dueAt: hasDue.input.checked ? due.value() : '', published: pub.input.checked, counted: graded.input.checked }, extra());
       if (quiz && started) body.blocks = work.blocks; // คำถามล็อกแล้ว ส่งของเดิม
       send('saveWork', body, save, 'บันทึกแล้ว', done);
     };
@@ -135,6 +137,7 @@
       who.append(text);
       if (w.mode === 'quiz') side.append(el('span', 'chip', 'แบบทดสอบ'));
       if (w.waiting) side.append(el('span', 'chip wait', 'รอตรวจ ' + w.waiting));
+      if (w.counted === false) side.append(el('span', 'chip off', 'ไม่นับคะแนน'));
       if (!w.published) side.append(el('span', 'chip off', 'ฉบับร่าง'));
       row.append(who, side);
       list.append(row);
@@ -179,6 +182,17 @@
           var key = check('ให้นักเรียนเห็นเฉลยและข้อที่ถูกผิด (เปิดเมื่อทุกคนทำเสร็จแล้ว)', w.quiz.showKey);
           key.input.onchange = function () { send('quizControl', { workId: workId, cmd: 'key', show: key.input.checked }, key.input, 'บันทึกแล้ว', function () {}); };
           info.append(key.box);
+        }
+        var stat = null;
+        if (r.analysis && r.analysis.some(function (a) { return a.n > 0; })) {
+          stat = el('section', 'card list');
+          stat.append(el('h2', '', 'สรุปรายข้อ'), el('p', 'mut', 'ร้อยละของนักเรียนที่ได้คะแนนเต็มในแต่ละข้อ เรียงจากข้อที่ผิดมากที่สุด'));
+          r.analysis.filter(function (a) { return a.n > 0; }).sort(function (a, b) { return a.correctPct - b.correctPct; }).forEach(function (a) {
+            var row = el('div', 'row'), who = el('span', 'who');
+            who.append(el('b', '', 'ข้อ ' + a.no), el('p', 'mut', a.text));
+            row.append(who, el('b', '', a.correctPct + '% (' + a.n + ' คน)'));
+            stat.append(row);
+          });
         }
         var table = el('section', 'card list');
         table.append(el('h2', '', 'คะแนนนักเรียน'));
@@ -229,7 +243,7 @@
           send('deleteWork', { workId: workId }, b, 'ลบแล้ว', function () { location.hash = 'works/' + courseId; });
         });
         del.style.alignSelf = 'flex-start';
-        show([title(quiz ? 'ผลแบบทดสอบ' : 'ตรวจงาน', link('btn line small', 'กลับไปรายการงาน', '#works/' + courseId)), info, table,
+        show([title(quiz ? 'ผลแบบทดสอบ' : 'ตรวจงาน', link('btn line small', 'กลับไปรายการงาน', '#works/' + courseId)), info, stat, table,
           workForm(all.categories, w, redraw, w.mode, r.started)].concat(regrade || [], del));
       });
     });

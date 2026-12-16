@@ -371,7 +371,7 @@
     s.append(sec(pf + 4, 'ใบงานและแบบทดสอบ'));
     s.append(table(['ชิ้นงาน', 'ประเภท', 'หมวด', 'เต็ม', 'กำหนดส่ง', 'ส่งแล้ว', 'ส่งช้า', 'ตรวจแล้ว', 'เฉลี่ย'],
       d.works.map(function (w) {
-        return [w.title, w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'ครูกรอกคะแนน' : 'ใบงาน', w.category || '–', w.maxScore, w.dueAt ? khit.thaiWhen(w.dueAt).replace(' เวลา', '') : '–',
+        return [w.title + (w.counted === false ? ' (ไม่นับคะแนน)' : ''), w.mode === 'quiz' ? 'แบบทดสอบ' : w.mode === 'manual' ? 'ครูกรอกคะแนน' : 'ใบงาน', w.category || '–', w.maxScore, w.dueAt ? khit.thaiWhen(w.dueAt).replace(' เวลา', '') : '–',
           w.submitted + '/' + n, w.late || '–', w.graded, w.avg === null ? '–' : w.avg];
       }), ['l', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
     s.append(box('การส่งงานรายชิ้น (จากนักเรียน ' + n + ' คน)', hbars(d.works.map(function (w) { return { label: w.title, value: w.submitted, text: w.submitted + '/' + n }; }), Math.max(1, n), '#0F766E')));

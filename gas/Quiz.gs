@@ -121,7 +121,7 @@ function quiz_mark_(blocks, answers, set, seed) {
       part = got.filter((g, k) => g === b.pairs[k].right).length / b.pairs.length;
     }
     if (b.free) part = 1; // ครูให้คะแนนข้อนี้ทุกคน
-    return { text: b.text, type: b.type, points: b.points, got: work_round_(b.points * part), yours: yours, correct: correct };
+    return { id: b.id, text: b.text, type: b.type, points: b.points, got: work_round_(b.points * part), yours: yours, correct: correct };
   });
 }
 

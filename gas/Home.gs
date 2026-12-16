@@ -159,7 +159,7 @@ function home_student_(user, all) {
   const latest = subs.filter(s => work_hasScore_(s) && known[s.courseId]).sort((a, b) => (Number(b.gradedAt) || 0) - (Number(a.gradedAt) || 0)).slice(0, 5).map(s => {
     const w = db_rows_('Works').find(r => r.workId === s.workId), c = w && courses.find(r => r.courseId === w.courseId);
     return w && c ? { courseId: c.courseId, courseTitle: String(c.title), color: String(c.color), workId: w.workId, title: String(w.title),
-      score: Number(s.score), maxScore: Number(w.maxScore), feedback: String(s.feedback) } : null;
+      score: Number(s.score), maxScore: Number(w.maxScore), counted: work_graded_(w), feedback: String(s.feedback) } : null;
   }).filter(Boolean);
   const key = term_keyOf_(today), ti = term_info_(key);
   return {

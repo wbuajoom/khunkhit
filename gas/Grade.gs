@@ -30,7 +30,7 @@ function grade_rows_(course, final) {
   const scores = {};
   subs.forEach(s => { scores[s.workId + '|' + s.email] = Number(s.score); });
   const draft = content_draftWorks_(course.courseId);
-  const all = work_list_(course.courseId).filter(w => content_true_(w.published) && !draft[w.workId]);
+  const all = work_list_(course.courseId).filter(w => content_true_(w.published) && !draft[w.workId] && work_graded_(w));
   const counted = all.filter(w => final || subs.some(s => s.workId === w.workId));
   const cats = cfg.categories;
   const uncategorized = cats.length ? all.filter(w => !cats.some(c => c.id === w.categoryId)).map(w => String(w.title)) : [];

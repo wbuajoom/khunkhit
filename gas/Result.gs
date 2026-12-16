@@ -7,8 +7,10 @@ function result_locked_(c) { return grade_config_(c).announcedAt > 0; }
 // งานบังคับ = งานที่ครูใส่ในหน่วยแบบ "ต้องเรียนจึงจะจบหน่วย" (หน่วยที่เผยแพร่แล้วเท่านั้น)
 function result_requiredWorks_(courseId) {
   const draft = content_draftWorks_(courseId), out = {};
+  const free = {};
+  work_list_(courseId).forEach(w => { if (!work_graded_(w)) free[w.workId] = true; }); // สอบก่อนเรียนไม่นับเป็นงานบังคับของเกณฑ์จบวิชา
   content_items_(courseId).forEach(i => {
-    if (i.kind === 'work' && content_true_(i.required) && !draft[i.refId]) out[i.refId] = true;
+    if (i.kind === 'work' && content_true_(i.required) && !draft[i.refId] && !free[i.refId]) out[i.refId] = true;
   });
   return Object.keys(out);
 }
@@ -30,7 +32,7 @@ function result_eval_(c, cfg, totals) {
   const k = cfg.criteria, out = {};
   if (!result_any_(k)) return out;
   const draft = content_draftWorks_(c.courseId);
-  const all = work_list_(c.courseId).filter(w => content_true_(w.published) && !draft[w.workId]);
+  const all = work_list_(c.courseId).filter(w => content_true_(w.published) && !draft[w.workId] && work_graded_(w));
   const required = result_requiredWorks_(c.courseId);
   const subs = db_rows_('Submissions').filter(s => s.courseId === c.courseId && (s.status === 'submitted' || s.status === 'graded'));
   work_roster_(c.courseId).forEach(e => {

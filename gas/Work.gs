@@ -14,10 +14,13 @@ function work_photos_(s) { try { return JSON.parse(s.photos || '[]'); } catch (e
 function work_list_(courseId) {
   return db_rows_('Works').filter(w => w.courseId === courseId).sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
 }
+// งานที่นับคะแนนหรือไม่ : ว่าง/ไม่ระบุ = นับ (งานเก่าทั้งหมด) ; false = ไม่นับ เช่น สอบก่อนเรียน
+function work_graded_(w) { return !(w.graded === false || String(w.graded).toLowerCase() === 'false'); }
+
 function work_view_(w) {
   return {
     workId: w.workId, title: String(w.title), detail: String(w.detail), maxScore: Number(w.maxScore), dueAt: String(w.dueAt),
-    categoryId: String(w.categoryId), mode: String(w.mode), published: content_true_(w.published)
+    categoryId: String(w.categoryId), mode: String(w.mode), published: content_true_(w.published), counted: work_graded_(w)
   };
 }
 // แบบทดสอบ: บอกจำนวนข้อและกติกา (ไม่มีคำถามหรือเฉลย)
@@ -80,6 +83,7 @@ function work_fields_(body, course) {
     categoryId: grade_config_(course).categories.some(x => x.id === body.categoryId) ? body.categoryId : '',
     mode: mode, published: body.published === true, updatedAt: Date.now()
   };
+  if (body.counted !== undefined) data.graded = body.counted !== false;
   if (blocks) data.blocks = blocks.length ? JSON.stringify(blocks) : '';
   if (mode === 'quiz') data.settings = JSON.stringify(quiz_settings_({ settings: JSON.stringify(body.settings || {}) }));
   return { data: data };
@@ -103,6 +107,7 @@ function work_save_(body, user) {
       // มีคนเริ่มทำแล้ว ห้ามแก้หัวข้อ/คำถาม (คำตอบเดิมจะไม่ตรง)
       const started = db_rows_('Submissions').some(s => s.workId === w.workId && (s.status === 'doing' || work_files_(s).length || Object.keys(work_answers_(s)).length));
       if (started && data.blocks !== undefined && data.blocks !== String(w.blocks)) return { ok: false, error: 'มีนักเรียนทำแล้ว แก้คำถามหรือหัวข้อไม่ได้ (แก้ชื่อ กำหนดส่ง และการตั้งค่าได้)' };
+      if (data.graded !== undefined && data.graded !== work_graded_(w) && result_locked_(c)) return RESULT_LOCKED;
       if (data.mode === 'quiz') data.settings = JSON.stringify(Object.assign(quiz_settings_(data), { showKey: quiz_settings_(w).showKey }));
       const over = db_rows_('Submissions').some(s => s.workId === w.workId && work_hasScore_(s) && Number(s.score) > max);
       if (over) return { ok: false, error: 'มีคะแนนที่ให้ไว้สูงกว่าคะแนนเต็มใหม่ แก้คะแนนนั้นก่อน' };
@@ -137,8 +142,22 @@ function work_detail_(body, user) {
   if (quiz) quiz_sweep_(w);
   const subs = db_rows_('Submissions').filter(s => s.workId === w.workId);
   const msgs = db_rows_('Messages').filter(m => m.workId === w.workId);
+  let analysis = null;
+  if (quiz) {
+    const blocks = work_blocks_(w), set = quiz_settings_(w), agg = {};
+    subs.filter(s => work_hasScore_(s) && quiz_detail_(s).seed).forEach(s => {
+      quiz_mark_(blocks, work_answers_(s), set, String(quiz_detail_(s).seed)).forEach(m => {
+        const a = agg[m.id] || (agg[m.id] = { n: 0, full: 0, got: 0, pts: 0 });
+        a.n++; a.got += m.got; a.pts += m.points; if (m.got >= m.points) a.full++;
+      });
+    });
+    analysis = blocks.map((b, i) => {
+      const a = agg[b.id];
+      return { no: i + 1, text: String(b.text), n: a ? a.n : 0, correctPct: a && a.n ? Math.round(a.full * 100 / a.n) : null };
+    });
+  }
   return {
-    ok: true, chat: content_true_(c.chat), work: Object.assign(work_brief_(w), { blocks: work_blocks_(w) }),
+    ok: true, chat: content_true_(c.chat), analysis: analysis, work: Object.assign(work_brief_(w), { blocks: work_blocks_(w) }),
     started: subs.some(s => s.status === 'doing' || Object.keys(work_answers_(s)).length > 0 || work_photos_(s).length > 0),
     students: work_roster_(c.courseId).map(e => {
       const s = subs.find(x => String(x.email) === String(e.email));
@@ -217,7 +236,7 @@ function work_mine_(body, user) {
   let earned = 0, max = 0;
   const out = works.map(w => {
     const s = subs.find(x => x.workId === w.workId);
-    if (work_hasScore_(s)) { earned += Number(s.score); max += Number(w.maxScore); }
+    if (work_hasScore_(s) && work_graded_(w)) { earned += Number(s.score); max += Number(w.maxScore); }
     const view = Object.assign(work_brief_(w), { sub: work_sub_(s) });
     // หัวข้อและคำตอบของใบงาน ส่งเฉพาะงานที่กำลังเปิด
     if (body.workId === w.workId && w.mode === 'submit') { view.blocks = work_blocks_(w); view.answers = work_answers_(s); }
