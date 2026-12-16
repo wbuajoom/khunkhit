@@ -3,7 +3,7 @@
   var $ = khit.$, el = khit.el, me, courses = {}, current = '';
 
   // ---------- หัวเรื่อง ----------
-  var TABS = [['progress', 'ภาพรวม'], ['news', 'ประกาศ'], ['room', 'จัดการห้องเรียน'], ['info', 'ข้อมูลรายวิชา'], ['content', 'โครงสร้างรายวิชา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'สมุดคะแนน']];
+  var TABS = [['progress', 'ภาพรวม'], ['room', 'จัดการห้องเรียน'], ['info', 'ข้อมูลรายวิชา'], ['content', 'โครงสร้างรายวิชา'], ['works', 'สร้างใบงาน/แบบทดสอบ'], ['grades', 'สมุดคะแนน']];
   function drawTabs(current, courseId) {
     var box = $('tabs');
     box.hidden = !courseId;
@@ -17,7 +17,7 @@
 
   // ---------- เมนูล่างบนมือถือ ----------
   var MAIN = [['progress', 'ภาพรวม', 'layout-dashboard'], ['content', 'โครงสร้าง', 'list-tree'], ['works', 'ใบงาน', 'file-pen-line'], ['grades', 'สมุดคะแนน', 'chart-column']];
-  var MORE = [['news', 'ประกาศ', 'megaphone'], ['room', 'จัดการห้องเรียน', 'users'], ['info', 'ข้อมูลรายวิชา', 'book-open-text']];
+  var MORE = [['room', 'จัดการห้องเรียน', 'users'], ['info', 'ข้อมูลรายวิชา', 'book-open-text']];
   function item(label, icon, href, on) {
     var a = khit.link('', '', href);
     a.append(khit.icon(icon), el('span', '', label));
@@ -81,7 +81,7 @@
     var sub = ['room', 'info', 'content', 'works', 'work', 'grades', 'progress', 'news', 'evidence', 'chat'].indexOf(part[0]) >= 0 && !!part[1];
     current = sub ? part[1] : '';
     header();
-    var tab = sub ? (part[0] === 'work' ? 'works' : part[0] === 'evidence' ? 'room' : part[0] === 'chat' ? 'works' : part[0]) : '';
+    var tab = sub ? (part[0] === 'work' ? 'works' : part[0] === 'evidence' ? 'room' : part[0] === 'chat' ? 'works' : part[0] === 'news' ? 'progress' : part[0]) : '';
     drawTabs(tab, current);
     drawMobile(tab, current, hash);
     $('room').hidden = !(sub && part[0] === 'room');

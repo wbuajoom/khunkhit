@@ -117,15 +117,38 @@
     return box;
   }
 
+  // ประกาศในวิชา: 3 รายการล่าสุด เขียน/จัดการเต็มหน้าที่ #news/<วิชา>
+  function newsCard(n, courseId) {
+    var box = el('section', 'card list');
+    box.append(el('h2', '', 'ประกาศในวิชา'));
+    var list = n && n.ok ? n.news.slice(0, 3) : [];
+    if (!list.length) box.append(el('p', 'mut', 'ยังไม่มีประกาศ'));
+    list.forEach(function (a) {
+      var line = el('div', 'row'), t = el('span', 'who');
+      t.append(el('b', '', a.title), el('p', 'mut', a.author + ' · ' + new Date(a.createdAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })));
+      line.append(t);
+      box.append(line);
+    });
+    var acts = el('div', 'acts');
+    acts.append(link('btn small', 'เขียนประกาศ', '#news/' + courseId));
+    if (n && n.ok && n.news.length > 3) acts.append(link('btn line small', 'ดูทั้งหมด ' + n.news.length + ' รายการ', '#news/' + courseId));
+    else if (list.length) acts.append(link('btn line small', 'จัดการประกาศ', '#news/' + courseId));
+    box.append(acts);
+    return box;
+  }
+
   khit.showProgress = function (courseId) {
     var want = location.hash;
     $('content').replaceChildren(el('div', 'sk'));
-    khit.api('progress', { courseId: courseId }).then(function (r) {
+    Promise.all([khit.api('progress', { courseId: courseId }), khit.api('newsList', { courseId: courseId })]).then(function (res) {
+      var r = res[0], n = res[1];
       if (location.hash !== want) return;
       if (!r.ok) return $('content').replaceChildren(el('p', 'mut', r.error));
       khit.setCourse(r.course);
       var grid = el('div', 'cols wide-left');
-      grid.append(followUp(r, courseId), queueCard(r, courseId));
+      var side = el('div', 'sidecol');
+      side.append(queueCard(r, courseId), newsCard(n, courseId));
+      grid.append(followUp(r, courseId), side);
       var nodes = [stats(r, courseId), grid, pace(r), table(r)].filter(Boolean);
       $('content').replaceChildren.apply($('content'), nodes);
     });

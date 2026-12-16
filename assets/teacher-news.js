@@ -75,6 +75,7 @@
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
       if (r.course) khit.setCourse(r.course);
       var head = el('h1', '', courseId ? 'ประกาศในวิชา' : 'ประกาศหน้าแรก');
+      if (courseId) { var back = khit.link('btn line small', 'กลับภาพรวม', '#progress/' + courseId); var hb = el('div', 'head'); hb.append(head, back); head = hb; }
       var list = r.news.map(function (a) { return item(courseId, a, r.admin); });
       if (!list.length) list = [el('p', 'mut', 'ยังไม่มีประกาศ')];
       box.replaceChildren.apply(box, [head, form(courseId, r)].concat(list));
