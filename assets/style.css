@@ -675,9 +675,9 @@ select:disabled{opacity:.6;cursor:not-allowed}
 /* ฟอร์มใบงาน/แบบทดสอบ: จอกว้างแบ่งซ้ายเนื้อหา ขวาตั้งค่า */
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .fgrid>.fhead{margin:0}
-.fgrid .fside{flex-direction:column;align-items:stretch;gap:8px;align-content:flex-start}
+.fgrid .fside{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;align-content:flex-start}
 .fgrid .fside>h3{margin:0 0 4px;font-size:16px}
-.fgrid .fside>.field{flex:none}
+.fgrid .fside>.field,.fgrid .fside>.check{flex:none}
 .fgrid .fside>.btn{margin-top:8px}
 @media (min-width:1100px){
   .fgrid{grid-template-columns:minmax(0,1fr) 300px;column-gap:24px}
