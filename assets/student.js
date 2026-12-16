@@ -33,6 +33,16 @@
     });
   }
 
+  // ปุ่มลงทะเบียนมุมขวาบน: เปิด/ปิดฟอร์ม
+  function setJoin(open, focus) {
+    var box = $('joinbox'), b = $('joinToggle');
+    box.hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+    b.classList.toggle('line', open);
+    if (open && focus) { var first = box.querySelector('input'); if (first) first.focus(); }
+  }
+  $('joinToggle').onclick = function () { setJoin($('joinbox').hidden, true); };
+
   function loadCourses() {
     var box = $('enrolled');
     if (!box.children.length) box.replaceChildren(el('div', 'sk'));
@@ -40,7 +50,7 @@
       if (location.hash.slice(1) !== 'courses') return;
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
       prefill(r.enrollments);
-      if (!r.enrollments.length || (inviteCode && form.elements.code.value)) $('joinbox').open = true;
+      if (!r.enrollments.length || (inviteCode && form.elements.code.value)) setJoin(true);
       box.replaceChildren.apply(box, khit.coursesPage(r.enrollments, loadCourses, inviteCard(r.enrollments)));
     });
   }
@@ -81,7 +91,7 @@
       if (!r.ok) return khit.toast(r.error, true);
       khit.toast(r.status === 'approved' ? 'เข้าห้องเรียบร้อย' : r.late ? 'เลยช่วงลงทะเบียนแล้ว ส่งคำขอให้ครูพิจารณา' : 'ส่งคำขอแล้ว รอครูอนุมัติ');
       form.elements.code.value = '';
-      $('joinbox').open = false;
+      setJoin(false);
       if (location.hash === '#courses') loadCourses(); else location.hash = 'courses';
     });
   });

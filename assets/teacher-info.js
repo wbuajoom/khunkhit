@@ -15,13 +15,13 @@
       ['hours', 'ชั่วโมงทั้งรายวิชา', 5, 0, 'เช่น 20'],
       ['rooms', 'ห้องที่เรียน', 80, 0, 'ม.2/1, ม.2/2']
     ]],
-    ['คำอธิบายรายวิชา', [['about', 'คำอธิบายรายวิชา', 4000, 7, '']]],
-    ['ตัวชี้วัดหรือผลการเรียนรู้', [['outcomes', 'พิมพ์ทีละข้อ ขึ้นบรรทัดใหม่', 6000, 8, '']]],
-    ['คะแนนและการวัดผล', [['assessment', 'รายละเอียดคะแนนและการวัดผล', 4000, 6, 'เช่น ระหว่างเรียน 70 ปลายภาค 30 และเกณฑ์การตัดสิน']]],
+    ['คำอธิบายรายวิชา', [['about', 'คำอธิบายรายวิชา', 4000, 5, '']]],
+    ['ตัวชี้วัดหรือผลการเรียนรู้', [['outcomes', 'พิมพ์ทีละข้อ ขึ้นบรรทัดใหม่', 6000, 6, '']]],
+    ['คะแนนและการวัดผล', [['assessment', 'รายละเอียดคะแนนและการวัดผล', 4000, 4, 'เช่น ระหว่างเรียน 70 ปลายภาค 30 และเกณฑ์การตัดสิน']]],
     ['อื่น ๆ', [
-      ['competencies', 'สมรรถนะและคุณลักษณะอันพึงประสงค์', 2000, 4, ''],
-      ['materials', 'สื่อและอุปกรณ์ที่นักเรียนต้องเตรียม', 2000, 3, ''],
-      ['contact', 'ช่องทางติดต่อครู และเวลาที่ครูตอบ', 1000, 3, '']
+      ['competencies', 'สมรรถนะและคุณลักษณะอันพึงประสงค์', 2000, 3, ''],
+      ['materials', 'สื่อและอุปกรณ์ที่นักเรียนต้องเตรียม', 2000, 2, ''],
+      ['contact', 'ช่องทางติดต่อครู และเวลาที่ครูตอบ', 1000, 2, '']
     ]]
   ];
   var WIDE = ['title'];
@@ -55,7 +55,10 @@
       form.append(card);
     });
     var save = el('button', 'btn', 'บันทึกข้อมูลรายวิชา'); save.type = 'submit';
-    form.append(save);
+    save.prepend(khit.icon('save'));
+    var bar = el('div', 'savebar');
+    bar.append(el('p', 'mut', 'ข้อมูลที่แก้จะยังไม่เปลี่ยนจนกว่าจะกดบันทึก'), save);
+    form.append(bar);
     form.onsubmit = function (ev) {
       ev.preventDefault();
       var info = {};
@@ -68,12 +71,16 @@
         khit.toast('บันทึกแล้ว');
       });
     };
-    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), form, khit.shareCard(id, !!r.course.shared, !!r.course.template, !!khit.isAdmin), closing(id, r.course), khit.deleteCard(id, r.course));
+    // คอมพิวเตอร์: ฟอร์มข้อมูลอยู่ซ้าย คำสั่งจัดการวิชาแยกโซนอยู่ขวา (บันทึก = ปลอดภัย, ปิดวิชา = ระวัง, ลบ = อันตราย)
+    var side = el('div', 'sidecol sticky'), cols = el('div', 'cols info-cols');
+    side.append(el('p', 'zonelabel', 'จัดการวิชา'), khit.shareCard(id, !!r.course.shared, !!r.course.template, !!khit.isAdmin), closing(id, r.course), khit.deleteCard(id, r.course));
+    cols.append(form, side);
+    $('info').replaceChildren(el('h1', '', 'ข้อมูลรายวิชา'), el('p', 'mut', 'นักเรียนในวิชาเปิดอ่านได้ ช่องที่เว้นว่างจะไม่แสดง'), cols);
   }
 
   // ปิดวิชาเมื่อจบเทอม: ข้อมูลยังอยู่ครบ เปิดกลับได้
   function closing(id, c) {
-    var box = el('section', 'card');
+    var box = el('section', 'card zone caution');
     box.append(el('h2', '', c.closed ? 'วิชานี้ปิดแล้ว' : 'ปิดวิชา'));
     if (c.termEnded && !c.closed) box.append(el('p', 'warn', 'เลยวันจบภาคเรียนแล้ว'));
     box.append(el('p', 'mut', 'เมื่อปิด นักเรียนยังเปิดดูได้ แต่ส่งงาน ทำแบบทดสอบ และลงทะเบียนไม่ได้ คะแนนแก้ได้เฉพาะคนที่ติด ร (ตั้ง ร ในหน้าคะแนน)'));

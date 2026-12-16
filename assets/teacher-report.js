@@ -2,7 +2,7 @@
 (function () {
   var $ = khit.$, el = khit.el;
 
-  function stat(n, label) { var b = el('div', 'stat'); b.append(el('b', '', String(n)), document.createTextNode(label)); return b; }
+  function stat(n, label, color) { var b = el('div', 'card stat ' + (color || '')); b.append(el('b', '', String(n)), el('p', 'mut', label)); return b; }
 
   function csv(r) {
     var head = ['วิชา', 'ครู', 'สถานะ', 'นักเรียน', 'รออนุมัติ', 'งาน', 'รอตรวจ', 'ส่งงาน %', 'ค้างส่ง', 'ช้ากว่าแผน', 'หายเกิน 7 วัน', 'ต้องติดตาม', 'ประกาศผล'];
@@ -24,8 +24,8 @@
       var r = res[0], t = res[1];
       if (location.hash.indexOf('#report') !== 0) return;
       if (!r.ok) return box.replaceChildren(el('p', 'mut', r.error));
-      var head = el('div', 'head'), pick = el('select'), tools = el('div', 'acts');
-      pick.setAttribute('aria-label', 'ภาคเรียน');
+      var head = el('div', 'head'), pick = el('select'), tools = el('div', 'acts'), pickBox = el('label', 'pick');
+      pickBox.append(khit.icon('calendar-days'), el('span', '', 'ภาคเรียน'), pick);
       var terms = t.ok ? t.terms : [];
       if (!terms.some(function (x) { return x.key === r.term; })) pick.append(new Option('ภาคเรียนที่ ' + r.term, r.term));
       terms.forEach(function (x) { pick.append(new Option('ภาคเรียนที่ ' + x.key, x.key)); });
@@ -35,12 +35,12 @@
       print.type = exp.type = 'button';
       print.onclick = function () { window.print(); };
       exp.onclick = function () { csv(r); };
-      tools.append(pick, exp, print);
+      tools.append(pickBox, exp, print);
       head.append(el('h1', '', 'รายงานภาพรวม ภาคเรียนที่ ' + r.term), tools);
       var T = r.total, stats = el('div', 'stats');
-      stats.append(stat(T.courses, 'วิชา (เปิด ' + T.open + ')'), stat(T.teachers, 'ครูผู้สอน'), stat(T.students, 'นักเรียน (คน)'), stat(T.submitPct === null ? '–' : T.submitPct + '%', 'อัตราส่งงาน'));
+      stats.append(stat(T.courses, 'วิชา (เปิด ' + T.open + ')', ''), stat(T.teachers, 'ครูผู้สอน', 'green'), stat(T.students, 'นักเรียน (คน)', ''), stat(T.submitPct === null ? '–' : T.submitPct + '%', 'อัตราส่งงาน', 'green'));
       var stats2 = el('div', 'stats');
-      stats2.append(stat(T.risk, 'ต้องติดตาม (คน-วิชา)'), stat(T.waiting, 'งานรอตรวจ'), stat(T.pending, 'รออนุมัติเข้าเรียน'), stat(T.announced, 'วิชาที่ประกาศผลแล้ว'));
+      stats2.append(stat(T.risk, 'ต้องติดตาม (คน-วิชา)', 'red'), stat(T.waiting, 'งานรอตรวจ', 'amber'), stat(T.pending, 'รออนุมัติเข้าเรียน', 'amber'), stat(T.announced, 'วิชาที่ประกาศผลแล้ว', 'green'));
       var table = el('table', 'stack-sm'), th = el('tr', 'th');
       ['วิชา', 'ครู', 'นักเรียน', 'ส่งงาน', 'รอตรวจ', 'ต้องติดตาม', 'สถานะ'].forEach(function (h) { th.append(el('th', '', h)); });
       table.append(th);
@@ -52,7 +52,7 @@
           td('ส่งงาน', x.submitPct === null ? '–' : x.submitPct + '%'), td('รอตรวจ', x.waiting), td('ต้องติดตาม', x.risk), st);
         table.append(tr);
       });
-      var wrap = el('div', 'tablewrap'); wrap.append(table);
+      var wrap = el('div', 'card tablewrap'); wrap.append(table);
       var note = el('p', 'mut', 'อัตราส่งงาน = งานที่ส่งแล้ว ÷ (นักเรียน × งานที่เผยแพร่) ต้องติดตาม = มีงานค้างส่ง ช้ากว่าแผน หรือไม่ได้เข้าระบบเกิน 7 วัน');
       box.replaceChildren(head, stats, stats2, r.rows.length ? wrap : el('p', 'mut', 'ยังไม่มีวิชาในภาคเรียนนี้'), note);
     });

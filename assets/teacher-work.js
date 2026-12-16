@@ -126,9 +126,9 @@
   var target = null;
   function drawWorks(r) {
     var into = target;
-    var list = el('section', 'card list');
-    list.append(el('h2', '', 'งานที่มอบหมาย'));
-    if (!r.works.length) list.append(el('p', 'mut', 'ยังไม่มีงาน สร้างงานแรกด้านล่าง'));
+    var list = el('section', 'card list sticky scroll');
+    list.append(el('h2', '', 'คลังใบงานและแบบทดสอบ'));
+    if (!r.works.length) list.append(el('p', 'mut', 'ยังไม่มีงาน เริ่มสร้างได้ที่ช่องสร้างใบงาน/แบบทดสอบ'));
     r.works.forEach(function (w) {
       var row = link('row item', '', '#work/' + courseId + '/' + w.workId), who = el('span', 'who'), text = el('span'), side = el('span', 'acts');
       text.append(el('b', '', w.title), el('p', 'mut', workMeta(w).concat('ให้คะแนนแล้ว ' + w.graded + ' จาก ' + r.students + ' คน').join(' · ')));
@@ -149,16 +149,19 @@
       Array.prototype.forEach.call(pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); });
       holder.replaceChildren(workForm(r.categories, null, done, kind));
     }
-    [['submit', 'ใบงาน'], ['quiz', 'แบบทดสอบ']].forEach(function (k) {
-      var b = button('btn small', k[1], function () { pick(k[0]); }); b.dataset.kind = k[0]; pills.append(b);
+    [['submit', 'สร้างใบงาน', 'clipboard-pen'], ['quiz', 'สร้างแบบทดสอบ', 'list-checks']].forEach(function (k) {
+      var b = button('btn', k[1], function () { pick(k[0]); }); b.dataset.kind = k[0]; b.prepend(khit.icon(k[2])); pills.append(b);
     });
     pick(newKind);
-    var head = title('คลังใบงานและแบบทดสอบ');
-    if (!into) return show([head, list, pills, holder]);
+    var head = title('สร้างใบงาน/แบบทดสอบ');
+    // คอมพิวเตอร์: คลังอยู่ซ้าย ตัวสร้างอยู่ขวา ; มือถือเรียงลงมา
+    var maker = el('div', 'stack');
+    maker.append(el('p', 'zonelabel', 'เลือกประเภทที่จะสร้าง'), pills, holder);
+    if (!into) { var cols = el('div', 'cols lib-left'); cols.append(list, maker); return show([head, cols]); }
     // มาจากหน้าเนื้อหา: แสดงฟอร์มสร้างก่อน
     var note = el('div', 'warn', 'สร้างเสร็จแล้วจะใส่ใน' + (khit.pendingUnit || 'หน่วยที่เลือก') + ' ให้อัตโนมัติ ');
     note.append(link('', 'ยกเลิก', '#content/' + courseId));
-    show([head, note, pills, holder]);
+    show([head, note, maker]);
   }
 
   // ---------- งานหนึ่งชิ้น: ตรวจและให้คะแนน ----------
@@ -476,7 +479,11 @@
     load('gradeBook', { final: finalMode }, function (r) {
       var open = !!$('content').querySelector('details[open]');
       var set = settings(r); set.open = open;
-      show([title('สมุดคะแนน'), gradeTable(r), announceCard(r), set]);
+      var side = el('div', 'sidecol sticky');
+      side.append(announceCard(r), set);
+      var cols = el('div', 'cols grade-cols');
+      cols.append(gradeTable(r), side);
+      show([title('สมุดคะแนน'), cols]);
     });
   }
 

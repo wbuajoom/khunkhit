@@ -512,3 +512,35 @@ dialog.guidebox::backdrop{background:rgba(20,20,40,.5)}
 .chatform{display:grid;gap:8px}
 .chatform textarea{width:100%}
 @media print{.chat{display:none}}
+
+/* ดรอปดาวน์: หน้าตาเดียวกันทั้งระบบ (ลูกศรสีหลัก มุมมน ขอบเดียวกับช่องกรอก) */
+select,.field select,td select{appearance:none;-webkit-appearance:none;background-color:#fff;color:var(--ink);cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234338CA' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;background-size:16px;padding-right:34px}
+select:disabled{opacity:.6;cursor:not-allowed}
+.pick{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut);margin:0}
+.pick svg.ic{width:18px;height:18px;color:var(--pri)}
+.pick select{min-height:42px;border:1px solid var(--edge);border-radius:10px;font:inherit;font-size:15px;padding-left:12px}
+
+/* โซนคำสั่งที่ผลต่างกัน: บันทึก (ปลอดภัย) / ปิดวิชา (ระวัง) / ลบ (อันตราย) */
+.zone{border-left:5px solid var(--pri)}
+.zone.caution{background:#FFFBEB;border-color:#F3D27A;border-left-color:#F6C23E}
+.card.zone.caution{--head:#F6C23E}
+.zone.caution>h2:first-child{color:#2E2100}
+.zone.danger{background:#FFF5F7;border-color:#F4B6C9;border-left-color:#BE185D}
+.card.zone.danger{--head:#BE185D}
+.zonelabel{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em;margin:2px 0 -4px}
+.savebar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;justify-content:space-between;background:rgba(255,255,255,.96);border:1px solid var(--edge);border-left:5px solid var(--pri);border-radius:12px;padding:10px 14px;box-shadow:0 -4px 14px rgba(30,27,58,.08)}
+.savebar p{margin:0}
+.savebar .btn{margin:0;min-width:200px}
+.sidecol{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:900px){
+  .cols.lib-left{grid-template-columns:minmax(300px,1fr) minmax(0,1.8fr)}
+  .cols.info-cols{grid-template-columns:minmax(0,2.3fr) minmax(280px,1fr)}
+  .cols.grade-cols{grid-template-columns:minmax(0,2.4fr) minmax(300px,1fr)}
+  .cols .sticky{position:sticky;top:12px}
+}
+@media (max-width:699px){.savebar{flex-direction:column;align-items:stretch}.savebar .btn{width:100%}}
+@media print{.savebar,.zone{display:none!important}}
+.cols .sticky.scroll{max-height:calc(100vh - 24px);overflow-y:auto}
+@media (max-width:899px){.cols .sticky.scroll{max-height:none}}

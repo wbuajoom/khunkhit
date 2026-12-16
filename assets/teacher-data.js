@@ -68,7 +68,7 @@
 
   // การ์ดลบวิชา (หน้าข้อมูลรายวิชา): ต้องปิดวิชาก่อนและพิมพ์ชื่อวิชายืนยัน
   khit.deleteCard = function (id, c) {
-    var box = el('section', 'card');
+    var box = el('section', 'card zone danger');
     box.append(el('h2', '', 'ลบวิชาถาวร'));
     if (!c.closed) {
       box.append(el('p', 'mut', 'ปิดวิชาก่อน จึงจะลบได้'));

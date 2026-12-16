@@ -31,9 +31,9 @@
   <main class="page">
     <div id="course" hidden></div>
     <div id="joinpage" class="stack" hidden>
-      <h1 class="plain">วิชาของฉัน</h1>
-      <details id="joinbox" class="card">
-        <summary class="text">ลงทะเบียนวิชาใหม่</summary>
+      <div class="head"><h1 class="plain">วิชาของฉัน</h1><div class="btns"><button class="btn" id="joinToggle" type="button" aria-expanded="false" aria-controls="joinbox">ลงทะเบียนวิชาใหม่</button></div></div>
+      <section id="joinbox" class="card" hidden>
+        <h2>กรอกข้อมูลลงทะเบียน</h2>
         <p class="mut">กรอกรหัสห้องที่ได้จากครู แล้วรอครูอนุมัติ</p>
         <form id="join" class="formrow">
           <label class="field wide">รหัสห้องจากครู<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off"></label>
@@ -43,7 +43,7 @@
           <label class="field num">เลขที่<input name="number" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3"></label>
           <button class="btn full" type="submit">ส่งคำขอเข้าเรียน</button>
         </form>
-      </details>
+      </section>
       <div id="enrolled" class="stack"></div>
     </div>
     <div id="allpage" class="stack" hidden></div>
