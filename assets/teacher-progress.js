@@ -146,11 +146,13 @@
       if (!r.ok) return $('content').replaceChildren(el('p', 'mut', r.error));
       khit.setCourse(r.course);
       var grid = el('div', 'cols wide-left');
-      var side = el('div', 'sidecol');
-      side.append(queueCard(r, courseId), newsCard(n, courseId));
-      grid.append(followUp(r, courseId), side);
-      var nodes = [stats(r, courseId), grid, pace(r), table(r)].filter(Boolean);
-      $('content').replaceChildren.apply($('content'), nodes);
+      grid.append(followUp(r, courseId), queueCard(r, courseId));
+      // ซ้าย: ภาพรวมเดิมทั้งหมด ; ขวา: ประกาศในวิชา (เหมือนหน้าข้อมูลรายวิชา)
+      var left = el('div', 'stack'), side = el('div', 'sidecol sticky'), cols = el('div', 'cols info-cols');
+      left.append.apply(left, [stats(r, courseId), grid, pace(r), table(r)].filter(Boolean));
+      side.append(newsCard(n, courseId));
+      cols.append(left, side);
+      $('content').replaceChildren(cols);
     });
   };
 })();
