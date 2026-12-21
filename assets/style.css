@@ -753,8 +753,20 @@ select:disabled{opacity:.6;cursor:not-allowed}
 
 /* จอคอม (1200 ขึ้นไป): เปิดรายการแล้วรายละเอียดขึ้นคอลัมน์ขวาสุด ห้องยังกว้างที่สุด คอลัมน์กลางแคบ ห้องกับสารบัญหน่วยอยู่ซ้ายของมัน */
 @media (min-width:1200px){
-  body.student .page:has(#course .libitemcard:not([hidden])){max-width:1700px}
-  .coursegrid:has(.libitemcard:not([hidden])){grid-template-columns:minmax(420px,1fr) 310px minmax(360px,440px);gap:0 20px}
-  .coursegrid:has(.libitemcard:not([hidden])) .libitemcard{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
+  body.student .page:has(#course .libitemcard){max-width:1700px}
+  .coursegrid:has(.libitemcard){grid-template-columns:minmax(420px,1fr) 310px minmax(360px,440px);gap:0 20px}
+  .coursegrid:has(.libitemcard) .libitemcard{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
 }
 .libitemcard .libitem{border:0;padding:0;margin:0}
+
+/* การ์ดเนื้อหาจอแคบ: ซ่อนตอนยังไม่เปิดรายการ ; จอกว้างเว้นคอลัมน์ไว้ตลอดเพื่อให้เลย์เอาต์ไม่กระโดด */
+.libitemcard.empty{display:none}
+@media (min-width:1200px){.libitemcard.empty{display:block;background:transparent;box-shadow:none;border-style:dashed}}
+@keyframes libfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.libitemcard>*{animation:libfade .28s ease both}
+.libpanel .tl-item{transition:background-color .2s}
+@media (prefers-reduced-motion:reduce){.libitemcard>*{animation:none}}
+.libitemcard.empty{padding:16px;display:none}
+@media (min-width:1200px){.libitemcard.empty{display:block}}
+.libitemcard.empty>h2{background:none;color:var(--mut);padding:0;margin:0 0 4px;font-size:14px;border-radius:0}
+.libitemcard.empty>p{padding:0;margin:0}
