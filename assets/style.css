@@ -751,10 +751,10 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libitemh{font-size:16px;margin:0}
 .libpanel .tl-item.active{background:var(--tint);border-radius:10px}
 
-/* จอกว้างมาก (1680 ขึ้นไป): เปิดรายการแล้วเนื้อหาขึ้นคอลัมน์ขวาสุด (จอเล็กกว่านั้นเก็บห้องไว้ใหญ่ เนื้อหาอยู่ใต้การ์ดหน่วย) ห้องกับสารบัญหน่วยอยู่ซ้ายของมัน */
-@media (min-width:1680px){
-  body.student .page:has(#course .libitemcard:not([hidden])){max-width:1620px}
-  .coursegrid:has(.libitemcard:not([hidden])){grid-template-columns:minmax(360px,1fr) 340px minmax(380px,460px)}
+/* จอคอม (1200 ขึ้นไป): เปิดรายการแล้วรายละเอียดขึ้นคอลัมน์ขวาสุด ห้องยังกว้างที่สุด คอลัมน์กลางแคบ ห้องกับสารบัญหน่วยอยู่ซ้ายของมัน */
+@media (min-width:1200px){
+  body.student .page:has(#course .libitemcard:not([hidden])){max-width:1700px}
+  .coursegrid:has(.libitemcard:not([hidden])){grid-template-columns:minmax(420px,1fr) 310px minmax(360px,440px);gap:0 20px}
   .coursegrid:has(.libitemcard:not([hidden])) .libitemcard{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
 }
 .libitemcard .libitem{border:0;padding:0;margin:0}
