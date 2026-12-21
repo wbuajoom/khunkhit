@@ -748,3 +748,6 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libpanel .chat>h2:first-child{margin:0;padding:0;background:none;color:var(--ink);border-radius:0;font-size:15px}
 .libpanel .timeline .tl-unit{padding-bottom:0}
 .libpanel .timeline .tl-unit::before{display:none}
+.libitem{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.libitemh{font-size:16px;margin:0}
+.libpanel .tl-item.active{background:var(--tint);border-radius:10px}

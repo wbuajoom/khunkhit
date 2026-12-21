@@ -301,7 +301,7 @@
       return row;
     }
     // รายการของหน่วยแบบเดียวกับมุมมองรายการ: เส้นไทม์ไลน์ ไอคอนสถานะ ข้อความความคืบหน้า
-    function unitTimeline(i) {
+    function unitTimeline(i, active) {
       var u = units[i], waits = u.complete && u.items.some(khit.isWaiting), line = el('div', 'timeline');
       var box = el('details', 'tl-unit' + (waits ? ' checking' : u.complete ? ' passed' : '')), top = el('summary', 'unit'), who = el('div', 'who');
       var meta = !u.count ? 'ยังไม่มีรายการ' : waits ? 'ส่งครบแล้ว รอครูตรวจ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
@@ -312,7 +312,7 @@
       box.open = true; box.append(top);
       var list = el('div', 'list');
       u.items.forEach(function (it) {
-        var row = inlineRow(it); row.classList.add('tl-item');
+        var row = inlineRow(it); row.classList.add('tl-item'); if (it === active) row.classList.add('active');
         row.prepend(khit.isWaiting(it) ? khit.hourglass('mini') : it.done ? khit.tick('mini') : el('span', 'dot'));
         list.append(row);
       });
@@ -338,25 +338,25 @@
       } else if (v.t === 'item') {
         var iu = units[v.i], it = iu.items[v.k];
         if (!it) return show({ t: 'shelf', i: v.i });
-        var back = el('button', 'btn line small', '\u2190 ชั้นหน่วยที่ ' + (v.i + 1)); back.type = 'button'; back.onclick = function () { goTo('shelf:' + v.i); };
-        var act = el('div', 'libact'), foot = el('div', 'stack');
-        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title));
+        // การ์ดหน่วยเป็นสารบัญ (เลือกรายการอื่นได้ตลอด) แล้วเนื้อหาของรายการที่เปิดอยู่ใต้สารบัญ
+        v.tl = unitTimeline(v.i, it);
+        var act = el('div', 'libact'), foot = el('div', 'stack'), body = el('div', 'stack libitem');
+        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title), v.tl, body);
         if (it.kind === 'work') {
           // ใบงานและแบบทดสอบทำในห้องได้เลย ไม่เปลี่ยนหน้า (ข้อสอบเต็มจอเหมือนเดิม)
-          var host = el('div', 'stack libwork'); act.append(back);
-          nodes.push(host, act);
+          var host = el('div', 'stack libwork'); body.append(host);
           setTimeout(function () { if (view === v) khit.showStudentWork(id, it.refId, host); }, 0);
         } else {
-          nodes = nodes.concat(khit.lessonCore(it));
+          khit.lessonCore(it).forEach(function (n) { body.append(n); });
           var nx = nextOf(v.i, v.k), nextBtn = null;
           if (nx) { nextBtn = el('button', 'btn', 'ไปต่อ: ' + nx.item.title); nextBtn.type = 'button'; nextBtn.onclick = function () { openNext(nx); }; }
           var drawFoot = function (saved) {
             var ns = saved ? [khit.chip(['บันทึกว่าเรียนแล้ว', 'ok'])] : [];
-            act.replaceChildren.apply(act, [back].concat(nextBtn ? [nextBtn] : []));
+            act.replaceChildren.apply(act, nextBtn ? [nextBtn] : []);
             foot.replaceChildren.apply(foot, ns);
           };
           drawFoot(it.done);
-          nodes.push(foot, act);
+          body.append(foot, act);
           markItem(it, v, drawFoot);
         }
       } else if (v.t === 'board') {
@@ -384,13 +384,19 @@
       }
       panel.replaceChildren.apply(panel, nodes);
     }
+    // วาดสารบัญของหน่วยที่เปิดอยู่ใหม่ให้เครื่องหมายถูกตรงกับข้อมูลล่าสุด โดยไม่แตะเนื้อหาด้านล่าง
+    function retl() {
+      if (view.t !== 'item' || !view.tl || !view.tl.isConnected || !units[view.i]) return;
+      var cur = units[view.i].items[view.k], nt = unitTimeline(view.i, cur);
+      view.tl.replaceWith(nt); view.tl = nt;
+    }
     function refreshPath() {
       if (khit.dropPathCache) khit.dropPathCache(id);
       return khit.api('myPath', { courseId: id }).then(function (p) {
         if (!p.ok || !root.isConnected) return;
         path = p; sync();
         var nn = khit.currentUnit(p); nowUnit = nn ? nn.unit : null;
-        drawScene(); drawPager();
+        drawScene(); drawPager(); retl();
       });
     }
     function onWorkChanged() { if (!root.isConnected) return window.removeEventListener('khit-work-changed', onWorkChanged); refreshPath(); }
@@ -418,7 +424,7 @@
           var cur = it.itemId;
           path = p; sync(); nowUnit = units.indexOf(nowUnit) >= 0 ? nowUnit : null;
           var nn = khit.currentUnit(p); nowUnit = nn ? nn.unit : null;
-          drawScene(); drawPager();
+          drawScene(); drawPager(); retl();
           if (view.t === 'item' && units[view.i] && units[view.i].items[view.k] && units[view.i].items[view.k].itemId === cur) drawFoot(true);
         });
       });
