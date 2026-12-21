@@ -68,6 +68,8 @@
       paint(khit.libraryMode());
     }
     grid.append(notes, main);
+    // ห้องสมุดบนจอคอมวางการ์ดวิชาไว้คอลัมน์ขวาพร้อมกับอย่างอื่น จึงให้การ์ดอยู่ในกริดเดียวกัน
+    if (khit.library && path.units.length) grid.prepend(nodes.shift());
     nodes.push(grid);
     $('course').replaceChildren.apply($('course'), nodes);
   }

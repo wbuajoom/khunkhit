@@ -455,6 +455,8 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
   .coursegrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
   .coursegrid>.side{grid-column:2;grid-row:1}
   .coursegrid>.main{grid-column:1;grid-row:1}
+  .coursegrid>.hero{grid-column:1/-1;grid-row:1}
+  .coursegrid>.hero~.side,.coursegrid>.hero~.main{grid-row:2}
   .coursegrid>.side:empty{display:none}
   .coursegrid:has(.side:empty){grid-template-columns:minmax(0,1fr)}
   .coursegrid:has(.side:empty)>.main{grid-column:1}
@@ -721,14 +723,15 @@ select:disabled{opacity:.6;cursor:not-allowed}
 @media (min-width:900px){
   body.student .page:has(#course .lib){max-width:1360px}
   body.student #course:has(.lib){max-width:none}
-  .coursegrid:has(.lib){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto auto 1fr;gap:0 24px;align-items:start}
+  .coursegrid:has(.lib){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto auto auto 1fr;gap:0 24px;align-items:start}
   .coursegrid:has(.lib)>.main,.coursegrid:has(.lib)>.main>.stack,.coursegrid:has(.lib) .lib{display:contents}
-  .coursegrid:has(.lib)>.main>.libseg{grid-column:2;grid-row:1;margin-bottom:12px}
-  .coursegrid:has(.lib) .libroom{grid-column:1;grid-row:1/span 5;margin-bottom:0}
-  .coursegrid:has(.lib) .libpager{grid-column:2;grid-row:2;margin-bottom:12px}
-  .coursegrid:has(.lib) .libtoc{grid-column:2;grid-row:3;margin-bottom:12px}
-  .coursegrid:has(.lib) .libpanel{grid-column:2;grid-row:4;margin-bottom:12px}
-  .coursegrid:has(.lib)>.side{grid-column:2;grid-row:5}
+  .coursegrid:has(.lib)>.hero{grid-column:2;grid-row:1;margin-bottom:12px}
+  .coursegrid:has(.lib)>.main>.libseg{grid-column:2;grid-row:2;margin-bottom:12px}
+  .coursegrid:has(.lib) .libroom{grid-column:1;grid-row:1/span 6;margin-bottom:0}
+  .coursegrid:has(.lib) .libpager{grid-column:2;grid-row:3;margin-bottom:12px}
+  .coursegrid:has(.lib) .libtoc{grid-column:2;grid-row:4;margin-bottom:12px}
+  .coursegrid:has(.lib) .libpanel{grid-column:2;grid-row:5;margin-bottom:12px}
+  .coursegrid:has(.lib)>.side{grid-column:2;grid-row:6}
 }
 .hero .heroinfo{position:absolute;top:14px;right:18px;align-self:auto;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.6);border-radius:18px;font-size:13px;font-weight:700}
 .hero .heroinfo:hover{background:rgba(255,255,255,.16)}
