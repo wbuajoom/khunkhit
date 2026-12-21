@@ -189,7 +189,11 @@
     var me2 = el('button', 'libme-btn', 'ปรับตัวละคร');
     me2.type = 'button'; me2.onclick = function () { openCustomizer(); };
     roomBox.append(svg, me2);
-    itemCard.hidden = true;
+    function emptyItem() {
+      itemCard.classList.add('empty');
+      var h = el('h2', '', 'เนื้อหารายการ'); itemCard.replaceChildren(h, el('p', 'mut', 'แตะหนังสือบนชั้น หรือเลือกรายการจากการ์ดหน่วย เนื้อหาจะขึ้นที่นี่'));
+    }
+    emptyItem();
     root.append(roomBox, pager, tocBox, panel, itemCard);
 
     var start = nowUnit ? Math.floor(units.indexOf(nowUnit) / PAGE) * PAGE : 0;
@@ -388,8 +392,8 @@
       }
       panel.replaceChildren.apply(panel, nodes);
       // เนื้อหารายการอยู่การ์ดแยก ; จอกว้างจะอยู่คอลัมน์ขวาสุด จอแคบอยู่ใต้การ์ดหน่วย
-      if (itemBody) { itemCard.replaceChildren(itemBody); itemCard.hidden = false; }
-      else { itemCard.replaceChildren(); itemCard.hidden = true; }
+      if (itemBody) { itemCard.classList.remove('empty'); itemCard.replaceChildren(itemBody); }
+      else emptyItem();
     }
     // วาดสารบัญของหน่วยที่เปิดอยู่ใหม่ให้เครื่องหมายถูกตรงกับข้อมูลล่าสุด โดยไม่แตะเนื้อหาด้านล่าง
     function retl() {
