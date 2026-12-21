@@ -72,11 +72,9 @@
     $('course').replaceChildren.apply($('course'), nodes);
   }
 
-  function renderLesson(path, id, itemId) {
-    var all = flat(path), at = all.findIndex(function (x) { return x.item.itemId === itemId; });
-    if (at < 0) return $('course').replaceChildren(link('btn line', 'กลับไปหน้าวิชา', '#course/' + id), el('p', 'mut', 'รายการนี้ยังไม่เปิดให้เรียน'));
-    var unit = all[at].unit, it = all[at].item, box = el('div', 'stack lesson');
-    box.append(khit.hero(path.course.color, 'หน่วย ' + (path.units.indexOf(unit) + 1) + ': ' + unit.title, path.course.title, '#course/' + id));
+  // เนื้อหาของรายการหนึ่ง (วิดีโอ ชื่อ ข้อความครู ลิงก์) ใช้ทั้งหน้าบทเรียนและห้องสมุด
+  function lessonCore(it) {
+    var nodes = [];
     var yt = it.url && youtubeId(it.url);
     if (yt) {
       var frame = el('iframe', 'video');
@@ -84,19 +82,30 @@
       frame.title = it.title; frame.allowFullscreen = true;
       frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
-      box.append(frame);
+      nodes.push(frame);
     }
-    box.append(el('h2', '', it.title), el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
+    nodes.push(el('h2', '', it.title), el('p', 'mut', [khit.kinds[it.kind], khit.thaiWhen(it.liveAt), it.required ? '' : 'ไม่บังคับ'].filter(Boolean).join(' · ')));
     if (it.note) {
       var note = el('section', 'card');
       note.append(el('h2', '', it.kind === 'note' ? 'ข้อความจากครู' : it.kind === 'live' ? 'ช่องทางและรายละเอียด' : 'คำแนะนำจากครู'), el('p', 'note', it.note));
-      box.append(note);
+      nodes.push(note);
     }
     if (/^https:\/\//i.test(it.url)) {
       var open = link('btn line', it.kind === 'live' ? 'เปิดช่องทางนัดหมาย' : it.kind === 'video' ? 'เปิดวิดีโอในแท็บใหม่' : 'เปิดเนื้อหา', it.url);
       open.target = '_blank'; open.rel = 'noopener noreferrer';
-      box.append(open);
+      nodes.push(open);
     }
+    return nodes;
+  }
+  khit.lessonCore = lessonCore;
+  khit.dropPathCache = function (id) { delete cache[id]; };
+
+  function renderLesson(path, id, itemId) {
+    var all = flat(path), at = all.findIndex(function (x) { return x.item.itemId === itemId; });
+    if (at < 0) return $('course').replaceChildren(link('btn line', 'กลับไปหน้าวิชา', '#course/' + id), el('p', 'mut', 'รายการนี้ยังไม่เปิดให้เรียน'));
+    var unit = all[at].unit, it = all[at].item, box = el('div', 'stack lesson');
+    box.append(khit.hero(path.course.color, 'หน่วย ' + (path.units.indexOf(unit) + 1) + ': ' + unit.title, path.course.title, '#course/' + id));
+    box.append.apply(box, lessonCore(it));
     // ไม่ต้องติ๊กเอง: เปิดหน้านี้แล้วนับว่าเรียน ; ปุ่มไปต่อเติมทีหลังโดยไม่วาดหน้าใหม่ วิดีโอจึงไม่เริ่มใหม่
     var foot = el('div', 'stack');
     function drawFoot(p, saved) {
