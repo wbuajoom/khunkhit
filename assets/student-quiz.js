@@ -241,7 +241,7 @@
   }
 
   khit.showQuiz = function (courseId, w, color) {
-    color = color || '#0F766E';
+    color = color || '#1B7F68';
     if (w.sub && w.sub.status === 'graded') {
       var want = location.hash;
       return khit.api('quizResult', { courseId: courseId, workId: w.workId }).then(function (r) {

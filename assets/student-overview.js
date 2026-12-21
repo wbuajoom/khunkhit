@@ -67,7 +67,7 @@
     if (h.reminders.length) {
       h.reminders.forEach(function (r) {
         var x = reminder(r), row = link('row', '', x[0]);
-        row.append(dot(r.color || '#4838c8'), two(x[1], x[2]), khit.chip(x[3]));
+        row.append(dot(r.color || '#0B6FB0'), two(x[1], x[2]), khit.chip(x[3]));
         rem.append(row);
       });
     } else rem.append(el('p', 'mut', 'ตามแผนดีอยู่ ไม่มีเรื่องที่ต้องรีบทำ'));

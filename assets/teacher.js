@@ -75,7 +75,7 @@
     $('backLink').hidden = !location.hash;
     var head = document.querySelector('.thead');
     head.classList.toggle('incourse', !!current);
-    head.style.setProperty('--c', (c && c.color) || '#4338CA');
+    head.style.setProperty('--c', (c && c.color) || '#0B6FB0');
     $('hello').textContent = current ? (c ? c.title : '') : 'สวัสดี ' + me.name;
     $('subtitle').textContent = current ? (c ? [c.term ? 'ภาคเรียนที่ ' + c.term : '', c.rooms].filter(Boolean).join(' · ') : '') : 'ห้องทำงานของครู';
   }
