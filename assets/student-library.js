@@ -184,7 +184,9 @@
     var root = el('section', 'lib'), roomBox = el('div', 'libroom'), svg = document.createElementNS(NS, 'svg');
     var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), tocBox = el('details', 'libtoc');
     svg.setAttribute('viewBox', '0 20 640 540'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
-    roomBox.append(svg);
+    var me2 = el('button', 'libme-btn', 'ปรับตัวละคร');
+    me2.type = 'button'; me2.onclick = function () { openCustomizer(); };
+    roomBox.append(svg, me2);
     root.append(roomBox, pager, tocBox, panel);
 
     var start = nowUnit ? Math.floor(units.indexOf(nowUnit) / PAGE) * PAGE : 0;
@@ -302,9 +304,7 @@
       } else if (v.t === 'counter') {
         nodes.push(el('h2', '', 'ถามครู'), el('p', 'mut', 'ถามครูเรื่องงานได้ในหน้าของงานนั้น เลือกงานที่อยากถามได้เลย'), rows(works, 'ยังไม่มีใบงาน'));
       }
-      var bar = el('div', 'libact'), me2 = el('button', 'btn line small', 'ปรับตัวละคร');
-      me2.type = 'button'; me2.onclick = openCustomizer; bar.append(me2);
-      panel.replaceChildren.apply(panel, nodes.concat([bar]));
+      panel.replaceChildren.apply(panel, nodes);
     }
     function goTo(key) {
       var dest = key.indexOf('shelf:') === 0 ? { x: SHX[(+key.split(':')[1]) - start] + 0.9, y: 1.1 } : DEST[key];
@@ -329,12 +329,16 @@
       var wrap = el('div', 'libnav'); wrap.append(prev, next);
       pager.replaceChildren(span, wrap);
       tocBox.hidden = false;
-      var sum = el('summary', '', 'สารบัญหน่วย'), list = el('div', 'list');
+      var sum = el('summary', '', 'สารบัญหน่วย'), list = el('div', 'timeline');
       units.forEach(function (u, i) {
-        var a = el('button', 'row', ''), who = el('span', 'who'), st = u.locked ? khit.chip(['ล็อก', 'off']) : u.complete ? khit.chip(['ครบ', 'ok']) : khit.chip([u.done + '/' + u.count, 'off']);
-        who.append(el('b', '', (i + 1) + '. ' + u.title)); a.type = 'button'; a.append(who, st);
-        a.onclick = function () { jump(Math.floor(i / PAGE) * PAGE); tocBox.open = false; };
-        list.append(a);
+        var waits = u.complete && u.items.some(khit.isWaiting), cur = u === nowUnit;
+        var box = el('details', 'tl-unit' + (waits ? ' checking' : u.complete ? ' passed' : '') + (u.locked ? ' locked' : '')), top = el('summary', 'unit'), who = el('div', 'who');
+        var meta = u.locked ? 'เปิดเมื่อเรียนหน่วยก่อนหน้าครบ' : !u.count ? 'ยังไม่มีรายการ'
+          : waits ? 'ส่งครบแล้ว รอครูตรวจ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
+        who.append(el('b', '', u.title), el('p', 'mut', meta));
+        top.append(waits ? khit.hourglass() : u.complete ? khit.tick() : el('span', 'num ' + (cur ? 'now' : ''), String(i + 1)), who);
+        top.onclick = function (e) { e.preventDefault(); jump(Math.floor(i / PAGE) * PAGE); tocBox.open = false; };
+        box.append(top); list.append(box);
       });
       tocBox.replaceChildren(sum, list);
     }
