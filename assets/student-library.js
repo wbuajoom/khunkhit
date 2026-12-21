@@ -194,7 +194,18 @@
       var h = el('h2', '', 'เนื้อหารายการ'); itemCard.replaceChildren(h, el('p', 'mut', 'แตะหนังสือบนชั้น หรือเลือกรายการจากการ์ดหน่วย เนื้อหาจะขึ้นที่นี่'));
     }
     emptyItem();
-    root.append(roomBox, pager, tocBox, panel, itemCard);
+    // บนสุดของฝั่งเนื้อหา: สถานะทั้งวิชา (เรียนครบ / รอครูตรวจ) แล้วค่อยเป็นเนื้อหารายการ
+    var right = el('div', 'libright'), doneBox = el('div', 'libdone');
+    right.append(doneBox, itemCard);
+    function drawDone() {
+      if (!path.complete) return doneBox.replaceChildren();
+      var waiting = path.units.some(function (u) { return u.items.some(khit.isWaiting); });
+      var all = el('section', 'card ' + (waiting ? 'pendingcheck' : 'done'));
+      all.append(waiting ? khit.hourglass('big') : khit.tick('big'), el('b', '', waiting ? 'ส่งครบแล้ว รอครูตรวจ' : 'เรียนครบแล้ว'));
+      doneBox.replaceChildren(all);
+    }
+    drawDone();
+    root.append(roomBox, pager, tocBox, panel, right);
 
     var start = nowUnit ? Math.floor(units.indexOf(nowUnit) / PAGE) * PAGE : 0;
     var me = null, parts = {}, pos = lastPos[id] ? { x: lastPos[id].x, y: lastPos[id].y } : { x: 3.5, y: 2.6 }, route = [], walking = false, onArrive = null, phase = 0, face = 1, arriveT = 9, raf = 0, last = 0, lastDraw = 0, view = { t: 'idle' };
@@ -397,6 +408,7 @@
     }
     // วาดสารบัญของหน่วยที่เปิดอยู่ใหม่ให้เครื่องหมายถูกตรงกับข้อมูลล่าสุด โดยไม่แตะเนื้อหาด้านล่าง
     function retl() {
+      drawDone();
       if (view.t !== 'item' || !view.tl || !view.tl.isConnected || !units[view.i]) return;
       var cur = units[view.i].items[view.k], nt = unitTimeline(view.i, cur);
       view.tl.replaceWith(nt); view.tl = nt;
