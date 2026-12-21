@@ -728,3 +728,10 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .lib>.libtoc{grid-column:2;grid-row:2}
   .lib>.libpanel{grid-column:2;grid-row:3;position:sticky;top:16px}
 }
+
+.libroom{position:relative}
+.libme-btn{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;border:1px solid var(--edge);border-radius:18px;background:#fff;color:var(--deep);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.libme-btn:hover{background:var(--tint)}
+.libme-btn:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+.libtoc .timeline{padding:4px 0 12px}
+.libact{gap:8px;flex-wrap:wrap}
