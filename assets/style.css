@@ -747,14 +747,12 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libsel{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
 .libpanel .chat{border:0;box-shadow:none;padding:0;background:none}
 .libpanel .chat>h2:first-child{margin:0;padding:0;background:none;color:var(--ink);border-radius:0;font-size:15px}
-.libpanel .timeline .tl-unit{padding-bottom:0}
-.libpanel .timeline .tl-unit::before{display:none}
 .libitem{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .libitemh{font-size:16px;margin:0}
 .libpanel .tl-item.active{background:var(--tint);border-radius:10px}
 
-/* จอกว้าง: เปิดรายการแล้วเนื้อหาขึ้นคอลัมน์ขวาสุด ห้องกับสารบัญหน่วยอยู่ซ้ายของมัน */
-@media (min-width:1200px){
+/* จอกว้างมาก (1680 ขึ้นไป): เปิดรายการแล้วเนื้อหาขึ้นคอลัมน์ขวาสุด (จอเล็กกว่านั้นเก็บห้องไว้ใหญ่ เนื้อหาอยู่ใต้การ์ดหน่วย) ห้องกับสารบัญหน่วยอยู่ซ้ายของมัน */
+@media (min-width:1680px){
   body.student .page:has(#course .libitemcard:not([hidden])){max-width:1620px}
   .coursegrid:has(.libitemcard:not([hidden])){grid-template-columns:minmax(360px,1fr) 340px minmax(380px,460px)}
   .coursegrid:has(.libitemcard:not([hidden])) .libitemcard{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
