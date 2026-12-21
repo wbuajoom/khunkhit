@@ -64,7 +64,7 @@
       var d = !lock && u.doneAt(k), t = u.titles[k] || ('เล่ม ' + (k + 1));
       var b = '<g class="libbook" data-book="' + u.i + ':' + k + '" tabindex="0" role="button" aria-label="' + esc(t) + (d ? ' เรียนแล้ว' : '') + '">' +
         '<rect x="' + bx + '" y="' + base + '" width="12" height="' + h + '" fill="' + col + '"/><rect x="' + (bx + 2) + '" y="' + (base + h - 9) + '" width="8" height="3" fill="#fff" opacity=".55"/>';
-      if (d) b += '<circle cx="' + (bx + 6) + '" cy="' + (base + 12) + '" r="5" fill="#fff"/><path d="M' + (bx + 3.2) + ' ' + (base + 12) + 'l2 2.2l3.6-4" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      if (d) b += '<circle cx="' + (bx + 6) + '" cy="' + (base + 12) + '" r="5" fill="#fff"/><path d="M' + (bx + 3.2) + ' ' + (base + 12) + 'l2 -2.2l3.6 4" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
       return b + '</g>';
     }
     if (n > 8) {
