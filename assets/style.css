@@ -735,3 +735,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libme-btn:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
 .libtoc .timeline{padding:4px 0 12px}
 .libact{gap:8px;flex-wrap:wrap}
+.libsel{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
+.libpanel .chat{border:0;box-shadow:none;padding:0;background:none}
+.libpanel .chat>h2:first-child{margin:0;padding:0;background:none;color:var(--ink);border-radius:0;font-size:15px}
+.libpanel .timeline .tl-unit{padding-bottom:0}
+.libpanel .timeline .tl-unit::before{display:none}
