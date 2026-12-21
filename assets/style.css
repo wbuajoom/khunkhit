@@ -717,3 +717,14 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libopts{display:flex;flex-wrap:wrap;gap:8px}
 .libsw{width:36px;height:36px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--edge);cursor:pointer}
 .libsw[aria-pressed=true]{outline:3px solid var(--pri);outline-offset:2px}
+/* ห้องสมุดบนจอคอม: ใช้พื้นที่เต็มหน้า ห้องใหญ่ขึ้น ประกาศแคบลง ; แผงรายการอยู่ข้างห้อง */
+@media (min-width:900px){
+  body.student .page:has(#course .lib){max-width:1360px}
+  body.student #course:has(.lib){max-width:none}
+  .coursegrid:has(.lib){grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:20px}
+  .lib{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);grid-template-rows:auto auto 1fr;gap:12px 16px;align-items:start}
+  .lib>.libroom{grid-column:1;grid-row:1/span 3}
+  .lib>.libpager{grid-column:2;grid-row:1}
+  .lib>.libtoc{grid-column:2;grid-row:2}
+  .lib>.libpanel{grid-column:2;grid-row:3;position:sticky;top:16px}
+}
