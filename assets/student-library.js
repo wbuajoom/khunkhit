@@ -178,6 +178,7 @@
   /* ---------- ห้องสมุดของหนึ่งวิชา ---------- */
   function flatItems(path) { return path.units.reduce(function (a, u) { return a.concat(u.items); }, []); }
 
+  var lastPos = {}; // ตำแหน่งตัวละครล่าสุดของแต่ละวิชา วาดห้องใหม่แล้วไม่เริ่มกลางห้อง
   function render(path, id) {
     var cfg = myCfg(), units = path.units, total = units.length;
     var now = khit.currentUnit(path), nowUnit = now ? now.unit : null;
@@ -191,7 +192,7 @@
     root.append(roomBox, pager, tocBox, panel);
 
     var start = nowUnit ? Math.floor(units.indexOf(nowUnit) / PAGE) * PAGE : 0;
-    var me = null, parts = {}, pos = { x: 3.5, y: 2.6 }, route = [], walking = false, onArrive = null, phase = 0, face = 1, arriveT = 9, raf = 0, last = 0, lastDraw = 0, view = { t: 'idle' };
+    var me = null, parts = {}, pos = lastPos[id] ? { x: lastPos[id].x, y: lastPos[id].y } : { x: 3.5, y: 2.6 }, route = [], walking = false, onArrive = null, phase = 0, face = 1, arriveT = 9, raf = 0, last = 0, lastDraw = 0, view = { t: 'idle' };
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches, SPEED = reduce ? 40 : 2.3;
 
     function sync() {
@@ -232,6 +233,7 @@
     function place() {
       var l = svg.querySelector('.liblayer'); if (!l || !me) return;
       if (!isFinite(pos.x) || !isFinite(pos.y)) pos = { x: 3.5, y: 2.6 };
+      lastPos[id] = { x: pos.x, y: pos.y };
       var p = P(pos.x, pos.y, 0), d = pos.x + pos.y;
       me.setAttribute('transform', 'translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ') scale(.62)');
       me.setAttribute('data-d', d);
@@ -289,9 +291,13 @@
       return null;
     }
     // แถวรายการ: บทเรียนเปิดอ่านในห้อง ส่วนใบงานและแบบทดสอบเปิดหน้าของมันเอง
-    function inlineRow(it) {
+    function inlineRow(it, dest) {
       var row = khit.itemRow(id, it), at = locate(it);
-      if (it.kind !== 'work' && at) row.onclick = function (e) { e.preventDefault(); if (at.i < start || at.i >= start + PAGE) jump(Math.floor(at.i / PAGE) * PAGE); pickBook(at.i, at.k); };
+      if (at) row.onclick = function (e) {
+        e.preventDefault();
+        if (at.i < start || at.i >= start + PAGE) jump(Math.floor(at.i / PAGE) * PAGE);
+        if (dest) walk(dest, function () { show({ t: 'item', i: at.i, k: at.k }); }); else pickBook(at.i, at.k);
+      };
       return row;
     }
     // รายการของหน่วยแบบเดียวกับมุมมองรายการ: เส้นไทม์ไลน์ ไอคอนสถานะ ข้อความความคืบหน้า
@@ -313,10 +319,10 @@
       box.append(list); line.append(box);
       return line;
     }
-    function rows(list, empty) {
+    function rows(list, empty, dest) {
       var box = el('div', 'list');
       if (!list.length) box.append(el('p', 'mut', empty));
-      list.forEach(function (it) { box.append(inlineRow(it)); });
+      list.forEach(function (it) { box.append(inlineRow(it, dest)); });
       return box;
     }
     function show(v) {
@@ -336,9 +342,10 @@
         var act = el('div', 'libact'), foot = el('div', 'stack');
         nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title));
         if (it.kind === 'work') {
-          // ใบงานและแบบทดสอบมีส่งงาน แชต และข้อสอบ จึงเปิดหน้าของมันเอง
-          act.append(back, khit.link('btn', 'เปิดใบงาน', khit.itemHref(id, it)));
-          nodes.push(rows([it], ''), act);
+          // ใบงานและแบบทดสอบทำในห้องได้เลย ไม่เปลี่ยนหน้า (ข้อสอบเต็มจอเหมือนเดิม)
+          var host = el('div', 'stack libwork'); act.append(back);
+          nodes.push(host, act);
+          setTimeout(function () { if (view === v) khit.showStudentWork(id, it.refId, host); }, 0);
         } else {
           nodes = nodes.concat(khit.lessonCore(it));
           var nx = nextOf(v.i, v.k), nextBtn = null;
@@ -357,9 +364,9 @@
         if (!(path.news || []).length) nodes.push(el('p', 'mut', 'ยังไม่มีประกาศ'));
         (path.news || []).forEach(function (a) { nodes.push(khit.newsCard(a, 'ประกาศในวิชา')); });
       } else if (v.t === 'sofa') {
-        nodes.push(el('h2', '', 'นัดหมาย'), rows(lives, 'ยังไม่มีนัดหมาย'));
+        nodes.push(el('h2', '', 'นัดหมาย'), rows(lives, 'ยังไม่มีนัดหมาย', DEST.sofa));
       } else if (v.t === 'desk') {
-        nodes.push(el('h2', '', 'ใบงานและแบบทดสอบ'), rows(works, 'ยังไม่มีใบงาน'));
+        nodes.push(el('h2', '', 'ใบงานและแบบทดสอบ'), rows(works, 'ยังไม่มีใบงาน', DEST.desk));
       } else if (v.t === 'counter') {
         nodes.push(el('h2', '', 'ถามครู'));
         if (!works.length) nodes.push(el('p', 'mut', 'ยังไม่มีใบงานให้ถามครู'));
@@ -373,11 +380,21 @@
           if (khit.chatCard) nodes.push(khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องงานนี้ (ไม่เกิน 500 ตัวอักษร)',
             load: function () { return khit.api('myMessages', { courseId: id, workId: w.refId }); },
             send: function (t) { return khit.api('askTeacher', { courseId: id, workId: w.refId, text: t }); } }));
-          nodes.push(khit.link('btn line small', 'เปิดหน้างานนี้', khit.itemHref(id, w)));
         }
       }
       panel.replaceChildren.apply(panel, nodes);
     }
+    function refreshPath() {
+      if (khit.dropPathCache) khit.dropPathCache(id);
+      return khit.api('myPath', { courseId: id }).then(function (p) {
+        if (!p.ok || !root.isConnected) return;
+        path = p; sync();
+        var nn = khit.currentUnit(p); nowUnit = nn ? nn.unit : null;
+        drawScene(); drawPager();
+      });
+    }
+    function onWorkChanged() { if (!root.isConnected) return window.removeEventListener('khit-work-changed', onWorkChanged); refreshPath(); }
+    window.addEventListener('khit-work-changed', onWorkChanged);
     function nextOf(i, k) {
       var all = [];
       units.forEach(function (u, ui) { u.items.forEach(function (x, xk) { all.push({ i: ui, k: xk, item: x }); }); });

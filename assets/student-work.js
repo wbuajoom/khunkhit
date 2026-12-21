@@ -171,7 +171,7 @@
     function heldCard() {
       var held = el('section', 'card held'), retry = el('button', 'btn line small', 'ลองส่งตอนนี้'); retry.type = 'button';
       held.append(el('h2', '', 'มีงานที่รอส่งอยู่ในเครื่อง'), el('p', 'note', 'ส่งไม่สำเร็จเพราะอินเทอร์เน็ต ระบบจะส่งให้เองเมื่อออนไลน์ ไม่ต้องกรอกใหม่'), retry);
-      retry.onclick = function () { retry.disabled = true; khit.pending.flush().then(function () { khit.showStudentWork(courseId, w.workId); }); };
+      retry.onclick = function () { retry.disabled = true; khit.pending.flush().then(function () { khit.showStudentWork(courseId, w.workId, khit.workHost); }); };
       return held;
     }
     var sheet = blocks.length ? sheetInputs(w, key, fail, function () { msg.hidden = true; }) : null;
@@ -215,7 +215,7 @@
         if (!r.ok) { send.disabled = false; return fail('ส่งงานไม่สำเร็จ: ' + r.error); }
         if (khit.pending) khit.pending.clear(w.workId);
         draft(key, null);
-        khit.toast('ส่งงานแล้ว'); khit.showStudentWork(courseId, w.workId);
+        khit.toast('ส่งงานแล้ว'); window.dispatchEvent(new CustomEvent('khit-work-changed')); khit.showStudentWork(courseId, w.workId, khit.workHost);
       });
     };
     redraw();
@@ -230,17 +230,27 @@
     return box;
   }
 
-  khit.showStudentWork = function (courseId, workId) {
-    var want = location.hash;
-    var back = link('btn line', 'กลับไปหน้าวิชา', '#course/' + courseId);
-    $('course').replaceChildren(el('div', 'sk'));
+  // host: ใส่กล่องมาเมื่อเปิดในห้องสมุด (ไม่เปลี่ยนหน้า) ; ไม่ใส่คือหน้างานเต็มเหมือนเดิม
+  khit.workHost = null;
+  khit.workHero = function (color, title, sub, back) {
+    if (!khit.workHost) return khit.hero(color, title, sub, back);
+    var box = el('div', 'stack'); box.append(el('h2', '', title)); if (sub) box.append(el('p', 'mut', sub));
+    return box;
+  };
+  khit.showStudentWork = function (courseId, workId, host) {
+    khit.workHost = host || null;
+    var out = function () { return khit.workHost || $('course'); };
+    var want = location.hash, mine = khit.workHost;
+    var back = host ? el('span') : link('btn line', 'กลับไปหน้าวิชา', '#course/' + courseId);
+    out().replaceChildren(el('div', 'sk'));
     khit.api('myWorks', { courseId: courseId, workId: workId }).then(function (r) {
-      if (location.hash !== want) return;
+      if (location.hash !== want || (mine && !mine.isConnected)) return;
+      khit.workHost = mine;
       var w = r.ok && r.works.filter(function (x) { return x.workId === workId; })[0];
-      if (!w) return $('course').replaceChildren(back, el('p', 'mut', r.ok ? 'ไม่พบงานนี้' : r.error));
+      if (!w) return out().replaceChildren(back, el('p', 'mut', r.ok ? 'ไม่พบงานนี้' : r.error));
       if (w.mode === 'quiz') return khit.showQuiz(courseId, w, r.color);
       var status = w.sub ? w.sub.status : 'none';
-      var nodes = [khit.hero(r.color || '#0F766E', w.title,
+      var nodes = [khit.workHero(r.color || '#0F766E', w.title,
         ['คะแนนเต็ม ' + w.maxScore, w.counted === false ? 'ไม่นับคะแนน' : '', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId)];
       if (status === 'returned') {
         var backBox = el('div', 'sentback');
@@ -271,14 +281,14 @@
       if (w.sub && w.sub.photoCount) nodes.push(el('h2', '', 'รูปที่ส่งไว้'), khit.photos(w.sub));
       if (w.mode === 'manual') { if (status !== 'graded') nodes.push(el('p', 'mut', 'งานนี้ครูให้คะแนนโดยตรง ไม่ต้องส่งในระบบ')); }
       else if (status !== 'graded') {
-        var ask = extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId); });
+        var ask = extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId, khit.workHost); });
         if (ask) nodes.push(ask);
         nodes.push(submitForm(courseId, w));
       }
       if (w.chat && khit.chatCard) nodes.push(khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องงานนี้ (ไม่เกิน 500 ตัวอักษร)',
         load: function () { return khit.api('myMessages', { courseId: courseId, workId: w.workId }); },
         send: function (t) { return khit.api('askTeacher', { courseId: courseId, workId: w.workId, text: t }); } }));
-      $('course').replaceChildren.apply($('course'), nodes);
+      out().replaceChildren.apply(out(), nodes);
     });
   };
 })();
