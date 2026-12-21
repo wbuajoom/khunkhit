@@ -686,3 +686,34 @@ select:disabled{opacity:.6;cursor:not-allowed}
 }
 .fgrid .fmain{align-content:flex-start;align-items:flex-start}
 .fgrid .fmain>.field{flex:1 1 100%}
+
+/* ห้องสมุด (มุมมองหน้าวิชา) */
+.libseg{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#fff}
+.libtab{flex:1;min-height:44px;border:0;background:#fff;color:var(--mut);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.libtab[aria-pressed=true]{background:var(--tint);color:var(--deep);font-weight:700}
+.lib{display:flex;flex-direction:column;gap:12px;min-width:0}
+.libroom{border:1px solid var(--line);border-radius:12px;background:#EEF0FF;overflow:hidden;touch-action:manipulation}
+.libroom svg{display:block;width:100%;height:auto;font-family:inherit}
+.libhot{cursor:pointer;outline:none}
+.libhot:hover{filter:brightness(1.05)}
+.libhot:focus-visible,.libbook:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+.libbook{cursor:pointer;transition:transform .18s}
+.libbook:hover,.libbook:focus-visible{transform:translateY(6px)}
+.libpager{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.libpager:empty{display:none}
+.libnav{display:flex;gap:8px}
+.libtoc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 16px}
+.libtoc summary{min-height:48px;display:flex;align-items:center;font-weight:600;font-size:14px;cursor:pointer}
+.libtoc .row{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;text-align:left;cursor:pointer}
+.libpanel{gap:10px}
+.lib>.card.libpanel{--head:var(--pri)}
+.libpanel .list{gap:0}
+.libact{display:flex;justify-content:flex-end}
+.libdlg{border:0;border-radius:16px;padding:18px;max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto}
+.libdlg::backdrop{background:rgba(30,27,58,.45)}
+.libpv{display:grid;place-items:center;background:#E3E8FF;border-radius:12px;padding:12px 0}
+.libgrp{display:flex;flex-direction:column;gap:6px}
+.libgrp b{font-size:13px}
+.libopts{display:flex;flex-wrap:wrap;gap:8px}
+.libsw{width:36px;height:36px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--edge);cursor:pointer}
+.libsw[aria-pressed=true]{outline:3px solid var(--pri);outline-offset:2px}
