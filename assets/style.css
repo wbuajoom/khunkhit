@@ -731,7 +731,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .coursegrid:has(.lib) .libpager{grid-column:2;grid-row:3;margin-bottom:12px}
   .coursegrid:has(.lib) .libtoc{grid-column:2;grid-row:4;margin-bottom:12px}
   .coursegrid:has(.lib) .libpanel{grid-column:2;grid-row:5;margin-bottom:12px}
-  .coursegrid:has(.lib) .libitemcard{grid-column:2;grid-row:6;margin-bottom:12px}
+  .coursegrid:has(.lib) .libright{grid-column:2;grid-row:6;margin-bottom:12px}
   .coursegrid:has(.lib)>.side{grid-column:2;grid-row:7}
 }
 .hero .heroinfo{position:absolute;top:14px;right:18px;align-self:auto;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.6);border-radius:18px;font-size:13px;font-weight:700}
@@ -755,7 +755,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 @media (min-width:1200px){
   body.student .page:has(#course .libitemcard){max-width:1700px}
   .coursegrid:has(.libitemcard){grid-template-columns:minmax(420px,1fr) 310px minmax(360px,440px);gap:0 20px}
-  .coursegrid:has(.libitemcard) .libitemcard{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
+  .coursegrid:has(.libitemcard) .libright{grid-column:3;grid-row:1/span 7;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;margin-bottom:0}
 }
 .libitemcard .libitem{border:0;padding:0;margin:0}
 
@@ -770,3 +770,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 @media (min-width:1200px){.libitemcard.empty{display:block}}
 .libitemcard.empty>h2{background:none;color:var(--mut);padding:0;margin:0 0 4px;font-size:14px;border-radius:0}
 .libitemcard.empty>p{padding:0;margin:0}
+
+.libright{display:flex;flex-direction:column;gap:12px}
+.libdone:empty{display:none}
+.coursegrid:has(.lib)>.side .done,.coursegrid:has(.lib)>.side .pendingcheck{display:none}
