@@ -10,7 +10,7 @@
     } catch (e) {}
     return null;
   }
-  function show(nodes) { $('course').replaceChildren.apply($('course'), nodes); }
+  function show(nodes) { var h = khit.workHost || $('course'); h.replaceChildren.apply(h, nodes); }
   function who() { return khit.user ? khit.user.name + ' · ' + khit.user.email.split('@')[0] : ''; }
 
   function leaveRule(q) {
@@ -20,7 +20,7 @@
   }
 
   function result(courseId, w, color, r) {
-    var head = khit.hero(color, w.title, w.counted === false ? 'แบบทดสอบ · ไม่นับคะแนน' : 'แบบทดสอบ', '#works/' + courseId), box = el('section', 'card');
+    var head = khit.workHero(color, w.title, w.counted === false ? 'แบบทดสอบ · ไม่นับคะแนน' : 'แบบทดสอบ', '#works/' + courseId), box = el('section', 'card');
     box.append(el('h2', '', r.score + ' / ' + r.maxScore + ' คะแนน'), khit.chip(['ส่งแล้ว', 'ok']));
     var why = { leave: 'ระบบส่งคำตอบให้ เพราะออกจากหน้าข้อสอบ', time: 'หมดเวลา ระบบส่งคำตอบให้', teacher: 'ครูส่งคำตอบให้' }[r.reason];
     if (why) box.append(el('p', 'warn', why));
@@ -32,7 +32,7 @@
 
   function intro(courseId, w, color) {
     var q = w.quiz, doing = w.sub && w.sub.status === 'doing';
-    var head = khit.hero(color, w.title, [q.count + ' ข้อ', w.maxScore + ' คะแนน', w.counted === false ? 'ไม่นับคะแนน' : '', q.minutes ? q.minutes + ' นาที' : 'ไม่จับเวลา',
+    var head = khit.workHero(color, w.title, [q.count + ' ข้อ', w.maxScore + ' คะแนน', w.counted === false ? 'ไม่นับคะแนน' : '', q.minutes ? q.minutes + ' นาที' : 'ไม่จับเวลา',
       w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId);
     var rules = el('section', 'card');
     rules.append(el('h2', '', 'ก่อนเริ่มทำ'));
@@ -61,7 +61,7 @@
         take(courseId, w, color, r);
       });
     };
-    var ask = !doing && khit.extensionCard ? khit.extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId); }) : null;
+    var ask = !doing && khit.extensionCard ? khit.extensionCard(courseId, w, function () { khit.showStudentWork(courseId, w.workId, khit.workHost); }) : null;
     var chat = w.chat && khit.chatCard ? khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องแบบทดสอบนี้ก่อนเริ่มทำ (ไม่เกิน 500 ตัวอักษร)',
       load: function () { return khit.api('myMessages', { courseId: courseId, workId: w.workId }); },
       send: function (t) { return khit.api('askTeacher', { courseId: courseId, workId: w.workId, text: t }); } }) : null;
@@ -97,6 +97,7 @@
     }
     function finish(res) {
       if (state.done) return;
+      window.dispatchEvent(new CustomEvent('khit-work-changed'));
       close(); store(key, null);
       result(courseId, w, color, res);
     }
