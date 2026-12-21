@@ -512,7 +512,8 @@ dialog.guidebox::backdrop{background:rgba(20,20,40,.5)}
 .bubble.mine{align-self:flex-end;background:var(--tint);border-color:var(--tint)}
 .bubble.theirs{align-self:flex-start}
 .chatform{display:grid;gap:8px}
-.chatform textarea{width:100%}
+.chatform textarea{width:100%;min-width:0;min-height:72px;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px;line-height:1.5;background:#fff;color:var(--ink);resize:vertical}
+.chatform textarea::placeholder{color:var(--mut)}
 @media print{.chat{display:none}}
 
 /* ดรอปดาวน์: หน้าตาเดียวกันทั้งระบบ (ลูกศรสีหลัก มุมมน ขอบเดียวกับช่องกรอก) */
