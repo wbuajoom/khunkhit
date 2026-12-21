@@ -284,10 +284,39 @@
     }
 
     /* ---------- แผงรายละเอียดใต้ห้อง ---------- */
+    function locate(it) {
+      for (var i = 0; i < units.length; i++) { var k = units[i].items.indexOf(it); if (k >= 0) return { i: i, k: k }; }
+      return null;
+    }
+    // แถวรายการ: บทเรียนเปิดอ่านในห้อง ส่วนใบงานและแบบทดสอบเปิดหน้าของมันเอง
+    function inlineRow(it) {
+      var row = khit.itemRow(id, it), at = locate(it);
+      if (it.kind !== 'work' && at) row.onclick = function (e) { e.preventDefault(); if (at.i < start || at.i >= start + PAGE) jump(Math.floor(at.i / PAGE) * PAGE); pickBook(at.i, at.k); };
+      return row;
+    }
+    // รายการของหน่วยแบบเดียวกับมุมมองรายการ: เส้นไทม์ไลน์ ไอคอนสถานะ ข้อความความคืบหน้า
+    function unitTimeline(i) {
+      var u = units[i], waits = u.complete && u.items.some(khit.isWaiting), line = el('div', 'timeline');
+      var box = el('details', 'tl-unit' + (waits ? ' checking' : u.complete ? ' passed' : '')), top = el('summary', 'unit'), who = el('div', 'who');
+      var meta = !u.count ? 'ยังไม่มีรายการ' : waits ? 'ส่งครบแล้ว รอครูตรวจ' : u.done === u.count ? 'เสร็จครบ ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ';
+      if (u.due && !u.complete) meta += ' · ส่งภายใน ' + khit.thaiDate(u.due) + (u.late ? ' (เกินกำหนดแล้ว)' : '');
+      who.append(el('p', 'mut', meta));
+      top.append(waits ? khit.hourglass() : u.complete ? khit.tick() : el('span', 'num ' + (u === nowUnit ? 'now' : ''), String(i + 1)), who);
+      top.onclick = function (e) { e.preventDefault(); };
+      box.open = true; box.append(top);
+      var list = el('div', 'list');
+      u.items.forEach(function (it) {
+        var row = inlineRow(it); row.classList.add('tl-item');
+        row.prepend(khit.isWaiting(it) ? khit.hourglass('mini') : it.done ? khit.tick('mini') : el('span', 'dot'));
+        list.append(row);
+      });
+      box.append(list); line.append(box);
+      return line;
+    }
     function rows(list, empty) {
       var box = el('div', 'list');
       if (!list.length) box.append(el('p', 'mut', empty));
-      list.forEach(function (it) { box.append(khit.itemRow(id, it)); });
+      list.forEach(function (it) { box.append(inlineRow(it)); });
       return box;
     }
     function show(v) {
@@ -299,7 +328,7 @@
         var u = units[v.i];
         nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + u.title));
         if (u.locked) nodes.push(el('p', 'mut', 'ชั้นนี้ยังล็อกอยู่ เปิดเมื่อเรียนหน่วยก่อนหน้าครบ'));
-        else nodes.push(el('p', 'mut', u.done === u.count ? 'เรียนครบทั้ง ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ'), rows(u.items, 'ยังไม่มีรายการ'));
+        else nodes.push(u.items.length ? unitTimeline(v.i) : el('p', 'mut', 'ยังไม่มีรายการ'));
       } else if (v.t === 'item') {
         var iu = units[v.i], it = iu.items[v.k];
         if (!it) return show({ t: 'shelf', i: v.i });
@@ -332,7 +361,20 @@
       } else if (v.t === 'desk') {
         nodes.push(el('h2', '', 'ใบงานและแบบทดสอบ'), rows(works, 'ยังไม่มีใบงาน'));
       } else if (v.t === 'counter') {
-        nodes.push(el('h2', '', 'ถามครู'), el('p', 'mut', 'ถามครูเรื่องงานได้ในหน้าของงานนั้น เลือกงานที่อยากถามได้เลย'), rows(works, 'ยังไม่มีใบงาน'));
+        nodes.push(el('h2', '', 'ถามครู'));
+        if (!works.length) nodes.push(el('p', 'mut', 'ยังไม่มีใบงานให้ถามครู'));
+        else {
+          // ข้อความในระบบเป็นรายงาน : เลือกงานแล้วพิมพ์ถามได้ที่นี่เลย
+          var wi = v.w == null ? Math.max(0, works.findIndex(function (x) { return !x.done; })) : v.w, w = works[wi];
+          var sel = el('select', 'libsel'); sel.setAttribute('aria-label', 'เลือกงานที่จะถามครู');
+          works.forEach(function (x, n) { var o = el('option', '', x.title); o.value = String(n); if (n === wi) o.selected = true; sel.append(o); });
+          sel.onchange = function () { show({ t: 'counter', w: +sel.value }); };
+          nodes.push(el('p', 'mut', 'เลือกงานที่อยากถาม แล้วพิมพ์ข้อความถึงครูได้เลย'), sel);
+          if (khit.chatCard) nodes.push(khit.chatCard({ me: 'student', heading: 'ข้อความถึงครู', hint: 'ถามครูเรื่องงานนี้ (ไม่เกิน 500 ตัวอักษร)',
+            load: function () { return khit.api('myMessages', { courseId: id, workId: w.refId }); },
+            send: function (t) { return khit.api('askTeacher', { courseId: id, workId: w.refId, text: t }); } }));
+          nodes.push(khit.link('btn line small', 'เปิดหน้างานนี้', khit.itemHref(id, w)));
+        }
       }
       panel.replaceChildren.apply(panel, nodes);
     }
