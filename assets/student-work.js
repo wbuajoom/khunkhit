@@ -250,7 +250,7 @@
       if (!w) return out().replaceChildren(back, el('p', 'mut', r.ok ? 'ไม่พบงานนี้' : r.error));
       if (w.mode === 'quiz') return khit.showQuiz(courseId, w, r.color);
       var status = w.sub ? w.sub.status : 'none';
-      var nodes = [khit.workHero(r.color || '#0F766E', w.title,
+      var nodes = [khit.workHero(r.color || '#1B7F68', w.title,
         ['คะแนนเต็ม ' + w.maxScore, w.counted === false ? 'ไม่นับคะแนน' : '', w.dueAt ? 'ส่งภายใน ' + khit.thaiWhen(w.dueAt) : ''].filter(Boolean).join(' · '), '#works/' + courseId)];
       if (status === 'returned') {
         var backBox = el('div', 'sentback');

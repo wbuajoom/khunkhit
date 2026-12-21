@@ -14,6 +14,17 @@
     'gradeBook', 'progress', 'setPlan', 'file', 'quizStart', 'quizSave', 'quizLeave', 'quizSubmit', 'quizResult', 'quizControl', 'myNews', 'newsList', 'newsDecide', 'newsDelete', 'saveGradeConfig', 'setOverride', 'courseInfo', 'saveCourseInfo', 'terms', 'saveTerm', 'teacherHome', 'myHome', 'setPause', 'closeCourse', 'regradeQuiz', 'listTeachers'];
   var TRIES = 3;
 
+  // สีประจำวิชาที่เก็บไว้เป็นชุดเดิม (เขียว ชมพู ฟ้า คราม) แสดงเป็นสีชุดเดียวกับห้องสมุด
+  var TONE = { '#0F766E': '#1B7F68', '#BE185D': '#B3394A', '#0369A1': '#0B6FB0', '#4338CA': '#6B3F2A' };
+  function tone(o) {
+    if (!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (k === 'color' && typeof v === 'string' && TONE[v.toUpperCase()]) o[k] = TONE[v.toUpperCase()];
+      else if (v && typeof v === 'object') tone(v);
+    });
+  }
+
   function api(action, body, attempt) {
     attempt = attempt || 1;
     function again() {
@@ -27,6 +38,7 @@
       body: JSON.stringify(Object.assign({ action: action, token: store.get() }, body || {}))
     }).then(function (r) { return r.json(); })
       .then(function (r) {
+        tone(r);
         if (r.busy && attempt < TRIES) return again(); // busy = ยังไม่มีอะไรถูกบันทึก
         if (r.error === 'Unknown action') r.error = 'หลังบ้านยังไม่ได้อัปเดต (ต้อง Deploy เวอร์ชันใหม่ใน Apps Script)';
         return r;
