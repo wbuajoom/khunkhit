@@ -181,6 +181,7 @@
   function render(path, id) {
     var cfg = myCfg(), units = path.units, total = units.length;
     var now = khit.currentUnit(path), nowUnit = now ? now.unit : null;
+    var works, lives, waitingWork, markedNow = '';
     var root = el('section', 'lib'), roomBox = el('div', 'libroom'), svg = document.createElementNS(NS, 'svg');
     var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), tocBox = el('details', 'libtoc');
     svg.setAttribute('viewBox', '0 20 640 540'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
@@ -193,9 +194,13 @@
     var me = null, parts = {}, pos = { x: 3.5, y: 2.6 }, route = [], walking = false, onArrive = null, phase = 0, face = 1, arriveT = 9, raf = 0, last = 0, lastDraw = 0, view = { t: 'idle' };
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches, SPEED = reduce ? 40 : 2.3;
 
-    var works = flatItems(path).filter(function (it) { return it.kind === 'work'; });
-    var lives = flatItems(path).filter(function (it) { return it.kind === 'live'; });
-    var waitingWork = works.some(khit.isWaiting);
+    function sync() {
+      units = path.units; total = units.length;
+      works = flatItems(path).filter(function (it) { return it.kind === 'work'; });
+      lives = flatItems(path).filter(function (it) { return it.kind === 'live'; });
+      waitingWork = works.some(khit.isWaiting);
+    }
+    sync();
     var DEST = { board: { x: 1.0, y: 2.0 }, sofa: { x: 1.9, y: 5.0, z: 'A' }, counter: { x: 3.6, y: LANE }, desk: { x: 5.9, y: LANE } };
 
     function unitView(i) {
@@ -296,10 +301,28 @@
         if (u.locked) nodes.push(el('p', 'mut', 'ชั้นนี้ยังล็อกอยู่ เปิดเมื่อเรียนหน่วยก่อนหน้าครบ'));
         else nodes.push(el('p', 'mut', u.done === u.count ? 'เรียนครบทั้ง ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ'), rows(u.items, 'ยังไม่มีรายการ'));
       } else if (v.t === 'item') {
-        var iu = units[v.i], it = iu.items[v.k], isWork = it.kind === 'work';
+        var iu = units[v.i], it = iu.items[v.k];
+        if (!it) return show({ t: 'shelf', i: v.i });
         var back = el('button', 'btn line small', '\u2190 ชั้นหน่วยที่ ' + (v.i + 1)); back.type = 'button'; back.onclick = function () { goTo('shelf:' + v.i); };
-        var open = khit.link('btn', isWork ? 'เปิดใบงาน' : 'เปิดอ่าน', khit.itemHref(id, it)), act = el('div', 'libact'); act.append(back, open);
-        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title), rows([it], ''), act);
+        var act = el('div', 'libact'), foot = el('div', 'stack');
+        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title));
+        if (it.kind === 'work') {
+          // ใบงานและแบบทดสอบมีส่งงาน แชต และข้อสอบ จึงเปิดหน้าของมันเอง
+          act.append(back, khit.link('btn', 'เปิดใบงาน', khit.itemHref(id, it)));
+          nodes.push(rows([it], ''), act);
+        } else {
+          nodes = nodes.concat(khit.lessonCore(it));
+          var nx = nextOf(v.i, v.k), nextBtn = null;
+          if (nx) { nextBtn = el('button', 'btn', 'ไปต่อ: ' + nx.item.title); nextBtn.type = 'button'; nextBtn.onclick = function () { openNext(nx); }; }
+          var drawFoot = function (saved) {
+            var ns = saved ? [khit.chip(['บันทึกว่าเรียนแล้ว', 'ok'])] : [];
+            act.replaceChildren.apply(act, [back].concat(nextBtn ? [nextBtn] : []));
+            foot.replaceChildren.apply(foot, ns);
+          };
+          drawFoot(it.done);
+          nodes.push(foot, act);
+          markItem(it, v, drawFoot);
+        }
       } else if (v.t === 'board') {
         nodes.push(el('h2', '', 'ประกาศ'));
         if (!(path.news || []).length) nodes.push(el('p', 'mut', 'ยังไม่มีประกาศ'));
@@ -312,6 +335,34 @@
         nodes.push(el('h2', '', 'ถามครู'), el('p', 'mut', 'ถามครูเรื่องงานได้ในหน้าของงานนั้น เลือกงานที่อยากถามได้เลย'), rows(works, 'ยังไม่มีใบงาน'));
       }
       panel.replaceChildren.apply(panel, nodes);
+    }
+    function nextOf(i, k) {
+      var all = [];
+      units.forEach(function (u, ui) { u.items.forEach(function (x, xk) { all.push({ i: ui, k: xk, item: x }); }); });
+      for (var n = 0; n < all.length; n++) if (all[n].i === i && all[n].k === k) return all[n + 1] || null;
+      return null;
+    }
+    function openNext(nx) {
+      var pg = Math.floor(nx.i / PAGE) * PAGE;
+      if (pg !== start) jump(pg);
+      pickBook(nx.i, nx.k);
+    }
+    // เปิดอ่านในห้องแล้วนับว่าเรียนแล้ว เหมือนหน้าบทเรียนเดิม ; โหลดข้อมูลใหม่เพราะอาจปลดล็อกหน่วยถัดไป
+    function markItem(it, v, drawFoot) {
+      if (it.done) return;
+      var tag = it.itemId; if (markedNow === tag) return; markedNow = tag;
+      khit.api('mark', { courseId: id, itemId: it.itemId }).then(function (r) {
+        if (!r.ok) { markedNow = ''; return khit.toast(r.error, true); }
+        if (khit.dropPathCache) khit.dropPathCache(id);
+        return khit.api('myPath', { courseId: id }).then(function (p) {
+          if (!p.ok || !root.isConnected) return;
+          var cur = it.itemId;
+          path = p; sync(); nowUnit = units.indexOf(nowUnit) >= 0 ? nowUnit : null;
+          var nn = khit.currentUnit(p); nowUnit = nn ? nn.unit : null;
+          drawScene(); drawPager();
+          if (view.t === 'item' && units[view.i] && units[view.i].items[view.k] && units[view.i].items[view.k].itemId === cur) drawFoot(true);
+        });
+      });
     }
     function goTo(key) {
       var dest = key.indexOf('shelf:') === 0 ? { x: SHX[(+key.split(':')[1]) - start] + 0.9, y: 1.1 } : DEST[key];
