@@ -92,13 +92,13 @@
       g += '<rect x="5" y="6" width="62" height="100" fill="#fff" opacity=".35" style="pointer-events:none"/><rect x="-4" y="30" width="80" height="9" fill="#F6D58A" opacity=".92" transform="rotate(34 36 34)" style="pointer-events:none"/><rect x="-4" y="70" width="80" height="9" fill="#F6D58A" opacity=".92" transform="rotate(-34 36 74)" style="pointer-events:none"/>' +
         '<path d="M28 62v-8a8 8 0 0 1 16 0v8" fill="none" stroke="#5B5878" stroke-width="4" stroke-linecap="round"/><rect x="22" y="44" width="28" height="22" rx="6" fill="#8A86A3"/><circle cx="36" cy="55" r="3" fill="#fff"/>';
     }
-    if (u.now) g += '<rect x="-3" y="-3" width="78" height="118" fill="none" stroke="#4338CA" stroke-width="3" style="pointer-events:none"/>';
+    if (u.now) g += '<rect x="-3" y="-3" width="78" height="118" fill="none" stroke="#0B6FB0" stroke-width="3" style="pointer-events:none"/>';
     g += '</g>';
     var mid = P(gx0 + 0.9, 0.2, 0), txt = u.compact ? String(u.num) : u.num + ' · ' + u.short;
     if (!u.compact && txt.length > 14) txt = txt.slice(0, 13) + '…';
     var w = u.compact ? 46 : Math.max(60, Math.min(120, txt.length * 8 + 28));
     var fl = label(mid[0], mid[1] - 128, w, txt, lock ? '#8A86A3' : u.color, u.wait ? function (sx, sy, ww) { return waitBadge(sx - ww / 2 - 4, sy - 2); } : null);
-    if (u.now) fl += '<g style="pointer-events:none"><rect x="' + (mid[0] - 28) + '" y="' + (mid[1] - 166) + '" width="56" height="22" rx="11" fill="#4338CA"/><text x="' + mid[0] + '" y="' + (mid[1] - 151) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">เรียนอยู่</text></g>';
+    if (u.now) fl += '<g style="pointer-events:none"><rect x="' + (mid[0] - 28) + '" y="' + (mid[1] - 166) + '" width="56" height="22" rx="11" fill="#0B6FB0"/><text x="' + mid[0] + '" y="' + (mid[1] - 151) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">เรียนอยู่</text></g>';
     return { d: -2 + slot * 0.01, svg: '<g class="libhot" data-go="shelf:' + u.i + '" tabindex="0" role="button" aria-label="' + esc('หน่วยที่ ' + u.num + ' ' + u.short + (lock ? ' ยังล็อกอยู่' : '')) + '">' + g + '</g>' + fl };
   }
   function hot(go, name, svg, d) { return { d: d, svg: '<g class="libhot" data-go="' + go + '" tabindex="0" role="button" aria-label="' + esc(name) + '">' + svg + '</g>' }; }
@@ -116,7 +116,7 @@
   function sofa(n) {
     var c = '#2FBF9B', s = box(0.3, 3.95, 0.95, 2.1, 20, 0, c) + box(0.3, 3.95, 0.3, 2.1, 52, 0, mix(c, '#1E1B3A', .08)) + box(0.3, 3.8, 0.95, 0.25, 36, 0, '#25A688') + box(0.3, 5.95, 0.95, 0.25, 36, 0, '#25A688') + box(0.65, 4.15, 0.55, 0.85, 8, 20, '#5BDDBA') + box(0.65, 5.05, 0.55, 0.85, 8, 20, '#5BDDBA');
     var m = P(0.8, 5.0, 66);
-    return hot('sofa', 'นัดหมาย', s + label(m[0], m[1] - 6, 82, 'นัดหมาย', '#0F766E'), 5.9);
+    return hot('sofa', 'นัดหมาย', s + label(m[0], m[1] - 6, 82, 'นัดหมาย', '#1B7F68'), 5.9);
   }
   function counter() {
     var s = box(2.6, 4.95, 2.0, 0.75, 34, 0, '#FFC247') + box(2.5, 4.85, 2.2, 0.95, 6, 34, '#FFD878') + box(3.4, 5.15, 0.4, 0.2, 4, 40, '#2B2540') + box(3.0, 5.15, 1.2, 0.1, 36, 44, '#2B2540');

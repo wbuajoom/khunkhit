@@ -1,5 +1,5 @@
 /* คุณคิด — ตามต้นแบบ "คุณคิด แบบหน้าจอ" */
-:root{--ink:#1E1B3A;--mut:#5B5878;--line:#EADFCB;--soft:#F3EBDB;--edge:#D3C3A4;--bg:#FCF8F0;--pri:#4338CA;--teal:#0F766E;--err:#8F1246;--tint:#E0E7FF;--deep:#312E81}
+:root{--ink:#1E1B3A;--mut:#5B5878;--line:#EADFCB;--soft:#F3EBDB;--edge:#D3C3A4;--bg:#FCF8F0;--pri:#0B6FB0;--teal:#1B7F68;--err:#8E2A3A;--tint:#E3EEFF;--deep:#0A4F80}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:'Noto Sans Thai',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
 [hidden]{display:none!important}
@@ -10,7 +10,7 @@ a{color:var(--pri)}
 em{font-style:normal;color:var(--teal)}
 .mut{color:var(--mut);font-size:13px}
 p.mut:empty{display:none}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #9CCBF0;outline-offset:2px}
 
 /* ปุ่ม */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:1px solid transparent;border-radius:10px;background:var(--pri);color:#fff;font-family:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;transition:opacity .18s}
@@ -30,9 +30,9 @@ a.card{color:var(--ink);text-decoration:none}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 .line2{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .chip{display:inline-block;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--tint);color:var(--deep)}
-.chip.ok{background:#D7F2EC;color:#0B5D56}
+.chip.ok{background:#DDF3EA;color:#14614F}
 .chip.wait{background:#FDECC0;color:#5C4100}
-.chip.back{background:#FCE0EC;color:#8F1246}
+.chip.back{background:#FFE1E4;color:#8E2A3A}
 .chip.off{background:#F3EBDB;color:#5A4A33}
 .card>.chip,.stack>.chip{align-self:flex-start}
 .list{display:flex;flex-direction:column}
@@ -71,7 +71,7 @@ fieldset.field{border:0;margin:0;padding:0}
 .field .swatches input{position:absolute;opacity:0;width:1px;min-width:0;height:1px;min-height:0;padding:0;border:0}
 .swatches span{display:block;width:44px;height:44px;border-radius:10px;border:3px solid transparent}
 .swatches input:checked+span{border-color:var(--ink)}
-.swatches input:focus-visible+span{outline:3px solid #A5B4FC;outline-offset:2px}
+.swatches input:focus-visible+span{outline:3px solid #9CCBF0;outline-offset:2px}
 
 /* หน้าแรกและหน้าเข้าระบบ */
 .center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 20px;text-align:center}
@@ -136,8 +136,8 @@ details.card>summary.text{display:flex;align-items:center;font-weight:700}
 .locked{opacity:.65}
 .lesson h2{font-size:17px}
 .video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--ink)}
-.sentback{background:#FCE0EC;border-radius:12px;padding:14px 16px;color:#6B0D35;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
-.sentback b{display:block;color:#8F1246}
+.sentback{background:#FFE1E4;border-radius:12px;padding:14px 16px;color:#6E1F2B;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sentback b{display:block;color:#8E2A3A}
 .total{background:var(--c,var(--teal));color:#fff;border-radius:14px;padding:14px 16px}
 .total b{display:block;font-size:30px;line-height:1.3}
 .total p{font-size:13px}
@@ -149,7 +149,7 @@ details.card>summary.text{display:flex;align-items:center;font-weight:700}
 .photos figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .photos figure img{width:104px;height:78px;object-fit:cover}
 .drop{width:104px;height:78px;border:2px dashed #B59F78;border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--deep);font-weight:600;font-size:13px;cursor:pointer}
-.drop:focus-within{outline:3px solid #A5B4FC}
+.drop:focus-within{outline:3px solid #9CCBF0}
 .file{position:absolute;opacity:0;width:1px;height:1px}
 
 @media (min-width:900px){
@@ -188,9 +188,9 @@ details.card>summary.text{display:flex;align-items:center;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .stat{gap:0}
 .stat b{font-size:28px;line-height:1.3;color:var(--deep)}
-.stat.red b{color:#8F1246}
+.stat.red b{color:#8E2A3A}
 .stat.amber b{color:#5C4100}
-.stat.green b{color:#0B5D56}
+.stat.green b{color:#14614F}
 .tablewrap{width:100%;overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:10px 8px;border-bottom:1px solid var(--soft);text-align:center;white-space:nowrap}
@@ -200,7 +200,7 @@ td select{min-height:40px;border:1px solid var(--edge);border-radius:10px;font-f
 .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 .bars{display:grid;grid-template-columns:minmax(80px,160px) minmax(60px,1fr) auto;gap:8px 12px;align-items:center;font-size:13px}
 .bars .progress div{background:var(--teal)}
-.bars .progress.red div{background:#BE185D}
+.bars .progress.red div{background:#B3394A}
 .code{font-size:28px;font-weight:700;letter-spacing:.14em;text-align:center}
 .link{overflow-wrap:anywhere;user-select:all;text-align:center}
 .item .chip{min-width:64px;text-align:center}
@@ -243,7 +243,7 @@ input.score{width:84px;min-height:40px;border:1px solid var(--edge);border-radiu
 .answer:first-child{border-top:0}
 .answer .link{text-align:left}
 .answer>.btn{align-self:flex-start}
-.key{color:#0B5D56}
+.key{color:#14614F}
 .mut.red{color:var(--err)}
 td.cell{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 table.fillin input{width:100%;min-width:88px;min-height:44px;border:1px solid var(--edge);border-radius:8px;padding:0 8px;font-family:inherit;font-size:15px}
@@ -276,14 +276,14 @@ fieldset.q legend+*{clear:both}
 .tick svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tick.big{width:48px;height:48px}
 .tick.big svg{width:30px;height:30px}
-.card.done{flex-direction:row;align-items:center;background:#D7F2EC;color:#0B5D56}
+.card.done{flex-direction:row;align-items:center;background:#DDF3EA;color:#14614F}
 .head .btns .chip{margin-left:2px}
 
 /* ---------- สีสันของหัวข้อ สถิติ ประกาศ และไทม์ไลน์ (ใช้สีจากโลโก้) ---------- */
 /* หัวข้อการ์ดเป็นแถบสี สลับสีตามลำดับการ์ดให้แยกส่วนได้ */
-.card{--head:#4338CA}
-.card:nth-of-type(4n+2){--head:#0F766E}
-.card:nth-of-type(4n+3){--head:#BE185D}
+.card{--head:#0B6FB0}
+.card:nth-of-type(4n+2){--head:#1B7F68}
+.card:nth-of-type(4n+3){--head:#B3394A}
 .card:nth-of-type(4n){--head:#6B3F2A}
 .card>h2:first-child{margin:-14px -16px 4px;padding:11px 16px;background:var(--head);color:#fff;border-radius:11px 11px 0 0;font-size:16px}
 .card.formrow>h2:first-child{flex-basis:calc(100% + 32px)}
@@ -293,16 +293,16 @@ fieldset.q legend+*{clear:both}
 .page h2:not(.card h2):not(.hero h2):not(.lesson>h2)::before,.tpage h1::before,.page h1.plain::before{content:"";width:6px;height:1.3em;flex:none;border-radius:3px;background:var(--pri)}
 
 /* การ์ดสถิติ */
-.card.stat{border:0;color:#fff;background:#4338CA}
-.card.stat.red{background:#BE185D}
+.card.stat{border:0;color:#fff;background:#0B6FB0}
+.card.stat.red{background:#B3394A}
 .card.stat.amber{background:#F6C23E;color:#2E2100}
-.card.stat.green{background:#0F766E}
+.card.stat.green{background:#1B7F68}
 .card.stat b,.card.stat.red b,.card.stat.amber b,.card.stat.green b{color:inherit;font-size:32px}
 .card.stat .mut{color:inherit;font-size:14px;font-weight:600}
 
 /* ประกาศ */
-.card.news{background:#BE185D;border:0;color:#fff;box-shadow:0 6px 16px rgba(190,24,93,.25)}
-.card.news .mut{color:#FFE4EF}
+.card.news{background:#B3394A;border:0;color:#fff;box-shadow:0 6px 16px rgba(179,57,74,.25)}
+.card.news .mut{color:#FFE1E4}
 .newshead{display:flex;align-items:center;gap:10px;font-size:17px;min-width:0}
 .newshead b{font-size:17px;min-width:0;overflow-wrap:anywhere}
 .newshead svg{width:28px;height:28px;flex:none;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -372,7 +372,7 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .tl-item>.who{min-width:0}
 
 /* การ์ดต้องตามก่อนใช้สีเดียวกับสถิติช้ากว่าแผน */
-.card.follow>h2:first-child{background:#BE185D;color:#fff}
+.card.follow>h2:first-child{background:#B3394A;color:#fff}
 
 /* ---------- ครูบนมือถือ: หัวเรื่องกะทัดรัด เมนูอยู่ล่าง ---------- */
 .mnav,.msheet{display:none}
@@ -404,7 +404,7 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 }
 @media (max-width:699px){
   .mnav a{position:relative}
-  .mnav .badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#BE185D;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center}
+  .mnav .badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#B3394A;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center}
 }
 
 /* ภาคเรียน ปิดวิชา ตรวจใหม่ */
@@ -423,7 +423,7 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .week p{font-size:13px;color:var(--mut)}
 .wideboard{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
 
-.card p.ok{color:#0B5D56;font-weight:700}
+.card p.ok{color:#14614F;font-weight:700}
 @media print{
   body{background:#fff}
   .noprint{display:none!important}
@@ -530,8 +530,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .zone.caution{background:#FFFBEB;border-color:#F3D27A;border-left-color:#F6C23E}
 .card.zone.caution{--head:#F6C23E}
 .zone.caution>h2:first-child{color:#2E2100}
-.zone.danger{background:#FFF5F7;border-color:#F4B6C9;border-left-color:#BE185D}
-.card.zone.danger{--head:#BE185D}
+.zone.danger{background:#FFF4F4;border-color:#F2B5BB;border-left-color:#B3394A}
+.card.zone.danger{--head:#B3394A}
 .zonelabel{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em;margin:2px 0 -4px}
 .savebar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;justify-content:space-between;background:rgba(255,255,255,.96);border:1px solid var(--edge);border-left:5px solid var(--pri);border-radius:12px;padding:10px 14px;box-shadow:0 -4px 14px rgba(30,27,58,.08)}
 .savebar p{margin:0}
@@ -699,7 +699,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libroom svg{display:block;width:100%;height:auto;font-family:inherit}
 .libhot{cursor:pointer;outline:none}
 .libhot:hover{filter:brightness(1.05)}
-.libhot:focus-visible,.libbook:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+.libhot:focus-visible,.libbook:focus-visible{outline:3px solid #9CCBF0;outline-offset:2px}
 .libbook{cursor:pointer;transition:transform .18s}
 .libbook:hover,.libbook:focus-visible{transform:translateY(6px)}
 .libpager{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -714,7 +714,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libact{display:flex;justify-content:flex-end}
 .libdlg{border:0;border-radius:16px;padding:18px;max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto}
 .libdlg::backdrop{background:rgba(30,27,58,.45)}
-.libpv{display:grid;place-items:center;background:#E3E8FF;border-radius:12px;padding:12px 0}
+.libpv{display:grid;place-items:center;background:#E3EEFF;border-radius:12px;padding:12px 0}
 .libgrp{display:flex;flex-direction:column;gap:6px}
 .libgrp b{font-size:13px}
 .libopts{display:flex;flex-wrap:wrap;gap:8px}
@@ -742,7 +742,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libroom{position:relative}
 .libme-btn{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;border:1px solid var(--edge);border-radius:18px;background:#fff;color:var(--deep);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .libme-btn:hover{background:var(--tint)}
-.libme-btn:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+.libme-btn:focus-visible{outline:3px solid #9CCBF0;outline-offset:2px}
 .libtoc .timeline{padding:4px 0 12px}
 .libact{gap:8px;flex-wrap:wrap}
 .libsel{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
