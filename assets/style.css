@@ -734,3 +734,4 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libme-btn:hover{background:var(--tint)}
 .libme-btn:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
 .libtoc .timeline{padding:4px 0 12px}
+.libact{gap:8px;flex-wrap:wrap}

@@ -216,7 +216,8 @@
     }
     function buildMe() {
       var t = document.createElementNS(NS, 'svg');
-      t.innerHTML = '<g class="libme" style="pointer-events:none">' + av(cfg) + tagSvg(cfg.name) + '</g>';
+      try { t.innerHTML = '<g class="libme" style="pointer-events:none">' + av(cfg) + tagSvg(cfg.name) + '</g>'; }
+      catch (e) { cfg = Object.assign({}, DEF); t.innerHTML = '<g class="libme" style="pointer-events:none">' + av(cfg) + tagSvg(cfg.name) + '</g>'; }
       if (me && me.parentNode) me.parentNode.removeChild(me);
       me = t.firstChild;
       ['flip', 'legL', 'legR', 'armL', 'armR', 'bob'].forEach(function (k) { parts[k] = me.querySelector('.' + k); });
@@ -225,6 +226,7 @@
     }
     function place() {
       var l = svg.querySelector('.liblayer'); if (!l || !me) return;
+      if (!isFinite(pos.x) || !isFinite(pos.y)) pos = { x: 3.5, y: 2.6 };
       var p = P(pos.x, pos.y, 0), d = pos.x + pos.y;
       me.setAttribute('transform', 'translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ') scale(.62)');
       me.setAttribute('data-d', d);
@@ -293,6 +295,11 @@
         nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + u.title));
         if (u.locked) nodes.push(el('p', 'mut', 'ชั้นนี้ยังล็อกอยู่ เปิดเมื่อเรียนหน่วยก่อนหน้าครบ'));
         else nodes.push(el('p', 'mut', u.done === u.count ? 'เรียนครบทั้ง ' + u.count + ' รายการ' : 'เสร็จ ' + u.done + ' จาก ' + u.count + ' รายการ'), rows(u.items, 'ยังไม่มีรายการ'));
+      } else if (v.t === 'item') {
+        var iu = units[v.i], it = iu.items[v.k], isWork = it.kind === 'work';
+        var back = el('button', 'btn line small', '\u2190 ชั้นหน่วยที่ ' + (v.i + 1)); back.type = 'button'; back.onclick = function () { goTo('shelf:' + v.i); };
+        var open = khit.link('btn', isWork ? 'เปิดใบงาน' : 'เปิดอ่าน', khit.itemHref(id, it)), act = el('div', 'libact'); act.append(back, open);
+        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title), rows([it], ''), act);
       } else if (v.t === 'board') {
         nodes.push(el('h2', '', 'ประกาศ'));
         if (!(path.news || []).length) nodes.push(el('p', 'mut', 'ยังไม่มีประกาศ'));
@@ -315,7 +322,7 @@
       var u = units[i];
       if (u.locked) return goTo('shelf:' + i);
       var it = u.items[k]; if (!it) return;
-      walk({ x: SHX[i - start] + 0.9, y: 1.1 }, function () { location.hash = khit.itemHref(id, it); });
+      walk({ x: SHX[i - start] + 0.9, y: 1.1 }, function () { show({ t: 'item', i: i, k: k }); });
     }
 
     /* ---------- เลื่อนหน้าและสารบัญ ---------- */
