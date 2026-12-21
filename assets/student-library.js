@@ -184,12 +184,13 @@
     var now = khit.currentUnit(path), nowUnit = now ? now.unit : null;
     var works, lives, waitingWork, markedNow = '';
     var root = el('section', 'lib'), roomBox = el('div', 'libroom'), svg = document.createElementNS(NS, 'svg');
-    var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), tocBox = el('details', 'libtoc');
+    var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), itemCard = el('section', 'card libitemcard'), tocBox = el('details', 'libtoc');
     svg.setAttribute('viewBox', '0 20 640 540'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
     var me2 = el('button', 'libme-btn', 'ปรับตัวละคร');
     me2.type = 'button'; me2.onclick = function () { openCustomizer(); };
     roomBox.append(svg, me2);
-    root.append(roomBox, pager, tocBox, panel);
+    itemCard.hidden = true;
+    root.append(roomBox, pager, tocBox, panel, itemCard);
 
     var start = nowUnit ? Math.floor(units.indexOf(nowUnit) / PAGE) * PAGE : 0;
     var me = null, parts = {}, pos = lastPos[id] ? { x: lastPos[id].x, y: lastPos[id].y } : { x: 3.5, y: 2.6 }, route = [], walking = false, onArrive = null, phase = 0, face = 1, arriveT = 9, raf = 0, last = 0, lastDraw = 0, view = { t: 'idle' };
@@ -325,7 +326,9 @@
       list.forEach(function (it) { box.append(inlineRow(it, dest)); });
       return box;
     }
+    var itemBody = null;
     function show(v) {
+      itemBody = null;
       view = v;
       var nodes = [];
       if (v.t === 'idle') {
@@ -341,7 +344,8 @@
         // การ์ดหน่วยเป็นสารบัญ (เลือกรายการอื่นได้ตลอด) แล้วเนื้อหาของรายการที่เปิดอยู่ใต้สารบัญ
         v.tl = unitTimeline(v.i, it);
         var act = el('div', 'libact'), foot = el('div', 'stack'), body = el('div', 'stack libitem');
-        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title), v.tl, body);
+        nodes.push(el('h2', '', 'หน่วย ' + (v.i + 1) + ': ' + iu.title), v.tl);
+        itemBody = body;
         if (it.kind === 'work') {
           // ใบงานและแบบทดสอบทำในห้องได้เลย ไม่เปลี่ยนหน้า (ข้อสอบเต็มจอเหมือนเดิม)
           var host = el('div', 'stack libwork'); body.append(host);
@@ -383,6 +387,9 @@
         }
       }
       panel.replaceChildren.apply(panel, nodes);
+      // เนื้อหารายการอยู่การ์ดแยก ; จอกว้างจะอยู่คอลัมน์ขวาสุด จอแคบอยู่ใต้การ์ดหน่วย
+      if (itemBody) { itemCard.replaceChildren(itemBody); itemCard.hidden = false; }
+      else { itemCard.replaceChildren(); itemCard.hidden = true; }
     }
     // วาดสารบัญของหน่วยที่เปิดอยู่ใหม่ให้เครื่องหมายถูกตรงกับข้อมูลล่าสุด โดยไม่แตะเนื้อหาด้านล่าง
     function retl() {
