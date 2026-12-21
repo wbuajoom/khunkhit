@@ -276,10 +276,10 @@
     }
     function tick(t) {
       if (!root.isConnected) { raf = 0; return; }
-      var dt = Math.min(.05, (t - last) / 1000); last = t;
+      var dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; // เวลาของเฟรมแรกอาจน้อยกว่าตอนกดเล็กน้อย ห้ามติดลบ
       if (route.length) {
         var q = route[0], dx = q.x - pos.x, dy = q.y - pos.y, d = Math.hypot(dx, dy), st = SPEED * dt;
-        if (d <= st) { pos.x = q.x; pos.y = q.y; route.shift(); } else { pos.x += dx / d * st; pos.y += dy / d * st; if (Math.abs(dx - dy) > .04) face = (dx - dy) > 0 ? 1 : -1; }
+        if (d <= st || d < 1e-6) { pos.x = q.x; pos.y = q.y; route.shift(); } else { pos.x += dx / d * st; pos.y += dy / d * st; if (Math.abs(dx - dy) > .04) face = (dx - dy) > 0 ? 1 : -1; }
         phase += dt * 13;
       }
       if (walking && !route.length) { walking = false; arriveT = 0; var cb = onArrive; onArrive = null; if (cb) cb(); }
