@@ -17,7 +17,7 @@
     var side = [];
     (path.news || []).forEach(function (a) { side.push(khit.newsCard(a, 'ประกาศในวิชา')); });
     if (path.course.closed) side.push(el('p', 'warn', 'วิชานี้ปิดแล้ว เปิดดูได้ แต่ส่งงานไม่ได้ (ถ้าติด ร ติดต่อครู)'));
-    side.push(link('btn line', 'ข้อมูลรายวิชา', '#info/' + id));
+    var info = link('heroinfo', 'ข้อมูลรายวิชา', '#info/' + id); nodes[0].classList.add('hasinfo'); nodes[0].append(info);
     var waiting = path.units.some(function (u) { return u.items.some(khit.isWaiting); });
     if (path.complete) {
       var all = el('section', 'card ' + (waiting ? 'pendingcheck' : 'done'));
