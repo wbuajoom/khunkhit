@@ -49,7 +49,24 @@
     // จอกว้าง: บทเรียนอยู่ซ้าย ประกาศและข้อมูลประกอบอยู่ขวา ; มือถือเรียงประกาศก่อนบทเรียนเหมือนเดิม
     var grid = el('div', 'coursegrid'), notes = el('div', 'stack side'), main = el('div', 'stack main');
     notes.append.apply(notes, side);
-    main.append(path.units.length ? line : el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
+    if (!path.units.length) main.append(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียน'));
+    else if (!khit.library) main.append(line);
+    else {
+      // สลับมุมมองห้องสมุด/รายการ ; จำตัวเลือกไว้ในเครื่อง ; รายการเดิมเป็นทางสำรองเสมอ
+      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
+      seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองบทเรียน');
+      var paint = function (mode) {
+        khit.setLibraryMode(mode);
+        Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', String(k === mode)); });
+        holder.replaceChildren(mode === 'library' ? khit.library.render(path, id) : line);
+      };
+      [['library', 'ห้องสมุด'], ['list', 'รายการ']].forEach(function (m) {
+        var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
+        btns[m[0]] = b; seg.append(b);
+      });
+      main.append(seg, holder);
+      paint(khit.libraryMode());
+    }
     grid.append(notes, main);
     nodes.push(grid);
     $('course').replaceChildren.apply($('course'), nodes);
