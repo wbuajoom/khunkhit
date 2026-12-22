@@ -5,8 +5,9 @@
   function dot(color) { var d = el('i', 'cdot'); d.style.background = color; return d; }
   function section(title, node) { return [el('h2', '', title), node]; }
   // บล็อกของภาพรวม: order = ลำดับบนมือถือ ; col = คอลัมน์บนจอกว้าง
-  function block(order, col, nodes) {
+  function block(order, col, nodes, tone) {
     var b = el('div', 'ovblock ' + col);
+    if (tone) b.style.setProperty('--t', tone); // แถบหัวข้อมีสีเฉพาะของแต่ละการ์ด
     b.style.order = String(order);
     b.append.apply(b, nodes);
     return b;
@@ -50,22 +51,6 @@
   // ภาพรวมของฉัน
   khit.overview = function (h, news, invite) {
     var out = [], left = null;
-    if (khit.homeRoom && khit.library && h.courses.length) {
-      // สลับห้อง/รายการ ใช้ค่าเดียวกับหน้าวิชา ; มุมมองรายการเดิมยังเป็นทางสำรองเสมอ
-      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
-      seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองหน้าแรก');
-      var paint = function (mode) {
-        khit.setLibraryMode(mode);
-        Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', String(k === mode)); });
-        holder.replaceChildren.apply(holder, mode === 'library' ? [khit.homeRoom(h, news)] : []);
-      };
-      [['library', 'ห้องสมุด'], ['list', 'รายการ']].forEach(function (m) {
-        var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
-        btns[m[0]] = b; seg.append(b);
-      });
-      left = el('div', 'homeleft'); left.append(seg, holder);
-      paint(khit.libraryMode());
-    }
     var top = el('section', 'resume');
     top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key + (h.term.daysLeft !== null ? ' · เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม' : '')));
     if (h.resume) {
@@ -75,7 +60,25 @@
       top.append(el('b', '', h.courses.length ? 'ไม่มีบทเรียนค้างตอนนี้' : 'ยังไม่มีวิชา'), link('btn gold', h.courses.length ? 'ดูวิชาของฉัน' : 'ลงทะเบียนเรียน', '#courses'));
     }
     top.classList.add('ovtop');
-    out.push(top);
+    var topSlot = el('div', 'topslot');
+    topSlot.append(top); out.push(topSlot);
+    if (khit.homeRoom && khit.library && h.courses.length) {
+      // สลับห้อง/รายการ ใช้ค่าเดียวกับหน้าวิชา ; มุมมองรายการเดิมยังเป็นทางสำรองเสมอ
+      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
+      seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองหน้าแรก');
+      var paint = function (mode) {
+        khit.setLibraryMode(mode);
+        Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', String(k === mode)); });
+        holder.replaceChildren.apply(holder, mode === 'library' ? [khit.homeRoom(h, news, top)] : []);
+        if (mode !== 'library') topSlot.append(top); // มุมมองรายการ: การ์ดภาคเรียนอยู่คอลัมน์ขวาเหมือนเดิม
+      };
+      [['library', 'ห้องสมุด'], ['list', 'รายการ']].forEach(function (m) {
+        var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
+        btns[m[0]] = b; seg.append(b);
+      });
+      left = el('div', 'homeleft'); left.append(seg, holder);
+      paint(khit.libraryMode());
+    }
     if (invite) out.push(invite);
     var main = el('div', 'ovcol'), side = el('div', 'ovcol');
 
@@ -87,18 +90,18 @@
         rem.append(row);
       });
     } else rem.append(el('p', 'mut', 'ตามแผนดีอยู่ ไม่มีเรื่องที่ต้องรีบทำ'));
-    main.append(block(0, 'main', section('เตือนฉัน', rem)));
+    main.append(block(0, 'main', section('เตือนฉัน', rem), '#B3394A'));
 
     if (h.timeline.length) {
       var tl = box();
       h.timeline.forEach(function (x) { tl.append(timelineRow(x)); });
-      main.append(block(1, 'main', section('ไทม์ไลน์ของฉัน', tl)));
+      main.append(block(1, 'main', section('ไทม์ไลน์ของฉัน', tl), '#0B6FB0'));
     }
 
     var nb = el('div', 'stack');
     if (news.length) news.forEach(function (a) { nb.append(khit.newsCard(a, a.courseTitle ? 'วิชา ' + a.courseTitle : 'ประกาศทั่วไป')); });
     else nb.append(el('p', 'mut', 'ยังไม่มีประกาศ'));
-    side.append(block(2, 'side', section('ประกาศ', nb)));
+    side.append(block(2, 'side', section('ประกาศ', nb), '#6B3F2A'));
 
     if (h.courses.length) {
       var cb = el('div', 'stack');
@@ -114,7 +117,7 @@
         card.append(el('p', 'mut next', c.next ? 'ถัดไป: ' + c.next.title : c.complete ? 'เรียนครบทุกรายการที่เปิดแล้ว' : 'ครูยังไม่ได้เผยแพร่บทเรียน'));
         cb.append(card);
       });
-      side.append(block(3, 'side', section('ความคืบหน้ารายวิชา', cb)));
+      side.append(block(3, 'side', section('ความคืบหน้ารายวิชา', cb), '#1B7F68'));
     }
 
     var week = el('section', 'week');
@@ -123,7 +126,7 @@
       cell.append(el('b', '', String(x[0])), el('p', '', x[1]));
       week.append(cell);
     });
-    side.append(block(4, 'side', section('สัปดาห์นี้', week)));
+    side.append(block(4, 'side', section('สัปดาห์นี้', week), '#0B6FB0'));
 
     if (h.latest.length) {
       var res = box();
@@ -133,7 +136,7 @@
         row.append(dot(w.color), who, el('b', '', w.score + ' / ' + w.maxScore));
         res.append(row);
       });
-      main.append(block(5, 'main', section('ผลล่าสุดจากครู', res)));
+      main.append(block(5, 'main', section('ผลล่าสุดจากครู', res), '#1B7F68'));
     }
     var grid = el('div', 'ovgrid');
     grid.append(main, side);

@@ -37,10 +37,13 @@
     function fit() {
       if (!box.isConnected) { if (ro) ro.disconnect(); window.removeEventListener('resize', fit); return; }
       var r = svg.getBoundingClientRect(); if (!r.width) return;
-      var u = r.width / 720, de = document.documentElement, top = r.top + (window.pageYOffset || 0), rest = de.clientWidth < 900 ? r.height : Math.max(r.height, de.scrollHeight - top); // มือถือให้พื้นจบที่ห้อง จอคอมต่อลงไปเป็นพื้นหน้าเว็บ
+      var u = r.width / 720, de = document.documentElement, top = r.top + (window.pageYOffset || 0), pg = box.closest('main, .page'), up = 0;
+      if (pg) { var pr = pg.getBoundingClientRect(), pad = parseFloat(getComputedStyle(pg).paddingTop) || 0; if (r.top - pr.top <= pad + 1) up = Math.max(0, r.top - pr.top); } // ห้องอยู่บนสุดของหน้า: ผนังชิดขอบเมนู ไม่เหลือช่องว่าง
+      var rest = (de.clientWidth < 900 ? r.height : Math.max(r.height, de.scrollHeight - top)) + up;
+      bg.style.top = (-up) + 'px'; // มือถือให้พื้นจบที่ห้อง จอคอมต่อลงไปเป็นพื้นหน้าเว็บ
       bg.style.left = (-r.left) + 'px'; bg.style.width = de.clientWidth + 'px'; bg.style.height = rest + 'px';
-      bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + 290 * u + 'px,#A9794A ' + 290 * u + 'px ' + 304 * u + 'px,#C9A06B ' + 304 * u + 'px)';
-      fl.style.top = 304 * u + 'px';
+      bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + (290 * u + up) + 'px,#A9794A ' + (290 * u + up) + 'px ' + (304 * u + up) + 'px,#C9A06B ' + (304 * u + up) + 'px)';
+      fl.style.top = (304 * u + up) + 'px';
       fl.style.background = 'repeating-linear-gradient(to bottom,transparent 0 ' + (36 * u - 2) + 'px,rgba(120,80,30,.22) ' + (36 * u - 2) + 'px ' + 36 * u + 'px,transparent ' + 36 * u + 'px ' + 43 * u + 'px)';
     }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
@@ -650,7 +653,7 @@
     return { d: 250 + slot * 0.01, svg: '<g class="libhot" data-go="course:' + i + '" tabindex="0" role="button" aria-label="' + esc('วิชา ' + c.courseTitle + ' เรียนแล้ว ' + pct + ' เปอร์เซ็นต์') + '"><g transform="translate(' + x + ' 60)">' + g + '</g></g>' + fl };
   }
 
-  khit.homeRoom = function (h, news) {
+  khit.homeRoom = function (h, news, termCard) {
     var courses = h.courses || [], el2 = el, root = el('section', 'lib homeroom'), key = 'home';
     var stage = el('div', 'stack'), start = 0, view = 'idle';
     var meets = (h.timeline || []).filter(function (x) { return x.type === 'meet'; });
@@ -733,7 +736,8 @@
       meBtn.onclick = function () { openAvatarEditor(myCfg(), function () { walker.build(); }); };
       draw();
       say([el('h2', '', 'เดินเลือกวิชาได้เลย'), el('p', 'mut', 'แตะชั้นหนังสือของวิชาไหนก็ได้ ตัวละครจะเดินไปที่ชั้น แล้วเข้าห้องของวิชานั้นได้ในหน้านี้')]);
-      stage.replaceChildren(box, pager, panel);
+      var main = el('div', 'homemain'); main.append(box); if (termCard) main.append(termCard);
+      stage.replaceChildren(main, pager, panel);
     }
     home();
     return root;
