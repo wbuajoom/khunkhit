@@ -484,6 +484,13 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 .homemain{display:flex;flex-direction:column;gap:12px;min-width:0}
 .topslot:empty{display:none}
 
+/* มือถือ: การ์ดภาคเรียนอยู่บนสุด ตามด้วยปุ่มสลับ แล้วค่อยห้อง */
+@media (max-width:899px){
+  .homeleft>.stack,.homeleft .homeroom,.homeleft .homeroom>.stack,.homeleft .homemain{display:contents}
+  .homeleft .ovtop{order:-2}
+  .homeleft>.libseg{order:-1}
+}
+
 canvas.qr{display:block;margin:4px auto;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px}
 
 .evphotos{display:flex;flex-wrap:wrap;gap:8px}
