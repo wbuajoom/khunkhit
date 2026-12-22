@@ -38,9 +38,12 @@
       if (!box.isConnected) { if (ro) ro.disconnect(); window.removeEventListener('resize', fit); return; }
       var r = svg.getBoundingClientRect(); if (!r.width) return;
       var u = r.width / 720, de = document.documentElement, top = r.top + (window.pageYOffset || 0), pg = box.closest('main, .page'), up = 0;
-      if (pg) { var pr = pg.getBoundingClientRect(), pad = parseFloat(getComputedStyle(pg).paddingTop) || 0; if (r.top - pr.top <= pad + 1) up = Math.max(0, r.top - pr.top); } // ห้องอยู่บนสุดของหน้า: ผนังชิดขอบเมนู ไม่เหลือช่องว่าง
-      var rest = (de.clientWidth < 900 ? r.height : Math.max(r.height, de.scrollHeight - top)) + up;
-      bg.style.top = (-up) + 'px'; // มือถือให้พื้นจบที่ห้อง จอคอมต่อลงไปเป็นพื้นหน้าเว็บ
+      if (pg) {
+        var pr = pg.getBoundingClientRect(), pad = parseFloat(getComputedStyle(pg).paddingTop) || 0, an = box.closest('.homeleft') || box, at = an.getBoundingClientRect().top;
+        up = Math.max(0, r.top - (at - pr.top <= pad + 1 ? pr.top : at)); // ผนังต่อขึ้นไปครอบทุกอย่างที่อยู่เหนือห้อง (สวิตช์ การ์ดภาคเรียน) ถ้าอยู่บนสุดของหน้าก็ชิดขอบเมนู
+      }
+      var rest = Math.max(r.height, de.scrollHeight - top) + up; // พื้นไม้ต่อลงไปเป็นพื้นหลังของการ์ดที่เหลือทั้งหน้า
+      bg.style.top = (-up) + 'px';
       bg.style.left = (-r.left) + 'px'; bg.style.width = de.clientWidth + 'px'; bg.style.height = rest + 'px';
       bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + (290 * u + up) + 'px,#A9794A ' + (290 * u + up) + 'px ' + (304 * u + up) + 'px,#C9A06B ' + (304 * u + up) + 'px)';
       fl.style.top = (304 * u + up) + 'px';

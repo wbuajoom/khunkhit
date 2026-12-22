@@ -53,17 +53,16 @@
     else if (!khit.library) main.append(line);
     else {
       // สลับมุมมองห้องสมุด/รายการ ; จำตัวเลือกไว้ในเครื่อง ; รายการเดิมเป็นทางสำรองเสมอ
-      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
+      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btn = el('button', 'libswitch');
+      btn.type = 'button'; btn.setAttribute('role', 'switch'); btn.append(el('span', '', 'มุมมองห้องสมุด'), el('span', 'libsw-track'));
       seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองบทเรียน');
       var paint = function (mode) {
         khit.setLibraryMode(mode);
-        Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', String(k === mode)); });
+        btn.setAttribute('aria-checked', String(mode === 'library'));
         holder.replaceChildren(mode === 'library' ? khit.library.render(path, id) : line);
       };
-      [['library', 'ห้องสมุด'], ['list', 'รายการ']].forEach(function (m) {
-        var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
-        btns[m[0]] = b; seg.append(b);
-      });
+      btn.onclick = function () { paint(btn.getAttribute('aria-checked') === 'true' ? 'list' : 'library'); };
+      seg.append(btn);
       main.append(seg, holder);
       paint(khit.libraryMode());
     }
