@@ -187,6 +187,49 @@
     return '<g transform="translate(0 -138)"><rect x="' + (-w / 2) + '" y="-18" width="' + w + '" height="28" rx="14" fill="#fff"/><text x="0" y="3" text-anchor="middle" font-size="22" font-weight="700" fill="' + INK + '">' + esc(name) + '</text></g>';
   }
 
+  /* ---------- ปรับตัวละคร (เก็บในเครื่องนี้เท่านั้น) ---------- */
+  function openAvatarEditor(cfg0, onSave) {
+    var dlg = el('dialog', 'libdlg'), form = el('div', 'stack'), prev = document.createElementNS(NS, 'svg'), opts = el('div', 'stack');
+    var draft = Object.assign({}, cfg0);
+    prev.setAttribute('viewBox', '-42 -128 84 136'); prev.setAttribute('width', '96'); prev.setAttribute('height', '156'); prev.setAttribute('aria-hidden', 'true');
+    function sw(name, arr, key) {
+      var g = el('div', 'libgrp'), row = el('div', 'libopts');
+      g.append(el('b', '', name));
+      arr.forEach(function (c, i) {
+        var b = el('button', 'libsw'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', name + ' ' + (i + 1)); b.setAttribute('aria-pressed', String(draft[key] === c));
+        b.onclick = function () { draft[key] = c; draw(); }; row.append(b);
+      });
+      g.append(row); return g;
+    }
+    function ch(name, labels, key) {
+      var g = el('div', 'libgrp'), row = el('div', 'libopts');
+      g.append(el('b', '', name));
+      labels.forEach(function (l, i) {
+        var b = el('button', 'btn small ' + (draft[key] === i ? '' : 'line'), l); b.type = 'button'; b.setAttribute('aria-pressed', String(draft[key] === i));
+        b.onclick = function () { draft[key] = i; draw(); }; row.append(b);
+      });
+      g.append(row); return g;
+    }
+    function draw() {
+      prev.innerHTML = av(draft);
+      var nm = el('label', 'field', 'ชื่อบนป้าย'), inp = el('input'); inp.maxLength = 10; inp.value = draft.name;
+      inp.oninput = function () { draft.name = inp.value.trim() || 'ฉัน'; };
+      nm.append(inp);
+      opts.replaceChildren(nm, sw('สีผิว', SK, 'skin'), ch('ทรงผม', ['สั้น', 'บ็อบ', 'มวย', 'หยิก'], 'hair'), sw('สีผม', HC, 'hairColor'), sw('สีเสื้อ', SC, 'shirt'),
+        ch('แว่น', ['ไม่ใส่', 'ใส่'], 'glasses'), ch('หมวก', ['ไม่ใส่', 'แก๊ป', 'ไหมพรม'], 'hat'), ch('หน้าตา', ['ยิ้ม', 'ดีใจ', 'ชิล'], 'face'));
+    }
+    var ok = el('button', 'btn', 'เสร็จแล้ว'), cancel = el('button', 'btn line', 'ยกเลิก'), acts = el('div', 'acts');
+    ok.type = cancel.type = 'button';
+    ok.onclick = function () { var out = Object.assign({}, draft); save('khit_avatar', out); onSave(out); dlg.close(); };
+    cancel.onclick = function () { dlg.close(); };
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    acts.append(ok, cancel);
+    var pv = el('div', 'libpv'); pv.append(prev);
+    form.append(el('h2', '', 'ปรับตัวละครของฉัน'), pv, opts, acts);
+    dlg.append(form); draw(); document.body.append(dlg); dlg.showModal();
+  }
+
+
   /* ---------- ห้องสมุดของหนึ่งวิชา ---------- */
   function flatItems(path) { return path.units.reduce(function (a, u) { return a.concat(u.items); }, []); }
 
@@ -494,47 +537,7 @@
     }
     function jump(s) { start = Math.max(0, Math.min(s, Math.floor((total - 1) / PAGE) * PAGE)); route = []; walking = false; drawScene(); drawPager(); show({ t: 'idle' }); }
 
-    /* ---------- ปรับตัวละคร (เก็บในเครื่องนี้เท่านั้น) ---------- */
-    function openCustomizer() {
-      var dlg = el('dialog', 'libdlg'), form = el('div', 'stack'), prev = document.createElementNS(NS, 'svg'), opts = el('div', 'stack');
-      var draft = Object.assign({}, cfg);
-      prev.setAttribute('viewBox', '-42 -128 84 136'); prev.setAttribute('width', '96'); prev.setAttribute('height', '156'); prev.setAttribute('aria-hidden', 'true');
-      function sw(name, arr, key) {
-        var g = el('div', 'libgrp'), row = el('div', 'libopts');
-        g.append(el('b', '', name));
-        arr.forEach(function (c, i) {
-          var b = el('button', 'libsw'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', name + ' ' + (i + 1)); b.setAttribute('aria-pressed', String(draft[key] === c));
-          b.onclick = function () { draft[key] = c; draw(); }; row.append(b);
-        });
-        g.append(row); return g;
-      }
-      function ch(name, labels, key) {
-        var g = el('div', 'libgrp'), row = el('div', 'libopts');
-        g.append(el('b', '', name));
-        labels.forEach(function (l, i) {
-          var b = el('button', 'btn small ' + (draft[key] === i ? '' : 'line'), l); b.type = 'button'; b.setAttribute('aria-pressed', String(draft[key] === i));
-          b.onclick = function () { draft[key] = i; draw(); }; row.append(b);
-        });
-        g.append(row); return g;
-      }
-      function draw() {
-        prev.innerHTML = av(draft);
-        var nm = el('label', 'field', 'ชื่อบนป้าย'), inp = el('input'); inp.maxLength = 10; inp.value = draft.name;
-        inp.oninput = function () { draft.name = inp.value.trim() || 'ฉัน'; };
-        nm.append(inp);
-        opts.replaceChildren(nm, sw('สีผิว', SK, 'skin'), ch('ทรงผม', ['สั้น', 'บ็อบ', 'มวย', 'หยิก'], 'hair'), sw('สีผม', HC, 'hairColor'), sw('สีเสื้อ', SC, 'shirt'),
-          ch('แว่น', ['ไม่ใส่', 'ใส่'], 'glasses'), ch('หมวก', ['ไม่ใส่', 'แก๊ป', 'ไหมพรม'], 'hat'), ch('หน้าตา', ['ยิ้ม', 'ดีใจ', 'ชิล'], 'face'));
-      }
-      var ok = el('button', 'btn', 'เสร็จแล้ว'), cancel = el('button', 'btn line', 'ยกเลิก'), acts = el('div', 'acts');
-      ok.type = cancel.type = 'button';
-      ok.onclick = function () { cfg = Object.assign({}, draft); save('khit_avatar', cfg); buildMe(); dlg.close(); };
-      cancel.onclick = function () { dlg.close(); };
-      dlg.addEventListener('close', function () { dlg.remove(); });
-      acts.append(ok, cancel);
-      var pv = el('div', 'libpv'); pv.append(prev);
-      form.append(el('h2', '', 'ปรับตัวละครของฉัน'), pv, opts, acts);
-      dlg.append(form); draw(); document.body.append(dlg); dlg.showModal();
-    }
+    function openCustomizer() { openAvatarEditor(cfg, function (c) { cfg = c; buildMe(); }); }
 
     /* ---------- เหตุการณ์ ---------- */
     svg.addEventListener('click', function (e) {
@@ -551,8 +554,171 @@
     });
 
     drawScene(); buildMe(); drawPager(); show({ t: 'idle' });
+    root.khitGo = goTo;
     return root;
   }
+
+
+  /* ---------- ตัวละครเดินในห้อง (ใช้กับห้องหน้าแรก) ---------- */
+  function makeWalker(svg, key, alive) {
+    var pos = lastPos[key] ? { x: lastPos[key].x, y: lastPos[key].y } : { x: START.x, y: START.y };
+    var me = null, parts = {}, route = [], walking = false, cb = null, phase = 0, face = 1, dir = 'f', arriveT = 9, raf = 0, last = 0, lastDraw = 0, cfg = myCfg();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches, SPEED = reduce ? 4000 : 170;
+    function place() {
+      var l = svg.querySelector('.liblayer'); if (!l || !me) return;
+      if (!isFinite(pos.x) || !isFinite(pos.y)) pos = { x: START.x, y: START.y };
+      lastPos[key] = { x: pos.x, y: pos.y };
+      var sc = .62 + .18 * Math.max(0, Math.min(1, (pos.y - 270) / 280));
+      me.setAttribute('transform', 'translate(' + pos.x.toFixed(1) + ' ' + pos.y.toFixed(1) + ') scale(' + sc.toFixed(3) + ')');
+      me.setAttribute('data-d', pos.y);
+      var ref = null, ks = l.children;
+      for (var i = 0; i < ks.length; i++) { if (ks[i] === me) continue; if (+ks[i].getAttribute('data-d') > pos.y) { ref = ks[i]; break; } }
+      if (ref !== me.nextSibling) l.insertBefore(me, ref);
+    }
+    function pose(a, b) {
+      if (!parts.legL) return;
+      parts.legL.forEach(function (g) { g.setAttribute('transform', 'rotate(' + a + ' -7 -26)'); });
+      parts.legR.forEach(function (g) { g.setAttribute('transform', 'rotate(' + (-a) + ' 7 -26)'); });
+      parts.armL.forEach(function (g) { g.setAttribute('transform', 'rotate(' + (-a * .8) + ' -25 -60)'); });
+      parts.armR.forEach(function (g) { g.setAttribute('transform', 'rotate(' + (a * .8) + ' 25 -60)'); });
+      parts.bob.forEach(function (g) { g.setAttribute('transform', 'translate(0 ' + b + ')'); });
+      parts.flip.forEach(function (g) { g.setAttribute('transform', dir === 's' ? 'scale(' + (face < 0 ? -.88 : .88) + ' 1)' : ''); });
+      parts.vF.setAttribute('display', dir === 'b' ? 'none' : 'inline'); parts.vB.setAttribute('display', dir === 'b' ? 'inline' : 'none');
+    }
+    function build() {
+      cfg = myCfg();
+      var t = document.createElementNS(NS, 'svg');
+      t.innerHTML = '<g class="libme" style="pointer-events:none"><g class="vF">' + av(cfg) + '</g><g class="vB" display="none">' + av(cfg, true) + '</g>' + tagSvg(cfg.name) + '</g>';
+      if (me && me.parentNode) me.parentNode.removeChild(me);
+      me = t.firstChild;
+      ['flip', 'legL', 'legR', 'armL', 'armR', 'bob'].forEach(function (k) { parts[k] = [].slice.call(me.querySelectorAll('.' + k)); });
+      parts.vF = me.querySelector('.vF'); parts.vB = me.querySelector('.vB');
+      svg.querySelector('.liblayer').appendChild(me);
+      place(); pose(0, 0);
+    }
+    function tick(t) {
+      if (!alive()) { raf = 0; return; }
+      var dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t;
+      if (route.length) {
+        var q = route[0], dx = q.x - pos.x, dy = q.y - pos.y, d = Math.hypot(dx, dy), st = SPEED * dt;
+        if (d <= st || d < 1e-6) { pos.x = q.x; pos.y = q.y; route.shift(); } else { pos.x += dx / d * st; pos.y += dy / d * st; if (Math.abs(dx) > Math.abs(dy)) { dir = 's'; face = dx > 0 ? 1 : -1; } else dir = dy < 0 ? 'b' : 'f'; }
+        phase += dt * 13;
+      }
+      if (walking && !route.length) { walking = false; arriveT = 0; dir = 'f'; var f = cb; cb = null; if (f) f(); }
+      var a = 0, b = 0;
+      if (walking) { var s = Math.floor(phase / 1.2) % 4; a = [-18, 0, 18, 0][s]; b = [-3, 0, -3, 0][s]; }
+      else if (arriveT < .4) { arriveT += dt; b = -Math.sin(Math.PI * Math.min(1, arriveT / .4)) * 8; }
+      if (!walking || t - lastDraw >= 100) { lastDraw = t; pose(a, b); place(); }
+      if (walking || arriveT < .4) raf = requestAnimationFrame(tick); else { raf = 0; pose(0, 0); place(); }
+    }
+    function walk(to, done) {
+      route = findPath({ x: pos.x, y: pos.y }, nearestFree(to.x, to.y)); cb = done || null; walking = true;
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    }
+    return { build: build, walk: walk, stop: function () { route = []; walking = false; cb = null; } };
+  }
+
+  /* ---------- ห้องหน้าแรก: ชั้นหนังสือ = วิชา ---------- */
+  var CUBE = ['#4CB8FF', '#FF7A8A', '#FFC247', '#25A688', '#8B7CFF', '#FF9DAA'];
+  function courseShelf(c, i, slot) {
+    var x = SHX[slot], g = '', pct = Math.max(0, Math.min(100, c.percent || 0)), nb = 16, fill = Math.round(pct / 100 * nb);
+    g += '<rect width="140" height="190" rx="8" fill="#B07A4A"/><rect x="8" y="8" width="124" height="174" rx="4" fill="#E9CFAE"/>';
+    for (var r = 0; r < 4; r++) g += '<rect x="8" y="' + (64 + r * 38) + '" width="124" height="4" fill="#A9794A"/>';
+    for (var k = 0; k < nb; k++) {
+      var row = Math.floor(k / 8), col = k % 8, h = 24 + ((k * 13 + i * 5) % 4) * 3, on = k < fill;
+      g += '<rect x="' + (14 + col * 15) + '" y="' + (30 + row * 38 + 34 - h) + '" width="12" height="' + h + '" rx="2" fill="' + (on ? CUBE[(k + i) % 6] : '#D9C7A8') + '" style="pointer-events:none"/>';
+    }
+    g += '<rect x="8" y="8" width="124" height="22" fill="' + esc(c.color) + '"/><text x="70" y="24" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="13" fill="#fff">' + esc(c.courseTitle.length > 14 ? c.courseTitle.slice(0, 13) + '…' : c.courseTitle) + '</text>';
+    g += '<rect x="8" y="150" width="60" height="22" rx="11" fill="#fff"/><text x="38" y="165" text-anchor="middle" font-size="12" font-weight="700" fill="#1E1B3A">' + (c.complete ? 'เรียนครบ' : pct + '%') + '</text>';
+    var fl = c.waiting ? '<g style="pointer-events:none">' + waitBadge(x + 132, 66) + '</g>' : '';
+    return { d: 250 + slot * 0.01, svg: '<g class="libhot" data-go="course:' + i + '" tabindex="0" role="button" aria-label="' + esc('วิชา ' + c.courseTitle + ' เรียนแล้ว ' + pct + ' เปอร์เซ็นต์') + '"><g transform="translate(' + x + ' 60)">' + g + '</g></g>' + fl };
+  }
+
+  khit.homeRoom = function (h, news) {
+    var courses = h.courses || [], el2 = el, root = el('section', 'lib homeroom'), key = 'home';
+    var stage = el('div', 'stack'), start = 0, view = 'idle';
+    var meets = (h.timeline || []).filter(function (x) { return x.type === 'meet'; });
+    root.append(stage);
+
+    function enter(i, at) {
+      var c = courses[i];
+      stage.replaceChildren(el('div', 'sk'));
+      khit.lastCourse(c.courseId);
+      khit.api('myPath', { courseId: c.courseId }).then(function (p) {
+        if (!root.isConnected) return;
+        if (!p.ok) { khit.toast(p.error, true); return home(); }
+        var back = el('button', 'btn line small', '← ทุกวิชา'); back.type = 'button'; back.onclick = function () { home(); };
+        var nodes = [back];
+        if (p.units && p.units.length) { var r = khit.library.render(p, c.courseId); nodes.push(r); stage.replaceChildren.apply(stage, nodes); if (at && r.khitGo) r.khitGo(at); }
+        else { nodes.push(el('p', 'mut', 'ครูยังไม่ได้เผยแพร่บทเรียนของวิชานี้'), khit.link('btn', 'เปิดหน้าวิชา', '#course/' + c.courseId)); stage.replaceChildren.apply(stage, nodes); }
+      });
+    }
+
+    function home() {
+      var svg = document.createElementNS(NS, 'svg'), box = el('div', 'libroom'), panel = el('div', 'card libpanel'), pager = el('div', 'libpager');
+      svg.setAttribute('viewBox', '0 0 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องรวมทุกวิชา แตะชั้นหนังสือเพื่อเข้าห้องของวิชานั้น');
+      var meBtn = el('button', 'libme-btn', 'ปรับตัวละคร'); meBtn.type = 'button';
+      box.append(svg, meBtn);
+      var walker = makeWalker(svg, key, function () { return root.isConnected; });
+      var waiting = courses.some(function (c) { return c.waiting; }), nrem = (h.reminders || []).length;
+      function draw() {
+        var ps = [];
+        courses.slice(start, start + PAGE).forEach(function (c, s) { ps.push(courseShelf(c, start + s, s)); });
+        ps.push(board((news || []).length), sofa(), counter(), desk(waiting), plant(640, 520), plant(34, 510));
+        ps.sort(function (a, b) { return a.d - b.d; });
+        svg.innerHTML = shell() + '<g class="liblayer">' + ps.map(function (q) { return '<g data-d="' + q.d + '">' + q.svg + '</g>'; }).join('') + '</g>';
+        walker.build();
+        pager.replaceChildren();
+        if (courses.length > PAGE) {
+          var prev = el('button', 'btn line small', '‹'), next = el('button', 'btn line small', '›'), end = Math.min(courses.length, start + PAGE), nav = el('div', 'libnav');
+          prev.type = next.type = 'button'; prev.setAttribute('aria-label', 'วิชาก่อนหน้า'); next.setAttribute('aria-label', 'วิชาถัดไป');
+          prev.disabled = start <= 0; next.disabled = end >= courses.length;
+          prev.onclick = function () { start -= PAGE; walker.stop(); draw(); }; next.onclick = function () { start += PAGE; walker.stop(); draw(); };
+          nav.append(prev, next); pager.append(el('span', 'mut', 'วิชา ' + (start + 1) + (end > start + 1 ? '–' + end : '') + ' จาก ' + courses.length), nav);
+        }
+      }
+      function say(nodes) { panel.replaceChildren.apply(panel, nodes); }
+      function rows(list, empty, fn) {
+        var b = el('div', 'list'); if (!list.length) b.append(el('p', 'mut', empty)); list.forEach(function (x) { b.append(fn(x)); }); return b;
+      }
+      function openPanel(k, i) {
+        view = k;
+        if (k === 'course') {
+          var c = courses[i];
+          var go = el('button', 'btn', 'เข้าห้องวิชานี้'); go.type = 'button'; go.onclick = function () { enter(i); };
+          return say([el('h2', '', c.courseTitle), el('p', 'mut', c.complete ? 'เรียนครบทุกรายการที่เปิดแล้ว' : 'เรียนแล้ว ' + c.percent + '%' + (c.next ? ' · ถัดไป: ' + c.next.title : '')), go]);
+        }
+        if (k === 'board') return say([el('h2', '', 'ประกาศ')].concat((news || []).length ? news.map(function (a) { return khit.newsCard(a, a.courseTitle ? 'วิชา ' + a.courseTitle : 'ประกาศทั่วไป'); }) : [el('p', 'mut', 'ยังไม่มีประกาศ')]));
+        if (k === 'sofa') return say([el('h2', '', 'นัดหมาย'), rows(meets, 'ยังไม่มีนัดหมาย', function (x) {
+          var row = khit.link('row', '', '#lesson/' + x.courseId + '/' + x.itemId), w = el('span', 'who'); w.append(el('b', '', x.title), el('p', 'mut', x.courseTitle + ' · ' + khit.thaiDate(x.at.slice(0, 10)) + ' · ' + x.at.slice(11) + ' น.')); row.append(w); return row; })]);
+        if (k === 'desk') return say([el('h2', '', 'เรื่องที่ต้องทำ'), rows(h.reminders || [], 'ไม่มีเรื่องที่ต้องรีบทำ', function (r) {
+          var hr = r.workId ? '#work/' + r.courseId + '/' + r.workId : '#course/' + r.courseId, row = khit.link('row', '', hr), w = el('span', 'who');
+          w.append(el('b', '', r.title || r.courseTitle), el('p', 'mut', r.courseTitle)); row.append(w); return row; })]);
+        if (k === 'counter') return say([el('h2', '', 'ถามครู'), el('p', 'mut', 'เลือกวิชาที่อยากถาม แล้วเลือกงานและพิมพ์ข้อความถึงครูในห้องของวิชานั้น'), rows(courses, 'ยังไม่มีวิชา', function (c) {
+          var b = el('button', 'row'); b.type = 'button'; b.append(el('b', '', c.courseTitle)); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
+      }
+      var DESTS = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 392, y: 506 } };
+      svg.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-go]');
+        if (g) {
+          var key2 = g.getAttribute('data-go'), p = key2.split(':');
+          if (p[0] === 'course') { var ci = +p[1]; return walker.walk({ x: SHX[ci - start] + 70, y: 288 }, function () { openPanel('course', ci); }); }
+          return walker.walk(DESTS[key2], function () { openPanel(key2); });
+        }
+        var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = vb.width / r.width, sx = (e.clientX - r.left) * k, sy = (e.clientY - r.top) * k;
+        if (sy >= 268 && sy <= 556) walker.walk({ x: sx, y: sy });
+      });
+      svg.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+      });
+      meBtn.onclick = function () { openAvatarEditor(myCfg(), function () { walker.build(); }); };
+      draw();
+      say([el('h2', '', 'เดินเลือกวิชาได้เลย'), el('p', 'mut', 'แตะชั้นหนังสือของวิชาไหนก็ได้ ตัวละครจะเดินไปที่ชั้น แล้วเข้าห้องของวิชานั้นได้ในหน้านี้')]);
+      stage.replaceChildren(box, pager, panel);
+    }
+    home();
+    return root;
+  };
 
   khit.library = { render: render };
 })();
