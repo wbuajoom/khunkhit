@@ -495,6 +495,9 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
   .homeleft>.libseg{order:-1}
 }
 
+button.row{width:100%;background:none;border:0;border-top:1px solid var(--soft);font:inherit;text-align:left;cursor:pointer}
+button.row:first-child{border-top:0}
+
 canvas.qr{display:block;margin:4px auto;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px}
 
 .evphotos{display:flex;flex-wrap:wrap;gap:8px}

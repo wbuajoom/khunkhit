@@ -702,6 +702,10 @@
           nav.append(prev, next); pager.append(el('span', 'mut', 'วิชา ' + (start + 1) + (end > start + 1 ? '–' + end : '') + ' จาก ' + courses.length), nav);
         }
       }
+      function dotFor(o) {
+        var d = el('i', 'cdot'), c = o.color || (courses.filter(function (q) { return q.courseId === o.courseId; })[0] || {}).color || '#0B6FB0';
+        d.style.background = c; return d;
+      }
       function say(nodes) { panel.replaceChildren.apply(panel, nodes); }
       function rows(list, empty, fn) {
         var b = el('div', 'list'); if (!list.length) b.append(el('p', 'mut', empty)); list.forEach(function (x) { b.append(fn(x)); }); return b;
@@ -715,12 +719,15 @@
         }
         if (k === 'board') return say([el('h2', '', 'ประกาศ')].concat((news || []).length ? news.map(function (a) { return khit.newsCard(a, a.courseTitle ? 'วิชา ' + a.courseTitle : 'ประกาศทั่วไป'); }) : [el('p', 'mut', 'ยังไม่มีประกาศ')]));
         if (k === 'sofa') return say([el('h2', '', 'นัดหมาย'), rows(meets, 'ยังไม่มีนัดหมาย', function (x) {
-          var row = khit.link('row', '', '#lesson/' + x.courseId + '/' + x.itemId), w = el('span', 'who'); w.append(el('b', '', x.title), el('p', 'mut', x.courseTitle + ' · ' + khit.thaiDate(x.at.slice(0, 10)) + ' · ' + x.at.slice(11) + ' น.')); row.append(w); return row; })]);
+          var row = khit.link('row', '', '#lesson/' + x.courseId + '/' + x.itemId), w = el('span', 'who'); w.append(el('b', '', x.title), el('p', 'mut', x.courseTitle + ' · ' + khit.thaiDate(x.at.slice(0, 10)) + ' · ' + x.at.slice(11) + ' น.')); row.append(dotFor(x), w); return row; })]);
         if (k === 'desk') return say([el('h2', '', 'เรื่องที่ต้องทำ'), rows(h.reminders || [], 'ไม่มีเรื่องที่ต้องรีบทำ', function (r) {
           var hr = r.workId ? '#work/' + r.courseId + '/' + r.workId : '#course/' + r.courseId, row = khit.link('row', '', hr), w = el('span', 'who');
-          w.append(el('b', '', r.title || r.courseTitle), el('p', 'mut', r.courseTitle)); row.append(w); return row; })]);
+          w.append(el('b', '', r.title || r.courseTitle), el('p', 'mut', r.courseTitle)); row.append(dotFor(r), w); return row; })]);
         if (k === 'counter') return say([el('h2', '', 'ถามครู'), el('p', 'mut', 'เลือกวิชาที่อยากถาม แล้วเลือกงานและพิมพ์ข้อความถึงครูในห้องของวิชานั้น'), rows(courses, 'ยังไม่มีวิชา', function (c) {
-          var b = el('button', 'row'); b.type = 'button'; b.append(el('b', '', c.courseTitle)); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
+          var b = el('button', 'row'), d = el('i', 'cdot'), w = el('span', 'who');
+          b.type = 'button'; d.style.background = c.color;
+          w.append(el('b', '', c.courseTitle), el('p', 'mut', c.complete ? 'เรียนครบแล้ว' : 'เรียนแล้ว ' + c.percent + '%'));
+          b.append(d, w, el('span', 'mut', '›')); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
       }
       var DESTS = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
       svg.addEventListener('click', function (e) {
