@@ -724,7 +724,17 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .fgrid .fmain>.field{flex:1 1 100%}
 
 /* ห้องสมุด (มุมมองหน้าวิชา) */
-.libseg{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#fff}
+.libseg{display:flex}
+.libswitch{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.libsw-track{position:relative;width:46px;height:26px;border-radius:999px;background:#C9C6D9;flex:none;transition:background .15s}
+.libsw-track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.libswitch[aria-checked=true] .libsw-track{background:var(--pri)}
+.libswitch[aria-checked=true] .libsw-track::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.libsw-track,.libsw-track::after{transition:none}}
+/* มุมมองห้อง: การ์ดภาคเรียนไม่มีพื้นหลัง ผสานกับผนัง/พื้นไม้ ; การ์ดที่ซ้ำกับของในห้องซ่อนไว้ */
+.homeleft .resume{background:none;color:var(--ink);padding:4px 4px 0}
+.homeleft .resume p{color:var(--ink)}
+#overview:has(.homeroom) .ovblock.dup{display:none}
 .libtab{flex:1;min-height:44px;border:0;background:#fff;color:var(--mut);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 .libtab[aria-pressed=true]{background:var(--tint);color:var(--deep);font-weight:700}
 .lib{display:flex;flex-direction:column;gap:12px;min-width:0}
