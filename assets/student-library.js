@@ -30,10 +30,26 @@
   function waitBadge(cx, cy) {
     return '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="#FDECC0"/><path d="M' + (cx - 5) + ' ' + (cy - 7) + 'h10M' + (cx - 5) + ' ' + (cy + 7) + 'h10M' + (cx - 4) + ' ' + (cy - 7) + 'c0 5 4 6 4 7s-4 2-4 7M' + (cx + 4) + ' ' + (cy - 7) + 'c0 5-4 6-4 7s4 2 4 7" fill="none" stroke="#5C4100" stroke-width="2" stroke-linecap="round"/>';
   }
+  // ผนังกับพื้นวาดเป็นพื้นหลังเต็มความกว้างหน้าจอ ต่อเนื่องกับห้อง จึงไม่เป็นกรอบ ; ขนาดคำนวณจากความกว้างห้องจริง
+  function bindRoomBg(box, svg) {
+    var bg = el('div', 'roombg'), fl = el('div', 'roomfloor');
+    bg.append(fl); box.prepend(bg);
+    function fit() {
+      if (!box.isConnected) { if (ro) ro.disconnect(); window.removeEventListener('resize', fit); return; }
+      var r = svg.getBoundingClientRect(); if (!r.width) return;
+      var u = r.width / 720, de = document.documentElement, top = r.top + (window.pageYOffset || 0), rest = de.clientWidth < 900 ? r.height : Math.max(r.height, de.scrollHeight - top); // มือถือให้พื้นจบที่ห้อง จอคอมต่อลงไปเป็นพื้นหน้าเว็บ
+      bg.style.left = (-r.left) + 'px'; bg.style.width = de.clientWidth + 'px'; bg.style.height = rest + 'px';
+      bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + 250 * u + 'px,#A9794A ' + 250 * u + 'px ' + 264 * u + 'px,#C9A06B ' + 264 * u + 'px)';
+      fl.style.top = 264 * u + 'px';
+      fl.style.background = 'repeating-linear-gradient(to bottom,transparent 0 ' + (36 * u - 2) + 'px,rgba(120,80,30,.22) ' + (36 * u - 2) + 'px ' + 36 * u + 'px,transparent ' + 36 * u + 'px ' + 43 * u + 'px)';
+    }
+    var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(document.body);
+    window.addEventListener('resize', fit);
+    requestAnimationFrame(fit); setTimeout(fit, 400);
+  }
   function shell() {
-    var s = '<rect x="0" y="0" width="720" height="250" fill="#FBE3CF"/><rect x="0" y="250" width="720" height="14" fill="#A9794A"/><rect x="0" y="264" width="720" height="296" fill="#C9A06B"/>';
-    for (var y = 300; y < 560; y += 43) s += '<rect x="0" y="' + y + '" width="720" height="2" fill="#B58A57" opacity=".55"/>';
-    s += '<path d="M0 22C120 56 240 12 360 40S600 56 700 30" fill="none" stroke="#6B3F2A" stroke-width="2"/>';
+    var s = '<path d="M0 22C120 56 240 12 360 40S600 56 700 30" fill="none" stroke="#6B3F2A" stroke-width="2"/>';
     [[40, 36, '#FFC247'], [110, 46, '#FF7A8A'], [190, 38, '#4CB8FF'], [270, 24, '#5BDDBA'], [360, 40, '#FFC247'], [440, 50, '#FF7A8A'], [520, 52, '#8B7CFF'], [600, 44, '#FFC247'], [670, 30, '#4CB8FF']].forEach(function (b, i) {
       s += '<circle class="libtw" style="animation-delay:' + ((i % 3) * .5) + 's" cx="' + b[0] + '" cy="' + b[1] + '" r="6" fill="' + b[2] + '"/>';
     });
@@ -243,7 +259,7 @@
     svg.setAttribute('viewBox', '0 0 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
     var me2 = el('button', 'libme-btn', 'ปรับตัวละคร');
     me2.type = 'button'; me2.onclick = function () { openCustomizer(); };
-    roomBox.append(svg, me2);
+    roomBox.append(svg, me2); bindRoomBg(roomBox, svg);
     function emptyItem() {
       itemCard.classList.add('empty');
       var h = el('h2', '', 'เนื้อหารายการ'); itemCard.replaceChildren(h, el('p', 'mut', 'แตะหนังสือบนชั้น หรือเลือกรายการจากการ์ดหน่วย เนื้อหาจะขึ้นที่นี่'));
@@ -658,7 +674,7 @@
       var svg = document.createElementNS(NS, 'svg'), box = el('div', 'libroom'), panel = el('div', 'card libpanel'), pager = el('div', 'libpager');
       svg.setAttribute('viewBox', '0 0 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องรวมทุกวิชา แตะชั้นหนังสือเพื่อเข้าห้องของวิชานั้น');
       var meBtn = el('button', 'libme-btn', 'ปรับตัวละคร'); meBtn.type = 'button';
-      box.append(svg, meBtn);
+      box.append(svg, meBtn); bindRoomBg(box, svg);
       var walker = makeWalker(svg, key, function () { return root.isConnected; });
       var waiting = courses.some(function (c) { return c.waiting; }), nrem = (h.reminders || []).length;
       function draw() {
