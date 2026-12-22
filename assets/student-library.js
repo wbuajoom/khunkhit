@@ -4,8 +4,9 @@
   var el = khit.el, link = khit.link;
   var NS = 'http://www.w3.org/2000/svg';
   var PAGE = 3, SHX = [44, 198, 352], START = { x: 300, y: 440 };
+  function tx(c) { return String(c).toUpperCase() === '#5CE1E6' ? '#1E1B3A' : '#fff'; } // ตัวอักษรบนสีฟ้าอมเขียวของแบรนด์ใช้สีเข้ม
   var INK = '#1E1B3A', BOOKC = ['#4CB8FF', '#FF7A8A', '#FFC247', '#25A688', '#8B7CFF', '#FF9DAA'], DONEC = '#25A688';
-  var UCOL = ['#0B6FB0', '#1B7F68', '#B3394A', '#6B3F2A'];
+  var UCOL = ['#5CE1E6', '#1B7F68', '#B3394A', '#6B3F2A'];
   var DEF = { name: 'ฉัน', skin: '#F5BC93', hair: 1, hairColor: '#6B3F2A', shirt: '#4338CA', glasses: 0, hat: 0, face: 0 };
   var SK = ['#FFD9B8', '#F5BC93', '#D99A6C', '#B07148', '#7A4A2E'], HC = ['#2B2540', '#6B3F2A', '#C98A3B', '#E8C15A', '#FF7A8A', '#8B7CFF'], SC = ['#4338CA', '#0F766E', '#FF7A8A', '#FFC247', '#4CB8FF', '#7BD34F'];
 
@@ -81,12 +82,12 @@
     });
     if (doneN) g += '<g style="pointer-events:none"><rect x="14" y="150" width="60" height="22" rx="11" fill="#fff"/><text x="44" y="165" text-anchor="middle" font-size="12" font-weight="700" fill="#1B7F68">เรียนแล้ว ' + doneN + '</text></g>';
     var txt = u.num + ' · ' + u.short; if (txt.length > 15) txt = txt.slice(0, 14) + '…';
-    g += '<rect x="8" y="8" width="124" height="22" fill="' + (lock ? '#8A86A3' : u.color) + '" style="pointer-events:none"/><text x="70" y="24" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="13" fill="#fff" style="pointer-events:none">' + esc(txt) + '</text>';
+    g += '<rect x="8" y="8" width="124" height="22" fill="' + (lock ? '#8A86A3' : u.color) + '" style="pointer-events:none"/><text x="70" y="24" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="13" fill="' + (lock ? '#fff' : tx(u.color)) + '" style="pointer-events:none">' + esc(txt) + '</text>';
     if (lock) g += '<g style="pointer-events:none"><rect x="8" y="30" width="124" height="152" fill="#fff" opacity=".4"/><path d="M62 110v-12a8 8 0 0 1 16 0v12" fill="none" stroke="#5B5878" stroke-width="4" stroke-linecap="round"/><rect x="54" y="98" width="32" height="26" rx="6" fill="#8A86A3"/><circle cx="70" cy="110" r="3" fill="#fff"/></g>';
-    if (u.now) g += '<rect x="-3" y="-3" width="146" height="196" rx="10" fill="none" stroke="#0B6FB0" stroke-width="3" style="pointer-events:none"/>';
+    if (u.now) g += '<rect x="-3" y="-3" width="146" height="196" rx="10" fill="none" stroke="#0C8F98" stroke-width="3" style="pointer-events:none"/>';
     var fl = '';
     if (u.wait) fl += '<g style="pointer-events:none">' + waitBadge(x + 132, 66) + '</g>';
-    if (u.now) fl += '<g style="pointer-events:none"><rect x="' + (x + 42) + '" y="34" width="56" height="22" rx="11" fill="#0B6FB0"/><text x="' + (x + 70) + '" y="49" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">เรียนอยู่</text></g>';
+    if (u.now) fl += '<g style="pointer-events:none"><rect x="' + (x + 42) + '" y="34" width="56" height="22" rx="11" fill="#5CE1E6"/><text x="' + (x + 70) + '" y="49" text-anchor="middle" font-size="12" font-weight="700" fill="#1E1B3A">เรียนอยู่</text></g>';
     return { d: 250 + slot * 0.01, svg: '<g class="libhot" data-go="shelf:' + u.i + '" tabindex="0" role="button" aria-label="' + esc('หน่วยที่ ' + u.num + ' ' + u.short + (lock ? ' ยังล็อกอยู่' : '')) + '"><g transform="translate(' + x + ' 60)">' + g + '</g></g>' + fl };
   }
   function hot(go, name, svg, d) { return { d: d, svg: '<g class="libhot" data-go="' + go + '" tabindex="0" role="button" aria-label="' + esc(name) + '">' + svg + '</g>' }; }
@@ -106,14 +107,14 @@
   function counter() {
     var s = '<rect x="592" y="378" width="96" height="30" rx="6" fill="#A9794A"/><rect x="586" y="298" width="108" height="86" rx="10" fill="#C9A06B" stroke="#B07A4A" stroke-width="3"/>' +
       '<path d="M606 372l16-38 30-6" stroke="#8B5E3C" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M644 316h28l-6 18h-16z" fill="#FFC247"/><ellipse class="libpulse" cx="658" cy="344" rx="32" ry="26" fill="#FFE7A3" opacity=".6"/>' +
-      '<rect x="606" y="350" width="30" height="20" rx="3" fill="#BFE6FF"/><path d="M621 350v20" stroke="#fff" stroke-width="2"/><rect x="650" y="356" width="30" height="14" rx="7" fill="#0B6FB0"/><text x="665" y="366" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="8" fill="#fff">ถามครู</text>';
+      '<rect x="606" y="350" width="30" height="20" rx="3" fill="#BFE6FF"/><path d="M621 350v20" stroke="#fff" stroke-width="2"/><rect x="650" y="356" width="30" height="14" rx="7" fill="#5CE1E6"/><text x="665" y="366" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="8" fill="#1E1B3A">ถามครู</text>';
     return hot('counter', 'ถามครู', s + label(640, 286, 80, 'ถามครู', '#B3394A'), 408);
   }
   function desk(wait) {
     var s = '<rect x="420" y="498" width="120" height="30" rx="6" fill="#A9794A"/><rect x="414" y="462" width="132" height="46" rx="10" fill="#C9A06B" stroke="#B07A4A" stroke-width="3"/>' +
       '<rect x="436" y="470" width="36" height="28" rx="2" fill="#fff" transform="rotate(-4 454 484)"/><rect x="442" y="478" width="22" height="2" fill="#BFE6FF" transform="rotate(-4 454 484)"/><rect x="442" y="484" width="18" height="2" fill="#BFE6FF" transform="rotate(-4 454 484)"/>' +
-      '<rect x="486" y="472" width="26" height="22" rx="3" fill="#0B6FB0"/><rect x="516" y="474" width="10" height="18" rx="3" fill="#FFC247"/><rect x="518" y="468" width="2" height="8" fill="#B3394A"/><rect x="522" y="466" width="2" height="10" fill="#1B7F68"/>';
-    return hot('desk', 'ใบงาน', '<g transform="translate(30 -40)">' + s + label(480, 450, 74, 'ใบงาน', '#0B6FB0', wait ? function (sx, sy, w) { return waitBadge(sx + w / 2 + 2, sy - 2); } : null) + '</g>', 488);
+      '<rect x="486" y="472" width="26" height="22" rx="3" fill="#5CE1E6"/><rect x="516" y="474" width="10" height="18" rx="3" fill="#FFC247"/><rect x="518" y="468" width="2" height="8" fill="#B3394A"/><rect x="522" y="466" width="2" height="10" fill="#1B7F68"/>';
+    return hot('desk', 'ใบงาน', '<g transform="translate(30 -40)">' + s + label(480, 450, 74, 'ใบงาน', '#0C8F98', wait ? function (sx, sy, w) { return waitBadge(sx + w / 2 + 2, sy - 2); } : null) + '</g>', 488);
   }
   function plant(x, y) {
     return { d: y + 24, svg: '<g transform="translate(' + x + ' ' + y + ')" style="pointer-events:none"><path d="M0 0h30l-4 24h-22z" fill="#C98A3B"/><path d="M15 0V-60M15 -30q-30-6-34-34M15 -40q26-10 28-40M15 -50q-6-26 8-44" stroke="#25A688" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-20" cy="-68" rx="16" ry="9" fill="#5BDDBA" transform="rotate(-30 -20 -68)"/><ellipse cx="44" cy="-82" rx="16" ry="9" fill="#5BDDBA" transform="rotate(30 44 -82)"/><ellipse cx="22" cy="-96" rx="14" ry="8" fill="#7FE0C6" transform="rotate(70 22 -96)"/></g>' };
