@@ -49,7 +49,7 @@
 
   // ภาพรวมของฉัน
   khit.overview = function (h, news, invite) {
-    var out = [];
+    var out = [], left = null;
     if (khit.homeRoom && khit.library && h.courses.length) {
       // สลับห้อง/รายการ ใช้ค่าเดียวกับหน้าวิชา ; มุมมองรายการเดิมยังเป็นทางสำรองเสมอ
       var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
@@ -63,7 +63,7 @@
         var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
         btns[m[0]] = b; seg.append(b);
       });
-      out.push(seg, holder);
+      left = el('div', 'homeleft'); left.append(seg, holder);
       paint(khit.libraryMode());
     }
     var top = el('section', 'resume');
@@ -138,6 +138,7 @@
     var grid = el('div', 'ovgrid');
     grid.append(main, side);
     out.push(grid);
+    if (left) { var right = el('div', 'homeright'); right.append.apply(right, out); return [left, right]; }
     return out;
   };
 
