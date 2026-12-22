@@ -460,6 +460,13 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
   .coursegrid>.side:empty{display:none}
   .coursegrid:has(.side:empty){grid-template-columns:minmax(0,1fr)}
   .coursegrid:has(.side:empty)>.main{grid-column:1}
+  /* หน้าแรกแบบห้อง: ห้องอยู่ซ้าย การ์ดทั้งหมดอยู่คอลัมน์ขวา */
+  body.student .page:has(#overview .homeroom){max-width:1360px}
+  #overview:has(.homeroom){display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 24px;align-items:start}
+  #overview:has(.homeroom)>*{grid-column:2;margin-bottom:12px}
+  #overview:has(.homeroom)>.ovgrid{display:contents}
+  #overview:has(.homeroom)>.stack:has(.homeroom){grid-column:1;grid-row:1/span 40;margin-bottom:0}
+  #overview:has(.homeroom) .ovblock{grid-column:2;margin-bottom:12px}
 }
 
 canvas.qr{display:block;margin:4px auto;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px}
