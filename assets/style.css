@@ -839,3 +839,15 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .landing .btn.teal{background:#5CE1E6;color:#1E1B3A}
 .gtabs [data-k="student"][aria-selected="true"]{background:#5CE1E6;color:#1E1B3A;border-color:#0C8F98}
 .landing .card{--head:#4338CA;--head-tx:#fff}
+
+/* ห้องแต่งตัว */
+.dressdlg{max-width:min(520px,94vw)}
+.dressstage{position:relative;display:grid;place-items:center;height:min(300px,46vh);border-radius:14px;overflow:hidden;background:linear-gradient(to bottom,#FBE3CF 0 70%,#A9794A 70% 74%,#C9A06B 74%)}
+.dressav{height:88%;width:auto;position:relative;z-index:1}
+.dressdoor{position:absolute;top:0;bottom:26%;width:15%;background:#C9A06B;border:4px solid #8B5E3C;box-shadow:inset 0 0 0 3px #B88952}
+.dressdoor.l{left:0;border-left:0;border-radius:0 8px 8px 0}
+.dressdoor.r{right:0;border-right:0;border-radius:8px 0 0 8px}
+.dressturn{position:absolute;right:10px;bottom:8px;z-index:2;background:#fff}
+.dresstabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.dresstabs button{flex:none;min-height:40px}
+.dresstabs [aria-selected="true"]{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
