@@ -3,7 +3,7 @@
 (function () {
   var el = khit.el, link = khit.link;
   var NS = 'http://www.w3.org/2000/svg';
-  var PAGE = 3, SHX = [44, 198, 352], START = { x: 300, y: 464 };
+  var PAGE = 3, SHX = [44, 198, 352], START = { x: 300, y: 440 };
   var INK = '#1E1B3A', BOOKC = ['#4CB8FF', '#FF7A8A', '#FFC247', '#25A688', '#8B7CFF', '#FF9DAA'], DONEC = '#25A688';
   var UCOL = ['#0B6FB0', '#1B7F68', '#B3394A', '#6B3F2A'];
   var DEF = { name: 'ฉัน', skin: '#F5BC93', hair: 1, hairColor: '#6B3F2A', shirt: '#4338CA', glasses: 0, hat: 0, face: 0 };
@@ -18,7 +18,7 @@
 
   /* ---------- วาดห้อง (มองจากด้านบนเฉียง ตัวละครเดินได้ทั้งสี่ทิศ) ---------- */
   var FL = 264, FONT = 'Noto Sans Thai,sans-serif';
-  var BLOCKS = [[30, 296, 154, 440], [580, 296, 700, 414], [410, 466, 552, 532], [26, 506, 74, 556], [636, 506, 676, 556]];
+  var BLOCKS = [[30, 296, 154, 440], [580, 296, 700, 414], [438, 420, 584, 490], [26, 470, 74, 520], [626, 470, 676, 520]];
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function label(sx, sy, w, text, dot, badge) {
     var r = '<g style="pointer-events:none"><rect x="' + (sx - w / 2) + '" y="' + (sy - 12) + '" width="' + w + '" height="24" rx="12" fill="#fff" opacity=".97"/>' +
@@ -39,8 +39,8 @@
       var r = svg.getBoundingClientRect(); if (!r.width) return;
       var u = r.width / 720, de = document.documentElement, top = r.top + (window.pageYOffset || 0), rest = de.clientWidth < 900 ? r.height : Math.max(r.height, de.scrollHeight - top); // มือถือให้พื้นจบที่ห้อง จอคอมต่อลงไปเป็นพื้นหน้าเว็บ
       bg.style.left = (-r.left) + 'px'; bg.style.width = de.clientWidth + 'px'; bg.style.height = rest + 'px';
-      bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + 250 * u + 'px,#A9794A ' + 250 * u + 'px ' + 264 * u + 'px,#C9A06B ' + 264 * u + 'px)';
-      fl.style.top = 264 * u + 'px';
+      bg.style.background = 'linear-gradient(to bottom,#FBE3CF 0 ' + 290 * u + 'px,#A9794A ' + 290 * u + 'px ' + 304 * u + 'px,#C9A06B ' + 304 * u + 'px)';
+      fl.style.top = 304 * u + 'px';
       fl.style.background = 'repeating-linear-gradient(to bottom,transparent 0 ' + (36 * u - 2) + 'px,rgba(120,80,30,.22) ' + (36 * u - 2) + 'px ' + 36 * u + 'px,transparent ' + 36 * u + 'px ' + 43 * u + 'px)';
     }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
@@ -107,15 +107,15 @@
     var s = '<rect x="420" y="498" width="120" height="30" rx="6" fill="#A9794A"/><rect x="414" y="462" width="132" height="46" rx="10" fill="#C9A06B" stroke="#B07A4A" stroke-width="3"/>' +
       '<rect x="436" y="470" width="36" height="28" rx="2" fill="#fff" transform="rotate(-4 454 484)"/><rect x="442" y="478" width="22" height="2" fill="#BFE6FF" transform="rotate(-4 454 484)"/><rect x="442" y="484" width="18" height="2" fill="#BFE6FF" transform="rotate(-4 454 484)"/>' +
       '<rect x="486" y="472" width="26" height="22" rx="3" fill="#0B6FB0"/><rect x="516" y="474" width="10" height="18" rx="3" fill="#FFC247"/><rect x="518" y="468" width="2" height="8" fill="#B3394A"/><rect x="522" y="466" width="2" height="10" fill="#1B7F68"/>';
-    return hot('desk', 'ใบงาน', s + label(480, 450, 74, 'ใบงาน', '#0B6FB0', wait ? function (sx, sy, w) { return waitBadge(sx + w / 2 + 2, sy - 2); } : null), 528);
+    return hot('desk', 'ใบงาน', '<g transform="translate(30 -40)">' + s + label(480, 450, 74, 'ใบงาน', '#0B6FB0', wait ? function (sx, sy, w) { return waitBadge(sx + w / 2 + 2, sy - 2); } : null) + '</g>', 488);
   }
   function plant(x, y) {
     return { d: y + 24, svg: '<g transform="translate(' + x + ' ' + y + ')" style="pointer-events:none"><path d="M0 0h30l-4 24h-22z" fill="#C98A3B"/><path d="M15 0V-60M15 -30q-30-6-34-34M15 -40q26-10 28-40M15 -50q-6-26 8-44" stroke="#25A688" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-20" cy="-68" rx="16" ry="9" fill="#5BDDBA" transform="rotate(-30 -20 -68)"/><ellipse cx="44" cy="-82" rx="16" ry="9" fill="#5BDDBA" transform="rotate(30 44 -82)"/><ellipse cx="22" cy="-96" rx="14" ry="8" fill="#7FE0C6" transform="rotate(70 22 -96)"/></g>' };
   }
   /* เดินหลบของ: ตารางหยาบ 12 px ; ดูทางตรงก่อน ไม่ได้ค่อยหาทางด้วย A* แล้วดึงเส้นให้ตรงที่สุด */
-  var CS = 12, Y0 = 274, GX = 60, GY = 23;
+  var CS = 12, Y0 = 274, GX = 60, GY = 20;
   function free(x, y) {
-    if (x < 14 || x > 706 || y < Y0 || y > 548) return false;
+    if (x < 14 || x > 706 || y < Y0 || y > 504) return false;
     for (var i = 0; i < BLOCKS.length; i++) { var b = BLOCKS[i]; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return false; }
     return true;
   }
@@ -256,7 +256,7 @@
     var works, lives, waitingWork, markedNow = '';
     var root = el('section', 'lib'), roomBox = el('div', 'libroom'), svg = document.createElementNS(NS, 'svg');
     var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), itemCard = el('section', 'card libitemcard'), tocBox = el('details', 'libtoc');
-    svg.setAttribute('viewBox', '0 0 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
+    svg.setAttribute('viewBox', '0 -40 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
     var me2 = el('button', 'libme-btn', 'ปรับตัวละคร');
     me2.type = 'button'; me2.onclick = function () { openCustomizer(); };
     roomBox.append(svg, me2); bindRoomBg(roomBox, svg);
@@ -289,7 +289,7 @@
       waitingWork = works.some(khit.isWaiting);
     }
     sync();
-    var DEST = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 392, y: 506 } };
+    var DEST = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
     function shelfDest(i) { return { x: SHX[i - start] + 70, y: 288 }; }
 
     function unitView(i) {
@@ -300,7 +300,7 @@
     function pieces() {
       var p = [];
       units.slice(start, start + PAGE).forEach(function (u, s) { p.push(shelf(unitView(start + s), s)); });
-      p.push(board((path.news || []).length || 0), sofa(), counter(), desk(waitingWork), plant(640, 520), plant(34, 510));
+      p.push(board((path.news || []).length || 0), sofa(), counter(), desk(waitingWork), plant(650, 490), plant(34, 490));
       return p;
     }
     function drawScene() {
@@ -672,7 +672,7 @@
 
     function home() {
       var svg = document.createElementNS(NS, 'svg'), box = el('div', 'libroom'), panel = el('div', 'card libpanel'), pager = el('div', 'libpager');
-      svg.setAttribute('viewBox', '0 0 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องรวมทุกวิชา แตะชั้นหนังสือเพื่อเข้าห้องของวิชานั้น');
+      svg.setAttribute('viewBox', '0 -40 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องรวมทุกวิชา แตะชั้นหนังสือเพื่อเข้าห้องของวิชานั้น');
       var meBtn = el('button', 'libme-btn', 'ปรับตัวละคร'); meBtn.type = 'button';
       box.append(svg, meBtn); bindRoomBg(box, svg);
       var walker = makeWalker(svg, key, function () { return root.isConnected; });
@@ -680,7 +680,10 @@
       function draw() {
         var ps = [];
         courses.slice(start, start + PAGE).forEach(function (c, s) { ps.push(courseShelf(c, start + s, s)); });
-        ps.push(board((news || []).length), sofa(), counter(), desk(waiting), plant(640, 520), plant(34, 510));
+        var who = (khit.$ && khit.$('hello') ? khit.$('hello').textContent : '') || '';
+        if (who.length > 30) who = who.slice(0, 29) + '…';
+        ps.push({ d: 0, svg: '<text x="44" y="-4" font-family="' + FONT + '" font-size="28" font-weight="700" fill="' + INK + '" style="pointer-events:none">' + esc(who) + '</text>' });
+        ps.push(board((news || []).length), sofa(), counter(), desk(waiting), plant(650, 490), plant(34, 490));
         ps.sort(function (a, b) { return a.d - b.d; });
         svg.innerHTML = shell() + '<g class="liblayer">' + ps.map(function (q) { return '<g data-d="' + q.d + '">' + q.svg + '</g>'; }).join('') + '</g>';
         walker.build();
@@ -713,7 +716,7 @@
         if (k === 'counter') return say([el('h2', '', 'ถามครู'), el('p', 'mut', 'เลือกวิชาที่อยากถาม แล้วเลือกงานและพิมพ์ข้อความถึงครูในห้องของวิชานั้น'), rows(courses, 'ยังไม่มีวิชา', function (c) {
           var b = el('button', 'row'); b.type = 'button'; b.append(el('b', '', c.courseTitle)); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
       }
-      var DESTS = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 392, y: 506 } };
+      var DESTS = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
       svg.addEventListener('click', function (e) {
         var g = e.target.closest('[data-go]');
         if (g) {
@@ -721,7 +724,7 @@
           if (p[0] === 'course') { var ci = +p[1]; return walker.walk({ x: SHX[ci - start] + 70, y: 288 }, function () { openPanel('course', ci); }); }
           return walker.walk(DESTS[key2], function () { openPanel(key2); });
         }
-        var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = vb.width / r.width, sx = (e.clientX - r.left) * k, sy = (e.clientY - r.top) * k;
+        var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = vb.width / r.width, sx = (e.clientX - r.left) * k + vb.x, sy = (e.clientY - r.top) * k + vb.y;
         if (sy >= 268 && sy <= 556) walker.walk({ x: sx, y: sy });
       });
       svg.addEventListener('keydown', function (e) {
