@@ -77,7 +77,7 @@
       var bx = 14 + col * 15, by = 30 + row * 38 + 34 - h, col2 = lock ? '#C9C6D9' : (d ? DONEC : BOOKC[(kk + u.i * 2) % 6]);
       g += '<g class="libbook" data-book="' + u.i + ':' + kk + '" tabindex="0" role="button" aria-label="' + esc(t) + (d ? ' เรียนแล้ว' : '') + '">' +
         '<rect x="' + bx + '" y="' + by + '" width="12" height="' + h + '" rx="2" fill="' + col2 + '"/><rect x="' + (bx + 2) + '" y="' + (by + 3) + '" width="8" height="3" fill="#fff" opacity=".55"/>';
-      if (d) g += '<circle cx="' + (bx + 6) + '" cy="' + (by + h - 8) + '" r="5" fill="#fff"/><path d="M' + (bx + 3.2) + ' ' + (by + h - 8) + 'l2 -2.2l3.6 4" fill="none" stroke="#1B7F68" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      if (d) g += '<circle cx="' + (bx + 6) + '" cy="' + (by + h - 8) + '" r="5" fill="#fff"/><path d="M' + (bx + 3.4) + ' ' + (by + h - 7.6) + 'l1.9 2l3.4 -4.2" fill="none" stroke="#1B7F68" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
       g += '</g>';
     });
     if (doneN) g += '<g style="pointer-events:none"><rect x="14" y="150" width="60" height="22" rx="11" fill="#fff"/><text x="44" y="165" text-anchor="middle" font-size="12" font-weight="700" fill="#1B7F68">เรียนแล้ว ' + doneN + '</text></g>';
