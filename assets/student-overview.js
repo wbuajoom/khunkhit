@@ -7,7 +7,7 @@
   // บล็อกของภาพรวม: order = ลำดับบนมือถือ ; col = คอลัมน์บนจอกว้าง
   function block(order, col, nodes, tone, dup) {
     var b = el('div', 'ovblock ' + col + (dup ? ' dup' : '')); // dup = ซ้ำกับของในห้อง ซ่อนในมุมมองห้อง
-    if (tone) b.style.setProperty('--t', tone); // แถบหัวข้อมีสีเฉพาะของแต่ละการ์ด
+    if (tone) { b.style.setProperty('--t', tone); b.style.setProperty('--tx', tone.toUpperCase() === '#5CE1E6' ? '#1E1B3A' : '#fff'); } // แถบหัวข้อมีสีเฉพาะของแต่ละการ์ด
     b.style.order = String(order);
     b.append.apply(b, nodes);
     return b;
@@ -85,7 +85,7 @@
     if (h.reminders.length) {
       h.reminders.forEach(function (r) {
         var x = reminder(r), row = link('row', '', x[0]);
-        row.append(dot(r.color || '#0B6FB0'), two(x[1], x[2]), khit.chip(x[3]));
+        row.append(dot(r.color || '#0C8F98'), two(x[1], x[2]), khit.chip(x[3]));
         rem.append(row);
       });
     } else rem.append(el('p', 'mut', 'ตามแผนดีอยู่ ไม่มีเรื่องที่ต้องรีบทำ'));
@@ -94,7 +94,7 @@
     if (h.timeline.length) {
       var tl = box();
       h.timeline.forEach(function (x) { tl.append(timelineRow(x)); });
-      main.append(block(1, 'main', section('ไทม์ไลน์ของฉัน', tl), '#0B6FB0', true));
+      main.append(block(1, 'main', section('ไทม์ไลน์ของฉัน', tl), '#5CE1E6', true));
     }
 
     var nb = el('div', 'stack');
@@ -125,7 +125,7 @@
       cell.append(el('b', '', String(x[0])), el('p', '', x[1]));
       week.append(cell);
     });
-    side.append(block(4, 'side', section('สัปดาห์นี้', week), '#0B6FB0', true));
+    side.append(block(4, 'side', section('สัปดาห์นี้', week), '#5CE1E6', true));
 
     if (h.latest.length) {
       var res = box();
