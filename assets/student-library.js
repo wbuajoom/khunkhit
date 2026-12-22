@@ -720,7 +720,10 @@
           var hr = r.workId ? '#work/' + r.courseId + '/' + r.workId : '#course/' + r.courseId, row = khit.link('row', '', hr), w = el('span', 'who');
           w.append(el('b', '', r.title || r.courseTitle), el('p', 'mut', r.courseTitle)); row.append(w); return row; })]);
         if (k === 'counter') return say([el('h2', '', 'ถามครู'), el('p', 'mut', 'เลือกวิชาที่อยากถาม แล้วเลือกงานและพิมพ์ข้อความถึงครูในห้องของวิชานั้น'), rows(courses, 'ยังไม่มีวิชา', function (c) {
-          var b = el('button', 'row'); b.type = 'button'; b.append(el('b', '', c.courseTitle)); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
+          var b = el('button', 'row'), d = el('i', 'cdot'), w = el('span', 'who');
+          b.type = 'button'; d.style.background = c.color;
+          w.append(el('b', '', c.courseTitle), el('p', 'mut', c.complete ? 'เรียนครบแล้ว' : 'เรียนแล้ว ' + c.percent + '%'));
+          b.append(d, w, el('span', 'mut', '›')); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
       }
       var DESTS = { board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
       svg.addEventListener('click', function (e) {
