@@ -50,6 +50,22 @@
   // ภาพรวมของฉัน
   khit.overview = function (h, news, invite) {
     var out = [];
+    if (khit.homeRoom && khit.library && h.courses.length) {
+      // สลับห้อง/รายการ ใช้ค่าเดียวกับหน้าวิชา ; มุมมองรายการเดิมยังเป็นทางสำรองเสมอ
+      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btns = {};
+      seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองหน้าแรก');
+      var paint = function (mode) {
+        khit.setLibraryMode(mode);
+        Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', String(k === mode)); });
+        holder.replaceChildren.apply(holder, mode === 'library' ? [khit.homeRoom(h, news)] : []);
+      };
+      [['library', 'ห้องสมุด'], ['list', 'รายการ']].forEach(function (m) {
+        var b = el('button', 'libtab', m[1]); b.type = 'button'; b.onclick = function () { paint(m[0]); };
+        btns[m[0]] = b; seg.append(b);
+      });
+      out.push(seg, holder);
+      paint(khit.libraryMode());
+    }
     var top = el('section', 'resume');
     top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key + (h.term.daysLeft !== null ? ' · เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม' : '')));
     if (h.resume) {
