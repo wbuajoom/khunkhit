@@ -465,7 +465,9 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
   #overview:has(.homeroom){display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 24px;align-items:start}
   #overview:has(.homeroom)>*{grid-column:2;margin-bottom:12px}
   #overview:has(.homeroom)>.ovgrid{display:contents}
-  #overview:has(.homeroom)>.stack:has(.homeroom){grid-column:1;grid-row:1/span 40;margin-bottom:0}
+  #overview:has(.homeroom)>.stack:has(.homeroom),#overview .homeroom,#overview .homeroom>.stack,#overview .homeroom .lib{display:contents}
+  .homeroom .libroom,.homeroom .sk{grid-column:1;grid-row:1/span 40;margin-bottom:0}
+  .homeroom .libpager,.homeroom .libtoc,.homeroom .libpanel,.homeroom .libright,.homeroom>.stack>.btn,.homeroom>.stack>p{grid-column:2;margin-bottom:12px}
   #overview:has(.homeroom) .ovblock{grid-column:2;margin-bottom:12px}
 }
 
