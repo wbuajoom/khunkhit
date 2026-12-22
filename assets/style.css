@@ -832,3 +832,10 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .libright{display:flex;flex-direction:column;gap:12px}
 .libdone:empty{display:none}
 .coursegrid:has(.lib)>.side .done,.coursegrid:has(.lib)>.side .pendingcheck{display:none}
+
+/* หน้า index: นักเรียนใช้สีฟ้าอมเขียวสว่าง ครูใช้อินดิโก */
+.landing .role i.t{background:#5CE1E6}
+.landing .role i.t svg{stroke:#1E1B3A}
+.landing .btn.teal{background:#5CE1E6;color:#1E1B3A}
+.gtabs [data-k="student"][aria-selected="true"]{background:#5CE1E6;color:#1E1B3A;border-color:#0C8F98}
+.landing .card{--head:#4338CA;--head-tx:#fff}
