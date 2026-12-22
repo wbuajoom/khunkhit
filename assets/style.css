@@ -478,6 +478,9 @@ h1.has-ic svg.ic{width:26px;height:26px;color:var(--pri)}
 /* หัวข้อการ์ดหน้าแรก: แถบสีเฉพาะของแต่ละการ์ด */
 .ovblock>h2{background:var(--t,var(--pri));color:#fff;padding:9px 16px;border-radius:12px}
 .ovblock>h2::before{display:none}
+.ovblock>h2{margin-bottom:-12px;border-radius:12px 12px 0 0}
+.ovblock>h2+*{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+.ovblock>h2+.list>*:first-child,.ovblock>h2+div>*:first-child{border-top-left-radius:0;border-top-right-radius:0}
 .homemain{display:flex;flex-direction:column;gap:12px;min-width:0}
 .topslot:empty{display:none}
 
