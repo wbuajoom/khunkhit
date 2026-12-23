@@ -92,11 +92,11 @@
   }
   function hot(go, name, svg, d) { return { d: d, svg: '<g class="libhot" data-go="' + go + '" tabindex="0" role="button" aria-label="' + esc(name) + '">' + svg + '</g>' }; }
   function board(news) {
-    var g = '<g transform="translate(520 62)"><rect width="160" height="112" rx="10" fill="#B07A4A"/><rect x="8" y="8" width="144" height="96" rx="6" fill="#E5B98A"/>' +
-      '<rect x="18" y="18" width="40" height="32" rx="2" fill="#FFF3C4" transform="rotate(-3 38 34)"/><rect x="66" y="22" width="38" height="30" rx="2" fill="#FFB3C1" transform="rotate(3 85 37)"/><rect x="112" y="18" width="30" height="34" rx="2" fill="#BFE6FF" transform="rotate(-2 127 35)"/>' +
-      '<rect x="24" y="60" width="44" height="30" rx="2" fill="#CDEFE0" transform="rotate(2 46 75)"/><rect x="80" y="62" width="52" height="28" rx="2" fill="#E3D9FF" transform="rotate(-2 106 76)"/>' +
-      '<circle cx="38" cy="20" r="3" fill="#E5667F"/><circle cx="85" cy="24" r="3" fill="#4CB8FF"/><circle cx="127" cy="20" r="3" fill="#25A688"/></g>';
-    return hot('board', 'ประกาศ', g + label(600, 46, 84, 'ประกาศ', '#B3394A', news ? function (sx, sy, w) { return '<circle cx="' + (sx + w / 2 - 2) + '" cy="' + (sy - 12) + '" r="10" fill="#B3394A"/><text x="' + (sx + w / 2 - 2) + '" y="' + (sy - 7.5) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">' + news + '</text>'; } : null), 174);
+    var g = '<g transform="translate(520 62)"><rect width="80" height="150" rx="10" fill="#B07A4A"/><rect x="8" y="8" width="64" height="134" rx="6" fill="#E5B98A"/>' +
+      '<rect x="16" y="16" width="40" height="30" rx="2" fill="#FFF3C4" transform="rotate(-3 36 31)"/><rect x="28" y="54" width="38" height="28" rx="2" fill="#FFB3C1" transform="rotate(3 47 68)"/>' +
+      '<rect x="16" y="90" width="36" height="22" rx="2" fill="#BFE6FF" transform="rotate(-2 34 101)"/><rect x="30" y="118" width="36" height="18" rx="2" fill="#CDEFE0" transform="rotate(2 48 127)"/>' +
+      '<circle cx="36" cy="18" r="3" fill="#E5667F"/><circle cx="47" cy="56" r="3" fill="#4CB8FF"/><circle cx="34" cy="92" r="3" fill="#25A688"/></g>';
+    return hot('board', 'ประกาศ', g + label(554, 46, 76, 'ประกาศ', '#B3394A', news ? function (sx, sy, w) { return '<circle cx="' + (sx + w / 2 - 2) + '" cy="' + (sy - 12) + '" r="10" fill="#B3394A"/><text x="' + (sx + w / 2 - 2) + '" y="' + (sy - 7.5) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">' + news + '</text>'; } : null), 174);
   }
   function sofa() {
     var s = '<rect x="36" y="306" width="26" height="120" rx="12" fill="#1B7F68"/><rect x="56" y="312" width="92" height="108" rx="14" fill="#25A688"/><rect x="62" y="320" width="76" height="30" rx="10" fill="#7FE0C6"/><rect x="62" y="355" width="76" height="30" rx="10" fill="#7FE0C6"/><rect x="62" y="390" width="76" height="26" rx="10" fill="#7FE0C6"/>' +
@@ -117,11 +117,11 @@
     return hot('desk', 'ใบงาน', '<g transform="translate(30 -40)">' + s + label(480, 450, 74, 'ใบงาน', '#0C8F98', wait ? function (sx, sy, w) { return waitBadge(sx + w / 2 + 2, sy - 2); } : null) + '</g>', 488);
   }
   function wardrobe() {
-    var s = '<rect x="566" y="188" width="120" height="76" rx="8" fill="#8B5E3C"/><rect x="572" y="194" width="52" height="64" rx="4" fill="#C9A06B"/><rect x="628" y="194" width="52" height="64" rx="4" fill="#C9A06B"/>' +
-      '<rect x="576" y="198" width="44" height="56" rx="3" fill="none" stroke="#A9794A" stroke-width="2"/><rect x="632" y="198" width="44" height="56" rx="3" fill="none" stroke="#A9794A" stroke-width="2"/>' +
-      '<circle cx="616" cy="228" r="3.5" fill="#FFC247"/><circle cx="636" cy="228" r="3.5" fill="#FFC247"/>' +
-      '<path d="M648 188l6-8 6 8" fill="none" stroke="#6B3F2A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M640 206l14-9 14 9z" fill="#5CE1E6"/>';
-    return hot('wardrobe', 'ห้องแต่งตัว', s + label(626, 178, 104, 'ห้องแต่งตัว', '#0C8F98'), 250.5);
+    var s = '<rect x="612" y="62" width="92" height="200" rx="8" fill="#8B5E3C"/><rect x="618" y="70" width="38" height="184" rx="4" fill="#C9A06B"/><rect x="660" y="70" width="38" height="184" rx="4" fill="#C9A06B"/>' +
+      '<rect x="622" y="76" width="30" height="172" rx="3" fill="none" stroke="#A9794A" stroke-width="2"/><rect x="664" y="76" width="30" height="172" rx="3" fill="none" stroke="#A9794A" stroke-width="2"/>' +
+      '<rect x="646" y="150" width="5" height="22" rx="2.5" fill="#FFC247"/><rect x="665" y="150" width="5" height="22" rx="2.5" fill="#FFC247"/>' +
+      '<rect x="618" y="256" width="80" height="6" rx="2" fill="#6B3F2A"/><path d="M652 62l6-9 6 9" fill="none" stroke="#6B3F2A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M644 90l14-9 14 9z" fill="#5CE1E6"/>';
+    return hot('wardrobe', 'ห้องแต่งตัว', s + label(662, 46, 90, 'ห้องแต่งตัว', '#0C8F98'), 250.5);
   }
   function plant(x, y) {
     return { d: y + 24, svg: '<g transform="translate(' + x + ' ' + y + ')" style="pointer-events:none"><path d="M0 0h30l-4 24h-22z" fill="#C98A3B"/><path d="M15 0V-60M15 -30q-30-6-34-34M15 -40q26-10 28-40M15 -50q-6-26 8-44" stroke="#25A688" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-20" cy="-68" rx="16" ry="9" fill="#5BDDBA" transform="rotate(-30 -20 -68)"/><ellipse cx="44" cy="-82" rx="16" ry="9" fill="#5BDDBA" transform="rotate(30 44 -82)"/><ellipse cx="22" cy="-96" rx="14" ry="8" fill="#7FE0C6" transform="rotate(70 22 -96)"/></g>' };
@@ -318,7 +318,7 @@
       waitingWork = works.some(khit.isWaiting);
     }
     sync();
-    var DEST = { wardrobe: { x: 626, y: 278 }, board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
+    var DEST = { wardrobe: { x: 658, y: 278 }, board: { x: 560, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
     function shelfDest(i) { return { x: SHX[i - start] + 70, y: 288 }; }
 
     function unitView(i) {
@@ -753,7 +753,7 @@
           w.append(el('b', '', c.courseTitle), el('p', 'mut', c.complete ? 'เรียนครบแล้ว' : 'เรียนแล้ว ' + c.percent + '%'));
           b.append(d, w, el('span', 'mut', '›')); b.onclick = function () { enter(courses.indexOf(c), 'counter'); }; return b; })]);
       }
-      var DESTS = { wardrobe: { x: 626, y: 278 }, board: { x: 590, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
+      var DESTS = { wardrobe: { x: 658, y: 278 }, board: { x: 560, y: 286 }, sofa: { x: 178, y: 366 }, counter: { x: 640, y: 434 }, desk: { x: 408, y: 466 } };
       svg.addEventListener('click', function (e) {
         var g = e.target.closest('[data-go]');
         if (g) {
