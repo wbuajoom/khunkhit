@@ -107,6 +107,7 @@
     $('allpage').hidden = !(top === 'works' || top === 'scores');
     $('home').hidden = inCourse || !!top;
     document.body.classList.toggle('sub', inCourse);
+    if (khit.mountSwitch) khit.mountSwitch(null);
     $('course').hidden = !inCourse;
     $('course').replaceChildren();
     if (inCourse) {

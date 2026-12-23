@@ -286,9 +286,7 @@
     var root = el('section', 'lib'), roomBox = el('div', 'libroom'), svg = document.createElementNS(NS, 'svg');
     var pager = el('div', 'libpager'), panel = el('div', 'card libpanel'), itemCard = el('section', 'card libitemcard'), tocBox = el('details', 'libtoc');
     svg.setAttribute('viewBox', '0 -40 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องสมุดของวิชา แตะชั้นหนังสือหรือสิ่งของเพื่อให้ตัวละครเดินไปหา');
-    var me2 = el('button', 'libme-btn', 'ห้องแต่งตัว');
-    me2.type = 'button'; me2.onclick = function () { goTo('wardrobe'); };
-    roomBox.append(svg, me2); bindRoomBg(roomBox, svg);
+    roomBox.append(svg); bindRoomBg(roomBox, svg);
     function emptyItem() {
       itemCard.classList.add('empty');
       var h = el('h2', '', 'เนื้อหารายการ'); itemCard.replaceChildren(h, el('p', 'mut', 'แตะหนังสือบนชั้น หรือเลือกรายการจากการ์ดหน่วย เนื้อหาจะขึ้นที่นี่'));
@@ -703,8 +701,7 @@
     function home() {
       var svg = document.createElementNS(NS, 'svg'), box = el('div', 'libroom'), panel = el('div', 'card libpanel'), pager = el('div', 'libpager');
       svg.setAttribute('viewBox', '0 -40 720 560'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'ห้องรวมทุกวิชา แตะชั้นหนังสือเพื่อเข้าห้องของวิชานั้น');
-      var meBtn = el('button', 'libme-btn', 'ห้องแต่งตัว'); meBtn.type = 'button';
-      box.append(svg, meBtn); bindRoomBg(box, svg);
+      box.append(svg); bindRoomBg(box, svg);
       var walker = makeWalker(svg, key, function () { return root.isConnected; });
       var waiting = courses.some(function (c) { return c.waiting; }), nrem = (h.reminders || []).length;
       function draw() {
@@ -769,7 +766,6 @@
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
       });
       function openDress() { openAvatarEditor(myCfg(), function () { walker.build(); }); }
-      meBtn.onclick = function () { walker.walk(DESTS.wardrobe, openDress); };
       draw();
       say([el('h2', '', 'เดินเลือกวิชาได้เลย'), el('p', 'mut', 'แตะชั้นหนังสือของวิชาไหนก็ได้ ตัวละครจะเดินไปที่ชั้น แล้วเข้าห้องของวิชานั้นได้ในหน้านี้')]);
       var main = el('div', 'homemain'); main.append(box); if (termCard) main.append(termCard);

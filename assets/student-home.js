@@ -9,6 +9,22 @@
     try { if (id) localStorage.setItem(LAST, id); return localStorage.getItem(LAST) || ''; } catch (e) { return id || ''; }
   };
 
+  // สวิตช์มุมมองห้องสมุด/รายการ อยู่ข้างชื่อคุณคิดบนแถบหัว (ทั้งคอมและมือถือ)
+  khit.mountSwitch = function (btn) {
+    var top = document.querySelector('#app .top'); if (!top) return;
+    var old = top.querySelector('.topsw'); if (old) old.remove();
+    if (!btn) return;
+    var w = el('div', 'topsw'), brand = top.querySelector('.brand');
+    w.append(btn); brand ? brand.after(w) : top.prepend(w);
+  };
+  khit.switchBtn = function () {
+    var btn = el('button', 'libswitch'), mv = el('span', 'mv', 'มุมมอง');
+    btn.type = 'button'; btn.setAttribute('role', 'switch');
+    btn.append(el('span', '', ''), el('span', 'libsw-track'));
+    btn.firstChild.append(mv, document.createTextNode('ห้องสมุด'));
+    return btn;
+  };
+
   // เมนูล่าง: หน้าหลักมี 4 เมนูรวมทุกวิชา ; เมื่ออยู่ในวิชาเปลี่ยนเป็นเมนูของวิชานั้น
   khit.nav = function (current, courseId) {
     var box = $('nav');
@@ -22,6 +38,13 @@
       if (k[0] === current) a.setAttribute('aria-current', 'page');
       return a;
     }));
+    // มือถือ: เมนูย่อเป็นวงกลมไอคอนแฮมเบอร์เกอร์ที่มุมขวา กดแล้วขยาย ; ไปหน้าอื่นแล้วย่อกลับ
+    var tg = el('button', 'navtoggle'); tg.type = 'button'; tg.setAttribute('aria-controls', 'nav'); tg.setAttribute('aria-label', 'เมนู');
+    tg.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="hb" d="M4 7h16M4 12h16M4 17h16"/><path class="xx" d="M6 6l12 12M18 6L6 18"/></svg>';
+    function setOpen(o) { box.classList.toggle('collapsed', !o); tg.setAttribute('aria-expanded', String(o)); }
+    tg.onclick = function (e) { e.stopPropagation(); setOpen(box.classList.contains('collapsed')); };
+    box.append(tg); setOpen(false);
+    if (!box.dataset.outside) { box.dataset.outside = '1'; document.addEventListener('click', function (e) { if (!box.contains(e.target) && !box.classList.contains('collapsed')) { box.classList.add('collapsed'); var t = box.querySelector('.navtoggle'); if (t) t.setAttribute('aria-expanded', 'false'); } }); }
   };
 
   // แถบหัวสีของวิชา พร้อมปุ่มกลับ

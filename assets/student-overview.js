@@ -52,7 +52,8 @@
   khit.overview = function (h, news, invite) {
     var out = [], left = null, gridEl = null;
     var top = el('section', 'resume');
-    top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key + (h.term.daysLeft !== null ? ' · เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม' : '')));
+    top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key));
+    if (h.term.daysLeft !== null) top.append(el('p', 'tleft', 'เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม')); // เวลาที่เหลืออยู่ใต้ภาคเรียน
     if (h.resume) {
       top.append(el('b', '', h.resume.title), el('p', '', h.resume.courseTitle),
         link('btn gold', 'เรียนต่อ', khit.itemHref(h.resume.courseId, { kind: h.resume.kind, refId: h.resume.refId, itemId: h.resume.itemId })));
@@ -64,9 +65,8 @@
     topSlot.append(top); out.push(topSlot);
     if (khit.homeRoom && khit.library && h.courses.length) {
       // สลับห้อง/รายการ ใช้ค่าเดียวกับหน้าวิชา ; มุมมองรายการเดิมยังเป็นทางสำรองเสมอ
-      var seg = el('div', 'libseg'), holder = el('div', 'stack'), btn = el('button', 'libswitch');
-      btn.type = 'button'; btn.setAttribute('role', 'switch'); btn.append(el('span', '', 'มุมมองห้องสมุด'), el('span', 'libsw-track'));
-      seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'มุมมองหน้าแรก');
+      var holder = el('div', 'stack'), btn = khit.switchBtn();
+      btn.setAttribute('aria-label', 'มุมมองห้องสมุด');
       var paint = function (mode) {
         khit.setLibraryMode(mode);
         btn.setAttribute('aria-checked', String(mode === 'library'));
@@ -75,8 +75,8 @@
         if (gridEl) gridEl.classList.toggle('dash', mode !== 'library'); // มุมมองรายการบนจอคอมเป็นแดชบอร์ด
       };
       btn.onclick = function () { paint(btn.getAttribute('aria-checked') === 'true' ? 'list' : 'library'); };
-      seg.append(btn);
-      left = el('div', 'homeleft'); left.append(seg, holder);
+      khit.mountSwitch(btn);
+      left = el('div', 'homeleft'); left.append(holder);
       paint(khit.libraryMode());
     }
     if (invite) out.push(invite);
