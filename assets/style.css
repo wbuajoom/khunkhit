@@ -911,3 +911,7 @@ body.sub .top>.topsw{margin-left:auto}
   .ovtop>b{grid-row:3}
   .ovtop>b~p:not(.tleft){grid-row:4}
 }
+/* ภาคเรียนกับเวลาที่เหลือชิดกัน: ไม่ให้แถวถูกยืดห่างเมื่อการ์ดสูงกว่าเนื้อหา */
+.ovtop{align-content:flex-start;row-gap:0}
+.ovtop>p.tleft{margin:0 0 6px}
+@media (max-width:899px){.ovtop{align-content:start;row-gap:0}.ovtop>b{margin-top:2px}}
