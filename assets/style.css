@@ -901,5 +901,13 @@ body.sub .top>.topsw{margin-left:auto}
   .ovtop{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
   .ovtop>p:first-child{grid-column:1/-1}
   .ovtop>b,.ovtop>p:not(:first-child){grid-column:1}
-  .ovtop>.btn{grid-column:2;grid-row:2/span 2;margin:0;min-height:40px;padding:0 16px;white-space:nowrap}
+  .ovtop>.btn{grid-column:2;grid-row:3/span 2;margin:0;min-height:40px;padding:0 16px;white-space:nowrap}
+}
+
+.ovtop>p.tleft{flex:0 0 100%;min-width:0;grid-column:1/-1;margin-top:-2px}
+@media (max-width:899px){
+  .ovtop>p:first-child{grid-row:1}
+  .ovtop>p.tleft{grid-row:2}
+  .ovtop>b{grid-row:3}
+  .ovtop>b~p:not(.tleft){grid-row:4}
 }

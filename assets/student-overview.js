@@ -52,7 +52,8 @@
   khit.overview = function (h, news, invite) {
     var out = [], left = null, gridEl = null;
     var top = el('section', 'resume');
-    top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key + (h.term.daysLeft !== null ? ' · เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม' : '')));
+    top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key));
+    if (h.term.daysLeft !== null) top.append(el('p', 'tleft', 'เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม')); // เวลาที่เหลืออยู่ใต้ภาคเรียน
     if (h.resume) {
       top.append(el('b', '', h.resume.title), el('p', '', h.resume.courseTitle),
         link('btn gold', 'เรียนต่อ', khit.itemHref(h.resume.courseId, { kind: h.resume.kind, refId: h.resume.refId, itemId: h.resume.itemId })));
