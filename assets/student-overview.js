@@ -50,7 +50,7 @@
 
   // ภาพรวมของฉัน
   khit.overview = function (h, news, invite) {
-    var out = [], left = null;
+    var out = [], left = null, gridEl = null;
     var top = el('section', 'resume');
     top.append(el('p', '', 'ภาคเรียนที่ ' + h.term.key + (h.term.daysLeft !== null ? ' · เหลืออีก ' + h.term.daysLeft + ' วันก่อนจบเทอม' : '')));
     if (h.resume) {
@@ -72,6 +72,7 @@
         btn.setAttribute('aria-checked', String(mode === 'library'));
         holder.replaceChildren.apply(holder, mode === 'library' ? [khit.homeRoom(h, news, top)] : []);
         if (mode !== 'library') topSlot.append(top); // มุมมองรายการ: การ์ดภาคเรียนอยู่คอลัมน์ขวาเหมือนเดิม
+        if (gridEl) gridEl.classList.toggle('dash', mode !== 'library'); // มุมมองรายการบนจอคอมเป็นแดชบอร์ด
       };
       btn.onclick = function () { paint(btn.getAttribute('aria-checked') === 'true' ? 'list' : 'library'); };
       seg.append(btn);
@@ -79,7 +80,7 @@
       paint(khit.libraryMode());
     }
     if (invite) out.push(invite);
-    var main = el('div', 'ovcol'), side = el('div', 'ovcol');
+    var main = el('div', 'ovcol main'), mid = el('div', 'ovcol mid'), side = el('div', 'ovcol side');
 
     var rem = box();
     if (h.reminders.length) {
@@ -116,7 +117,7 @@
         card.append(el('p', 'mut next', c.next ? 'ถัดไป: ' + c.next.title : c.complete ? 'เรียนครบทุกรายการที่เปิดแล้ว' : 'ครูยังไม่ได้เผยแพร่บทเรียน'));
         cb.append(card);
       });
-      side.append(block(3, 'side', section('ความคืบหน้ารายวิชา', cb), '#1B7F68', true));
+      mid.append(block(3, 'side', section('ความคืบหน้ารายวิชา', cb), '#1B7F68', true));
     }
 
     var week = el('section', 'week');
@@ -138,7 +139,8 @@
       main.append(block(5, 'main', section('ผลล่าสุดจากครู', res), '#1B7F68'));
     }
     var grid = el('div', 'ovgrid');
-    grid.append(main, side);
+    grid.append(main, mid, side); gridEl = grid;
+    grid.classList.toggle('dash', !left || khit.libraryMode() !== 'library');
     out.push(grid);
     if (left) { var right = el('div', 'homeright'); right.append.apply(right, out); return [left, right]; }
     return out;

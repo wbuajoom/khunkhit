@@ -851,3 +851,20 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .dresstabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
 .dresstabs button{flex:none;min-height:40px}
 .dresstabs [aria-selected="true"]{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+
+/* มุมมองรายการบนจอคอม: แดชบอร์ด 3 คอลัมน์ (มือถือยังเรียงคอลัมน์เดียว) */
+@media (min-width:900px){
+  body.student .page:has(.ovgrid.dash){max-width:1680px}
+  .ovgrid.dash,.homeright .ovgrid.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .ovgrid.dash .ovcol,.homeright .ovgrid.dash .ovcol{display:flex;flex-direction:column;gap:16px}
+  .ovgrid.dash .ovcol:empty{display:none}
+  .ovgrid.dash .ovcol.main{grid-column:1;grid-row:1/span 2}
+  .ovgrid.dash .ovcol.mid{grid-column:2;grid-row:1}
+  .ovgrid.dash .ovcol.side{grid-column:2;grid-row:2}
+}
+@media (min-width:1200px){
+  .ovgrid.dash,.homeright .ovgrid.dash{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ovgrid.dash .ovcol.main{grid-column:1;grid-row:1}
+  .ovgrid.dash .ovcol.mid{grid-column:2;grid-row:1}
+  .ovgrid.dash .ovcol.side{grid-column:3;grid-row:1}
+}
