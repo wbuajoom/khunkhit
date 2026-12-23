@@ -868,3 +868,38 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .ovgrid.dash .ovcol.mid{grid-column:2;grid-row:1}
   .ovgrid.dash .ovcol.side{grid-column:3;grid-row:1}
 }
+
+/* สวิตช์มุมมองอยู่ข้างคุณคิดบนแถบหัว */
+.topsw{display:flex;align-items:center;margin-left:4px}
+.topsw .libswitch{flex:none;min-height:36px;padding:0 10px 0 12px;gap:10px;font-size:13px;white-space:nowrap}
+@media (max-width:420px){.libswitch .mv{display:none}}
+body.sub .top:has(.topsw){padding:8px 18px}
+body.sub .top>.topsw{margin-left:auto}
+.top>.topsw+.me{margin-left:auto}
+.top>.brand:has(+.topsw){margin-right:0}
+
+/* เมนูล่างบนมือถือ: ย่อเป็นวงกลมแฮมเบอร์เกอร์ กดแล้วขยาย */
+.navtoggle{display:none}
+@media (max-width:899px){
+  body.student .bottomnav .navtoggle{display:flex;flex:0 0 auto;align-items:center;justify-content:center;width:54px;height:54px;border:0;border-radius:50%;background:transparent;color:var(--deep);cursor:pointer;order:99}
+  body.student .bottomnav .navtoggle svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+  body.student .bottomnav .navtoggle .xx{display:none}
+  body.student .bottomnav:not(.collapsed) .navtoggle .xx{display:inline}
+  body.student .bottomnav:not(.collapsed) .navtoggle .hb{display:none}
+  body.student .bottomnav.collapsed:not([hidden]){left:auto;right:16px;width:66px;height:66px;padding:5px;justify-content:center;border-radius:50%;background:var(--pri);border-color:var(--pri)}
+  body.student .bottomnav.collapsed a{display:none}
+  body.student .bottomnav.collapsed .navtoggle{background:transparent;color:var(--on-pri)}
+  .navgap{padding-bottom:104px}
+}
+@media (min-width:900px){body.student .bottomnav .navtoggle{display:none}}
+
+/* การ์ดภาคเรียน: จอกว้างให้กว้างแค่ 2 คอลัมน์ ; มือถือปุ่มสั้นอยู่ขวา */
+@media (min-width:1200px){
+  .homeright:has(.ovgrid.dash)>.topslot{width:calc((100% - 32px) / 3 * 2 + 16px)}
+}
+@media (max-width:899px){
+  .ovtop{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+  .ovtop>p:first-child{grid-column:1/-1}
+  .ovtop>b,.ovtop>p:not(:first-child){grid-column:1}
+  .ovtop>.btn{grid-column:2;grid-row:2/span 2;margin:0;min-height:40px;padding:0 16px;white-space:nowrap}
+}
